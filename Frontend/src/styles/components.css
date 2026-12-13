@@ -7213,3 +7213,118 @@
     transform: none;
   }
 }
+.tlc .pcard .pimg::before {
+  display: none !important;
+}
+@media (hover: hover) and (pointer: fine) {
+  .tlc .pcard {
+    transition: translate 0.35s ease;
+  }
+  .tlc .pcard:hover {
+    translate: 0 -4px;
+  }
+  .tlc .pcard .pimg .pxi,
+  .tlc .pcard:hover .pimg .pxi,
+  .tlc .pcard .pimg:hover .pxi {
+    transition:
+      transform 0.5s ease,
+      opacity 0.4s ease !important;
+  }
+  .tlc .pcard:hover .pimg .pxi,
+  .tlc .pcard .pimg:hover .pxi {
+    transform: scale(1.04) !important;
+  }
+  .tlc .pcard:hover .pimg svg {
+    transform: scale(1.03);
+    filter: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tlc .pcard:hover {
+    translate: none;
+  }
+  .tlc .pcard:hover .pimg .pxi,
+  .tlc .pcard .pimg:hover .pxi {
+    transform: none !important;
+  }
+}
+@media (max-width: 640px) {
+  .tlc .pcard .qtxt {
+    display: none;
+  }
+  .tlc .pcard .qadd {
+    left: auto !important;
+    padding: 0 !important;
+    gap: 0;
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+}
+@media (max-width: 600px) {
+  .tlc .herobg .herogrid {
+    align-items: start !important;
+    column-gap: 14px !important;
+  }
+  .tlc .herobg .heroart {
+    align-self: start !important;
+    margin-top: 8px;
+  }
+  .tlc .herobg .cstage {
+    aspect-ratio: 3 / 4 !important;
+  }
+  .tlc .herobg .pf-arch,
+  .tlc .herobg .pf-rnd {
+    left: 3% !important;
+    width: 94% !important;
+    top: 2% !important;
+    height: 96% !important;
+  }
+  .tlc .herobg .pf-circ {
+    left: 3% !important;
+    width: 94% !important;
+    top: 18% !important;
+  }
+  .tlc .herobg .herotitle .just {
+    font-size: 24px !important;
+  }
+  .tlc .herobg .herotitle .script {
+    font-size: 34px !important;
+    line-height: 1.2 !important;
+  }
+  .tlc .herobg .herosub {
+    font-size: 12.5px !important;
+  }
+  .tlc .herobg .cbtn {
+    width: 26px !important;
+    height: 26px !important;
+  }
+  .tlc .herobg .cbtn.prev {
+    left: 4px !important;
+  }
+  .tlc .herobg .cbtn.next {
+    right: 4px !important;
+  }
+  .tlc .herobg .ccap {
+    left: 50% !important;
+    translate: -50% 0;
+    max-width: calc(100% - 24px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 4px 10px !important;
+    font-size: 10px !important;
+  }
+  .tlc .herobg .herobtns .btn {
+    min-height: 40px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 380px) {
+  .tlc .herobg .herotitle .just {
+    font-size: 21px !important;
+  }
+  .tlc .herobg .herotitle .script {
+    font-size: 29px !important;
+  }
+}

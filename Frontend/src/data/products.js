@@ -6,6 +6,18 @@ export const PRODUCT_PHOTOS = {
   shirt: shirtPhoto,
   jacket: jacketPhoto,
 };
+const unsplashPhoto = (id) =>
+  'https://images.unsplash.com/photo-' + id + '?auto=format&fit=crop&w=800&h=1000&q=80';
+export const PRODUCT_IMAGES = {
+  1: ['1704775983658-2773a9c0cce2', '1704775991545-fc0507822fea'],
+  2: ['1610142991820-e02266a4a9f0', '1581655353564-df123a1eb820'],
+  3: ['1579206464424-7e43a81cadc1', '1778661327316-a056b0e4df62'],
+  4: ['1789110519554-bdca2e4549e5', '1785354985994-ca7f1e3f316b'],
+  5: ['1789110853687-71692f0e86be', '1789110520148-bb52ba37759b'],
+  6: ['1789110853398-539d78dd63bc', '1762342676887-bf683bb21695'],
+  7: ['1791745342051-04dd56373a7e', '1791745342350-46849f5d3f17'],
+  8: ['1789111161084-62ead1367853', '1743356914615-66062f1850e6'],
+};
 export const COLORS = {
   Blush: '#F2C6D4',
   Ivory: '#F3ECE2',
@@ -193,6 +205,7 @@ export function buildProducts() {
     cat,
     price,
     desc,
+    images: (PRODUCT_IMAGES[id] || []).map(unsplashPhoto),
     variants: V(code, sizes, colors, base),
   });
   return [
