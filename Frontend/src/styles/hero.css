@@ -1703,3 +1703,237 @@
     transform: none;
   }
 }
+
+/* ════════════════════════════════════════════════════════════════
+   Hero refresh — readability pass
+   This file is built as a stack of override layers, so this block is
+   appended last on purpose. It fixes four things:
+     1. the hero no longer squeezes into two columns on phones
+     2. Khmer never drops under 15px, and keeps line-height 1.7
+     3. carousel controls are back to 44px tap targets
+     4. one entrance fade per side instead of six staggered ones
+   ════════════════════════════════════════════════════════════════ */
+
+/* ── 1. Eyebrow: sentence case, not an ALL-CAPS label ───────────── */
+.tlc .herotext .eyebrow {
+  text-transform: none;
+  letter-spacing: 0.01em;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--c-rose);
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-3);
+}
+.tlc .herotext .eyebrow.km {
+  font-family: 'Kantumruy Pro', 'Noto Sans Khmer', sans-serif;
+  font-size: var(--fs-km-sm);
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: var(--lh-km);
+  color: var(--c-rose);
+}
+.tlc .eyeline {
+  width: 28px;
+  height: 2px;
+  flex: none;
+  background: var(--c-rose);
+  opacity: 0.55;
+}
+
+/* ── 2. Calmer motion: one fade per side, no looping decoration ─── */
+.tlc .herotext .eyebrow,
+.tlc .herotext .just,
+.tlc .herotext .script,
+.tlc .herotext .herosub,
+.tlc .herotext .splitbadge,
+.tlc .herotext .sb-r,
+.tlc .herotext .herobtns {
+  animation: none;
+}
+.tlc .herotext {
+  animation: fadeUp 0.5s var(--ds-ease) backwards;
+}
+.tlc .splitbadge {
+  animation: none;
+  transition: none;
+}
+.tlc .splitbadge::after {
+  display: none;
+}
+.tlc .splitbadge:hover {
+  transform: none;
+}
+.tlc .heroart::before {
+  animation: none;
+  opacity: 0.5;
+}
+
+/* ── 3. Keyboard focus that is actually visible on a pale hero ──── */
+.tlc .herobg .btn:focus-visible,
+.tlc .cbtn:focus-visible,
+.tlc .cdotbtn:focus-visible,
+.tlc .msoc:focus-visible {
+  outline: 2px solid var(--c-rose);
+  outline-offset: 3px;
+  border-radius: var(--r-sm);
+}
+
+/* ── 4. Phones: stack the hero and give the copy room to breathe ── */
+@media (max-width: 767px) {
+  .tlc .herogrid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: var(--sp-5) !important;
+    padding: var(--sp-5) 0 var(--sp-4) !important;
+  }
+  .tlc .herotext {
+    order: 0 !important;
+    padding-left: 0 !important;
+  }
+  .tlc .heroart {
+    order: 1 !important;
+    padding-top: 0 !important;
+  }
+
+  .tlc .herotext .eyebrow {
+    font-size: var(--fs-xs) !important;
+    letter-spacing: 0.01em !important;
+    margin-bottom: var(--sp-3) !important;
+  }
+  .tlc .herotext .eyebrow.km {
+    font-size: var(--fs-km-sm) !important;
+    line-height: var(--lh-km) !important;
+  }
+
+  .tlc .herotitle {
+    min-height: 0;
+    margin: 0 0 var(--sp-3) !important;
+  }
+  .tlc .herotext .just {
+    font-size: clamp(30px, 9vw, 40px) !important;
+    line-height: 1.12 !important;
+  }
+  .tlc .herotext .script {
+    font-size: clamp(34px, 11vw, 48px) !important;
+    line-height: 1.05 !important;
+  }
+  /* Khmer headlines need room below the baseline for coeng marks */
+  .tlc .herotext .just.km {
+    font-size: clamp(26px, 7.6vw, 34px) !important;
+    line-height: 1.45 !important;
+  }
+  .tlc .herotext .script.km {
+    font-size: clamp(26px, 7.6vw, 34px) !important;
+    line-height: 1.6 !important;
+    margin-left: 0 !important;
+  }
+
+  .tlc .herosub,
+  .tlc .herotext .herosub {
+    display: block;
+    -webkit-line-clamp: unset;
+    overflow: visible;
+    font-size: var(--fs-md) !important;
+    line-height: 1.7 !important;
+    margin: 0 0 var(--sp-4) !important;
+  }
+  .tlc .herotext .herosub.km {
+    font-size: var(--fs-km-sm) !important;
+    line-height: var(--lh-km) !important;
+  }
+
+  /* badge fits side-by-side again now that the column is full width */
+  .tlc .splitbadge {
+    flex-direction: row !important;
+    width: max-content !important;
+  }
+  .tlc .sb-l,
+  .tlc .sb-r {
+    width: auto;
+  }
+  .tlc .sb-l,
+  .tlc .sb-l.km {
+    padding: var(--sp-3) var(--sp-4) !important;
+    font-size: var(--fs-xs) !important;
+  }
+  .tlc .sb-r,
+  .tlc .sb-r.km {
+    padding: var(--sp-3) var(--sp-4) !important;
+    font-size: var(--fs-lg) !important;
+  }
+  .tlc.kmui .sb-l.km {
+    font-size: var(--fs-km-sm) !important;
+  }
+
+  .tlc .herobtns {
+    flex-direction: row !important;
+    margin-top: var(--sp-5) !important;
+    gap: var(--sp-3) !important;
+  }
+  .tlc .herobtns .btn {
+    min-height: 44px;
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  /* stacked, the carousel would run very tall at full bleed */
+  .tlc .carousel {
+    max-width: 320px !important;
+    margin: 0 auto;
+  }
+
+  /* carousel controls back to a thumb-sized target */
+  .tlc .cbtn {
+    width: 44px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    margin-top: -22px !important;
+  }
+  .tlc .cbtn svg {
+    width: 20px;
+    height: 20px;
+  }
+  .tlc .cbtn.prev {
+    left: var(--sp-1) !important;
+  }
+  .tlc .cbtn.next {
+    right: var(--sp-1) !important;
+  }
+  .tlc .cdotbtn {
+    min-height: 44px !important;
+    min-width: 44px !important;
+  }
+  .tlc .cdots {
+    margin-top: var(--sp-2) !important;
+  }
+  .tlc .ccap {
+    font-size: var(--fs-xs) !important;
+    letter-spacing: 0 !important;
+    padding: var(--sp-1) var(--sp-3) !important;
+    bottom: var(--sp-2) !important;
+  }
+  .tlc.kmui .ccap {
+    font-size: var(--fs-km-sm) !important;
+    line-height: var(--lh-km) !important;
+  }
+}
+
+/* ── 5. 360px: keep the gutter, never let the badge push the page ─ */
+@media (max-width: 400px) {
+  .tlc .splitbadge {
+    max-width: 100%;
+  }
+  .tlc .sb-r,
+  .tlc .sb-r.km {
+    font-size: var(--fs-md) !important;
+  }
+  .tlc .herobtns .btn {
+    padding-left: var(--sp-3);
+    padding-right: var(--sp-3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tlc .herotext {
+    animation: none !important;
+  }
+}

@@ -10,7 +10,7 @@ export default function ShopGrid() {
         <div className="shophead" data-rv="">
           <div>
             <h2 className="serif h2">{app.ui.collection}</h2>
-            <p className="mute" style={{ margin: '6px 0 0' }} aria-live="polite">
+            <p className="mute" style={{ margin: 'var(--sp-2) 0 0' }} aria-live="polite">
               {app.countText}
             </p>
           </div>
@@ -43,13 +43,13 @@ export default function ShopGrid() {
             style={{
               display: 'flex',
               justifyContent: 'space-between',
-              gap: '16px',
+              gap: 'var(--sp-4)',
               flexWrap: 'wrap',
               alignItems: 'center',
             }}
           >
             <div className="chiprow" role="group" aria-label={app.ui.fSize}>
-              <span className="mute" style={{ fontWeight: '600', fontSize: '13px', marginRight: '4px' }}>
+              <span className="flabel">
                 {app.ui.size}
               </span>{' '}
               {app.sizeChips.map((z, i) => (
@@ -58,8 +58,8 @@ export default function ShopGrid() {
                 </button>
               ))}
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <label className="mute" htmlFor="sort" style={{ fontWeight: '600', fontSize: '13px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--sp-2)' }}>
+              <label className="flabel" htmlFor="sort">
                 {app.ui.sortBy}
               </label>{' '}
               <select
@@ -108,10 +108,10 @@ export default function ShopGrid() {
         )}{' '}
         {app.noResults && (
           <div className="empty">
-            <h3 className="serif" style={{ margin: '0 0 8px', fontSize: '22px', fontWeight: '500' }}>
+            <h3 className="serif" style={{ margin: '0 0 var(--sp-2)', fontWeight: '500' }}>
               {app.ui.noTitle}
             </h3>
-            <p className="mute" style={{ margin: '0 0 20px' }}>
+            <p className="mute" style={{ margin: '0 0 var(--sp-5)' }}>
               {app.ui.noText}
             </p>
             <button className="btn" onClick={app.clearFilters}>

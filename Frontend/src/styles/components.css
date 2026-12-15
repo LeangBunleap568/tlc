@@ -4168,13 +4168,15 @@
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
   gap: 14px;
 }
-.pcard {
+/* Profile panels reuse the .pcard name; scoped so the padded white box
+   does not leak onto the product cards in .pgrid. */
+.prof2grid .pcard {
   border-radius: 20px;
   border: 1px solid #ece8ea;
   background: #fff;
   padding: 20px;
 }
-.pcard h3 {
+.prof2grid .pcard h3 {
   margin: 0 0 12px;
   font-family: 'Playfair Display', serif;
   font-size: 20px;
@@ -7161,42 +7163,42 @@
 }
 @media (max-width: 767px) {
   .tlc .pgrid {
-    gap: 12px !important;
+    gap: var(--sp-5) var(--sp-3) !important;
   }
   .tlc .pgrid .pcard {
-    padding: 8px 8px 14px !important;
-    border-radius: 20px !important;
-    gap: 10px !important;
+    padding: var(--sp-2) var(--sp-2) var(--sp-3) !important;
+    border-radius: var(--r-lg) !important;
+    gap: var(--sp-3) !important;
   }
   .tlc .pgrid .pcard .pimg {
-    border-radius: 14px !important;
+    border-radius: var(--r-md) !important;
   }
   .tlc .pgrid .pcard .pinfo {
-    padding: 0 6px;
+    padding: 0;
   }
   .tlc .pgrid .pcard .pname {
-    font-size: 14px !important;
-    line-height: 1.3;
+    font-size: var(--fs-md) !important;
+    line-height: 1.4;
   }
   .tlc .pgrid .pcard .pcat {
-    font-size: 10.5px !important;
-    letter-spacing: 0.08em;
+    font-size: var(--fs-xs) !important;
+    letter-spacing: 0.02em;
   }
   .tlc .pgrid .pcard .swatches {
-    padding: 0 6px;
+    padding: 0;
   }
   .tlc .pgrid .pcard .heart {
-    width: 36px !important;
-    height: 36px !important;
-    top: 14px !important;
-    right: 14px !important;
+    width: 40px !important;
+    height: 40px !important;
+    top: var(--sp-2) !important;
+    right: var(--sp-2) !important;
   }
   .tlc .pgrid .pcard .qadd {
-    width: 38px !important;
-    min-height: 38px !important;
-    height: 38px !important;
-    right: 16px !important;
-    top: calc(125cqw - 46px) !important;
+    width: 40px !important;
+    min-height: 40px !important;
+    height: 40px !important;
+    right: var(--sp-2) !important;
+    top: calc(125cqw - 40px) !important;
     border-radius: 50% !important;
   }
   .tlc .footer .policylink {
@@ -7285,26 +7287,8 @@
     width: 94% !important;
     top: 18% !important;
   }
-  .tlc .herobg .herotitle .just {
-    font-size: 24px !important;
-  }
-  .tlc .herobg .herotitle .script {
-    font-size: 34px !important;
-    line-height: 1.2 !important;
-  }
-  .tlc .herobg .herosub {
-    font-size: 12.5px !important;
-  }
-  .tlc .herobg .cbtn {
-    width: 26px !important;
-    height: 26px !important;
-  }
-  .tlc .herobg .cbtn.prev {
-    left: 4px !important;
-  }
-  .tlc .herobg .cbtn.next {
-    right: 4px !important;
-  }
+  /* Title, sub, carousel buttons and caption are sized in hero.css —
+     keeping copies here only shrank them back below the Khmer floor. */
   .tlc .herobg .ccap {
     left: 50% !important;
     translate: -50% 0;
@@ -7312,19 +7296,151 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    padding: 4px 10px !important;
-    font-size: 10px !important;
   }
   .tlc .herobg .herobtns .btn {
-    min-height: 40px;
-    font-size: 13px;
+    min-height: 44px;
+    font-size: var(--fs-sm);
   }
 }
-@media (max-width: 380px) {
-  .tlc .herobg .herotitle .just {
-    font-size: 21px !important;
+
+/* ════════════════════════════════════════════════════════════════
+   Product card refresh — readability pass
+   Appended last on purpose, same as the layers above it.
+     1. the card box gets real padding again (the 20px used to come
+        from the profile .pcard rule, which is now scoped)
+     2. name and category never fall under the Khmer 15px floor
+     3. price sits under the name on phones instead of fighting it
+        for the same row
+     4. tap targets on the swatches, no entrance animation per card
+   ════════════════════════════════════════════════════════════════ */
+
+/* ── 1. Card box: outer radius minus padding = inner radius ─────── */
+.tlc .pgrid .pcard {
+  padding: var(--sp-3) var(--sp-3) var(--sp-4);
+  gap: var(--sp-3);
+}
+.tlc .pgrid .pcard .pimg {
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+}
+
+/* ── 2. Type: readable in both languages ───────────────────────── */
+.tlc .pgrid .pcard .pname {
+  font-size: var(--fs-md);
+  line-height: 1.4;
+}
+.tlc .pgrid .pcard .pcat {
+  font-size: var(--fs-xs);
+  letter-spacing: 0.02em;
+  color: var(--c-muted);
+  margin-bottom: var(--sp-1);
+}
+.tlc .pgrid .pcard .pprice {
+  font-size: var(--fs-md);
+  font-weight: 700;
+}
+.tlc.kmui .pgrid .pcard .pname {
+  font-family: 'Kantumruy Pro', 'Noto Sans Khmer', sans-serif;
+  font-size: var(--fs-km-sm);
+  line-height: var(--lh-km);
+}
+.tlc.kmui .pgrid .pcard .pcat {
+  font-family: 'Kantumruy Pro', 'Noto Sans Khmer', sans-serif;
+  font-size: var(--fs-km-sm);
+  line-height: var(--lh-km);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.tlc.kmui .pgrid .pcard .lowtag {
+  font-size: var(--fs-km-sm);
+  line-height: 1.5;
+}
+
+/* ── 3. No entrance animation per card — the grid is the content ── */
+.tlc .pgrid .pcard {
+  animation: none;
+}
+
+/* ── 4. Touch targets and visible focus ────────────────────────── */
+.tlc .swatches {
+  gap: var(--sp-2);
+}
+.tlc .pgrid .pcard .pimg:focus-visible,
+.tlc .pgrid .pcard .pname:focus-visible,
+.tlc .pgrid .pcard .heart:focus-visible,
+.tlc .pgrid .pcard .qadd:focus-visible,
+.tlc .pgrid .pcard .swatch:focus-visible {
+  outline: 2px solid var(--c-rose);
+  outline-offset: 2px;
+}
+@media (pointer: coarse) {
+  .tlc .swatch {
+    width: 24px;
+    height: 24px;
   }
-  .tlc .herobg .herotitle .script {
-    font-size: 29px !important;
+}
+
+/* ── 5. Phones: price under the name, roomier rows ─────────────── */
+@media (max-width: 767px) {
+  .tlc .pgrid .pcard .pinfo {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--sp-1);
   }
+  .tlc .pgrid .pcard .pname {
+    font-size: var(--fs-md) !important;
+  }
+  .tlc.kmui .pgrid .pcard .pname {
+    font-size: var(--fs-km-sm) !important;
+    line-height: var(--lh-km);
+  }
+  .tlc.kmui .pgrid .pcard .pcat {
+    font-size: var(--fs-km-sm) !important;
+    line-height: var(--lh-km);
+  }
+}
+
+/* ── 6. 360px: one card per row is cramped, two is not — keep two
+       but drop the inner padding so the garment gets the width ──── */
+@media (max-width: 400px) {
+  .tlc .pgrid .pcard {
+    padding: var(--sp-2) var(--sp-2) var(--sp-3) !important;
+  }
+  .tlc .pgrid .pcard .qadd {
+    top: calc(125cqw - 40px) !important;
+  }
+}
+
+/* ── 7. Empty state: say what to do next, in readable Khmer ────── */
+.tlc .shop .empty {
+  padding-left: var(--sp-5);
+  padding-right: var(--sp-5);
+}
+.tlc.kmui .shop .empty p {
+  font-size: var(--fs-km-sm);
+  line-height: var(--lh-km);
+}
+.tlc .shop .empty .btn {
+  min-height: 44px;
+}
+
+/* ── 8. Filter labels ("Size", "Sort by") ──────────────────────────
+   These used inline font-size in ShopGrid.jsx, which made it
+   impossible to raise them for Khmer. Styled here instead. */
+.tlc .flabel {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--c-muted);
+}
+.tlc .chiprow .flabel {
+  margin-right: var(--sp-1);
+}
+.tlc.kmui .flabel {
+  font-family: 'Kantumruy Pro', 'Noto Sans Khmer', sans-serif;
+  font-size: var(--fs-km-sm);
+  font-weight: 500;
+  line-height: var(--lh-km);
+}
+.tlc .shop .empty h3 {
+  font-size: var(--fs-2xl);
 }

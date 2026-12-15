@@ -94,3 +94,45 @@
   --brand: #5a3341;
   --brand2: #2e2228;
 }
+
+/* ── Design tokens ───────────────────────────────────────────────
+   Scales live on :root; the named colours alias the existing --ds-*
+   and --line tokens on .tlc so theme templates and dark mode keep
+   working untouched. Use these in new rules instead of raw values. */
+:root {
+  /* spacing */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --sp-7: 48px;
+
+  /* type scale — Latin */
+  --fs-xs: 13px;
+  --fs-sm: 14px;
+  --fs-md: 15px;
+  --fs-lg: 17px;
+  --fs-xl: 20px;
+  --fs-2xl: 26px;
+
+  /* type scale — Khmer (never below 15px on mobile) */
+  --fs-km-sm: 15px;
+  --fs-km-base: 16px;
+  --fs-km-lg: 18px;
+  --lh-km: 1.7;
+
+  /* radius */
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 22px;
+}
+.tlc {
+  --c-ink: var(--ds-ink);
+  --c-muted: var(--ds-muted);
+  --c-rose: var(--ds-rose);
+  --c-blush: var(--ds-blush);
+  --c-surface: var(--ds-surface);
+  --c-line: var(--bd, var(--line));
+}

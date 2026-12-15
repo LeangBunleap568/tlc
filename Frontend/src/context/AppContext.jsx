@@ -23,6 +23,8 @@ import {
   loadMyOrders,
   loadAdminOrders,
   loadDeliverers,
+  loadReels,
+  loadAdminReels,
 } from '../services/shopApi';
 import {
   STAGES,
@@ -39,10 +41,8 @@ import {
   qrPath,
 } from '../services/orderService';
 
-import { REELS_KEY } from '../services/productService';
 import { THEME_KEY, TEMPLATE_KEY, SITE_KEY, CONTENT_KEY } from '../services/userService';
 import {
-  loadReelVideos,
   pickFiles,
   loadImg,
   urlImg,
@@ -502,6 +502,10 @@ class AppStore {
         loadStoreInfo()
           .then((info) => this.setState(info))
           .catch(() => {});
+        // Style Reels come from the database too. If this fails the demo reels stay.
+        loadReels()
+          .then((reels) => this.setState({ reels }))
+          .catch(() => {});
         return this.restoreSession();
       })
       .catch((err) => {
@@ -532,12 +536,13 @@ class AppStore {
     if (!this.apiOn) return;
     try {
       if (user.role === 'ADMIN') {
-        const [{ cats, products }, orders, deliverers] = await Promise.all([
+        const [{ cats, products }, orders, deliverers, reels] = await Promise.all([
           loadCatalog(true),
           loadAdminOrders(),
           loadDeliverers(),
+          loadAdminReels(),
         ]);
-        this.setState({ cats, products, orders, deliverers });
+        this.setState({ cats, products, orders, deliverers, reels });
         return;
       }
       const [wish, orders] = await Promise.all([loadWishlist(), loadMyOrders()]);
@@ -609,54 +614,8 @@ class AppStore {
           });
       }
     } catch (e) {}
-    try {
-      const raw = storage.read(REELS_KEY);
-      if (raw) {
-        const o = JSON.parse(raw);
-        if (o && Array.isArray(o.reels))
-          this.setState({
-            reels: o.reels.map((r) =>
-              Object.assign(
-                {
-                  nameKm: '',
-                  video: '',
-                  cover: '',
-                  visible: true,
-                  bg: 'bg1',
-                  w: 120,
-                  l: -10,
-                  t: 26.8,
-                  f: -1,
-                  dur: 15,
-                  en: '',
-                  km: '',
-                },
-                r,
-                {
-                  video: r.video && r.video.indexOf('blob:') === 0 ? '' : r.video || '',
-                }
-              )
-            ),
-            nextReel: Math.max(
-              o.nextReel || 1,
-              1 +
-                Math.max.apply(
-                  null,
-                  o.reels.map((r) => r.id || 0)
-                )
-            ),
-          });
-      }
-    } catch (e) {}
-    loadReelVideos(this.state.reels.map((r) => r.id)).then((found) => {
-      if (!Object.keys(found).length) return;
-      this.setState((st) => ({
-        reels: st.reels.map((r) =>
-          found[r.id] && !r.video ? Object.assign({}, r, { video: found[r.id] }) : r
-        ),
-      }));
-    });
-
+    // Reels used to be kept in this browser (localStorage + IndexedDB). They now
+    // come from the backend in loadFromApi(), so every visitor sees the same ones.
     this.loadFromApi();
     this.setupReveal();
     this.setupZoom();
@@ -1086,17 +1045,6 @@ class AppStore {
         } catch (e) {}
       }
 
-      if (o && o.reels) {
-        try {
-          storage.write(
-            REELS_KEY,
-            JSON.stringify({
-              reels: o.reels,
-              nextReel: o.nextReel || s.nextReel,
-            })
-          );
-        } catch (e) {}
-      }
     };
 
     const shared = {};

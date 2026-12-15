@@ -1,0 +1,496 @@
+[
+  {
+    "code": "bls-satin-bow-blouse",
+    "name": "Satin Bow Blouse",
+    "cat": "tops",
+    "price": 52,
+    "desc": "Fluid satin with a tie neckline you can wear loose or knotted into a bow.",
+    "images": [
+      "https://images.unsplash.com/photo-1704775983658-2773a9c0cce2?auto=format&fit=crop&w=800&h=1000&q=80",
+      "https://images.unsplash.com/photo-1704775991545-fc0507822fea?auto=format&fit=crop&w=800&h=1000&q=80"
+    ],
+    "variants": [
+      {
+        "sku": "TLC-BLS-S-IVO",
+        "size": "S",
+        "color": "Ivory",
+        "stock": 9
+      },
+      {
+        "sku": "TLC-BLS-M-IVO",
+        "size": "M",
+        "color": "Ivory",
+        "stock": 7
+      },
+      {
+        "sku": "TLC-BLS-L-IVO",
+        "size": "L",
+        "color": "Ivory",
+        "stock": 5
+      },
+      {
+        "sku": "TLC-BLS-XL-IVO",
+        "size": "XL",
+        "color": "Ivory",
+        "stock": 8
+      },
+      {
+        "sku": "TLC-BLS-S-BLU",
+        "size": "S",
+        "color": "Blush",
+        "stock": 6
+      },
+      {
+        "sku": "TLC-BLS-M-BLU",
+        "size": "M",
+        "color": "Blush",
+        "stock": 9
+      },
+      {
+        "sku": "TLC-BLS-L-BLU",
+        "size": "L",
+        "color": "Blush",
+        "stock": 7
+      },
+      {
+        "sku": "TLC-BLS-XL-BLU",
+        "size": "XL",
+        "color": "Blush",
+        "stock": 5
+      }
+    ]
+  },
+  {
+    "code": "tee-soft-cotton-tee",
+    "name": "Soft Cotton Tee",
+    "cat": "tops",
+    "price": 28,
+    "desc": "An everyday tee in brushed organic cotton with a relaxed, slightly boxy fit.",
+    "images": [
+      "https://images.unsplash.com/photo-1610142991820-e02266a4a9f0?auto=format&fit=crop&w=800&h=1000&q=80",
+      "https://images.unsplash.com/photo-1581655353564-df123a1eb820?auto=format&fit=crop&w=800&h=1000&q=80"
+    ],
+    "variants": [
+      {
+        "sku": "TLC-TEE-S-IVO",
+        "size": "S",
+        "color": "Ivory",
+        "stock": 10
+      },
+      {
+        "sku": "TLC-TEE-M-IVO",
+        "size": "M",
+        "color": "Ivory",
+        "stock": 8
+      },
+      {
+        "sku": "TLC-TEE-L-IVO",
+        "size": "L",
+        "color": "Ivory",
+        "stock": 6
+      },
+      {
+        "sku": "TLC-TEE-XL-IVO",
+        "size": "XL",
+        "color": "Ivory",
+        "stock": 9
+      },
+      {
+        "sku": "TLC-TEE-S-BLU",
+        "size": "S",
+        "color": "Blush",
+        "stock": 7
+      },
+      {
+        "sku": "TLC-TEE-M-BLU",
+        "size": "M",
+        "color": "Blush",
+        "stock": 10
+      },
+      {
+        "sku": "TLC-TEE-L-BLU",
+        "size": "L",
+        "color": "Blush",
+        "stock": 8
+      },
+      {
+        "sku": "TLC-TEE-XL-BLU",
+        "size": "XL",
+        "color": "Blush",
+        "stock": 6
+      },
+      {
+        "sku": "TLC-TEE-S-SKY",
+        "size": "S",
+        "color": "Sky",
+        "stock": 9
+      },
+      {
+        "sku": "TLC-TEE-M-SKY",
+        "size": "M",
+        "color": "Sky",
+        "stock": 7
+      },
+      {
+        "sku": "TLC-TEE-L-SKY",
+        "size": "L",
+        "color": "Sky",
+        "stock": 10
+      },
+      {
+        "sku": "TLC-TEE-XL-SKY",
+        "size": "XL",
+        "color": "Sky",
+        "stock": 8
+      }
+    ]
+  },
+  {
+    "code": "car-ribbed-knit-cardigan",
+    "name": "Ribbed Knit Cardigan",
+    "cat": "tops",
+    "price": 64,
+    "desc": "A cosy cropped cardigan in soft ribbed cotton, finished with pearl-effect buttons.",
+    "images": [
+      "https://images.unsplash.com/photo-1579206464424-7e43a81cadc1?auto=format&fit=crop&w=800&h=1000&q=80",
+      "https://images.unsplash.com/photo-1778661327316-a056b0e4df62?auto=format&fit=crop&w=800&h=1000&q=80"
+    ],
+    "variants": [
+      {
+        "sku": "TLC-CAR-S-OAT",
+        "size": "S",
+        "color": "Oat",
+        "stock": 5
+      },
+      {
+        "sku": "TLC-CAR-M-OAT",
+        "size": "M",
+        "color": "Oat",
+        "stock": 3
+      },
+      {
+        "sku": "TLC-CAR-L-OAT",
+        "size": "L",
+        "color": "Oat",
+        "stock": 1
+      },
+      {
+        "sku": "TLC-CAR-S-BLU",
+        "size": "S",
+        "color": "Blush",
+        "stock": 4
+      },
+      {
+        "sku": "TLC-CAR-M-BLU",
+        "size": "M",
+        "color": "Blush",
+        "stock": 2
+      },
+      {
+        "sku": "TLC-CAR-L-BLU",
+        "size": "L",
+        "color": "Blush",
+        "stock": 5
+      },
+      {
+        "sku": "TLC-CAR-S-CHA",
+        "size": "S",
+        "color": "Charcoal",
+        "stock": 3
+      },
+      {
+        "sku": "TLC-CAR-M-CHA",
+        "size": "M",
+        "color": "Charcoal",
+        "stock": 1
+      },
+      {
+        "sku": "TLC-CAR-L-CHA",
+        "size": "L",
+        "color": "Charcoal",
+        "stock": 4
+      }
+    ]
+  },
+  {
+    "code": "wlt-relaxed-wide-leg-trousers",
+    "name": "Relaxed Wide-Leg Trousers",
+    "cat": "pants",
+    "price": 72,
+    "desc": "Easy, drapey trousers with a high rise and a long, graceful leg.",
+    "images": [
+      "https://images.unsplash.com/photo-1789110519554-bdca2e4549e5?auto=format&fit=crop&w=800&h=1000&q=80",
+      "https://images.unsplash.com/photo-1785354985994-ca7f1e3f316b?auto=format&fit=crop&w=800&h=1000&q=80"
+    ],
+    "variants": [
+      {
+        "sku": "TLC-WLT-S-OAT",
+        "size": "S",
+        "color": "Oat",
+        "stock": 4
+      },
+      {
+        "sku": "TLC-WLT-M-OAT",
+        "size": "M",
+        "color": "Oat",
+        "stock": 2
+      },
+      {
+        "sku": "TLC-WLT-L-OAT",
+        "size": "L",
+        "color": "Oat",
+        "stock": 0
+      },
+      {
+        "sku": "TLC-WLT-S-CHA",
+        "size": "S",
+        "color": "Charcoal",
+        "stock": 3
+      },
+      {
+        "sku": "TLC-WLT-M-CHA",
+        "size": "M",
+        "color": "Charcoal",
+        "stock": 1
+      },
+      {
+        "sku": "TLC-WLT-L-CHA",
+        "size": "L",
+        "color": "Charcoal",
+        "stock": 4
+      }
+    ]
+  },
+  {
+    "code": "lnp-tailored-linen-pants",
+    "name": "Tailored Linen Pants",
+    "cat": "pants",
+    "price": 68,
+    "desc": "Straight-leg linen pants with a clean front and a comfortable, breathable feel.",
+    "images": [
+      "https://images.unsplash.com/photo-1789110853687-71692f0e86be?auto=format&fit=crop&w=800&h=1000&q=80",
+      "https://images.unsplash.com/photo-1789110520148-bb52ba37759b?auto=format&fit=crop&w=800&h=1000&q=80"
+    ],
+    "variants": [
+      {
+        "sku": "TLC-LNP-S-SAG",
+        "size": "S",
+        "color": "Sage",
+        "stock": 6
+      },
+      {
+        "sku": "TLC-LNP-M-SAG",
+        "size": "M",
+        "color": "Sage",
+        "stock": 4
+      },
+      {
+        "sku": "TLC-LNP-L-SAG",
+        "size": "L",
+        "color": "Sage",
+        "stock": 2
+      },
+      {
+        "sku": "TLC-LNP-XL-SAG",
+        "size": "XL",
+        "color": "Sage",
+        "stock": 5
+      },
+      {
+        "sku": "TLC-LNP-S-IVO",
+        "size": "S",
+        "color": "Ivory",
+        "stock": 3
+      },
+      {
+        "sku": "TLC-LNP-M-IVO",
+        "size": "M",
+        "color": "Ivory",
+        "stock": 6
+      },
+      {
+        "sku": "TLC-LNP-L-IVO",
+        "size": "L",
+        "color": "Ivory",
+        "stock": 4
+      },
+      {
+        "sku": "TLC-LNP-XL-IVO",
+        "size": "XL",
+        "color": "Ivory",
+        "stock": 2
+      }
+    ]
+  },
+  {
+    "code": "pls-high-rise-pleated-skirt",
+    "name": "High-Rise Pleated Skirt",
+    "cat": "skirts",
+    "price": 58,
+    "desc": "Knife pleats, a high waist and a swingy midi length that moves with you.",
+    "images": [
+      "https://images.unsplash.com/photo-1789110853398-539d78dd63bc?auto=format&fit=crop&w=800&h=1000&q=80",
+      "https://images.unsplash.com/photo-1762342676887-bf683bb21695?auto=format&fit=crop&w=800&h=1000&q=80"
+    ],
+    "variants": [
+      {
+        "sku": "TLC-PLS-S-CHA",
+        "size": "S",
+        "color": "Charcoal",
+        "stock": 5
+      },
+      {
+        "sku": "TLC-PLS-M-CHA",
+        "size": "M",
+        "color": "Charcoal",
+        "stock": 3
+      },
+      {
+        "sku": "TLC-PLS-L-CHA",
+        "size": "L",
+        "color": "Charcoal",
+        "stock": 1
+      },
+      {
+        "sku": "TLC-PLS-S-BLU",
+        "size": "S",
+        "color": "Blush",
+        "stock": 4
+      },
+      {
+        "sku": "TLC-PLS-M-BLU",
+        "size": "M",
+        "color": "Blush",
+        "stock": 2
+      },
+      {
+        "sku": "TLC-PLS-L-BLU",
+        "size": "L",
+        "color": "Blush",
+        "stock": 5
+      }
+    ]
+  },
+  {
+    "code": "slk-satin-slip-midi-skirt",
+    "name": "Satin Slip Midi Skirt",
+    "cat": "skirts",
+    "price": 62,
+    "desc": "A bias-cut satin midi with an elastic waist and a soft, liquid drape.",
+    "images": [
+      "https://images.unsplash.com/photo-1791745342051-04dd56373a7e?auto=format&fit=crop&w=800&h=1000&q=80",
+      "https://images.unsplash.com/photo-1791745342350-46849f5d3f17?auto=format&fit=crop&w=800&h=1000&q=80"
+    ],
+    "variants": [
+      {
+        "sku": "TLC-SLK-S-SKY",
+        "size": "S",
+        "color": "Sky",
+        "stock": 7
+      },
+      {
+        "sku": "TLC-SLK-M-SKY",
+        "size": "M",
+        "color": "Sky",
+        "stock": 5
+      },
+      {
+        "sku": "TLC-SLK-L-SKY",
+        "size": "L",
+        "color": "Sky",
+        "stock": 3
+      },
+      {
+        "sku": "TLC-SLK-XL-SKY",
+        "size": "XL",
+        "color": "Sky",
+        "stock": 6
+      },
+      {
+        "sku": "TLC-SLK-S-IVO",
+        "size": "S",
+        "color": "Ivory",
+        "stock": 4
+      },
+      {
+        "sku": "TLC-SLK-M-IVO",
+        "size": "M",
+        "color": "Ivory",
+        "stock": 7
+      },
+      {
+        "sku": "TLC-SLK-L-IVO",
+        "size": "L",
+        "color": "Ivory",
+        "stock": 5
+      },
+      {
+        "sku": "TLC-SLK-XL-IVO",
+        "size": "XL",
+        "color": "Ivory",
+        "stock": 3
+      }
+    ]
+  },
+  {
+    "code": "dnm-denim-a-line-skirt",
+    "name": "Denim A-Line Skirt",
+    "cat": "skirts",
+    "price": 46,
+    "desc": "A classic A-line in washed denim with a button front and pockets.",
+    "images": [
+      "https://images.unsplash.com/photo-1789111161084-62ead1367853?auto=format&fit=crop&w=800&h=1000&q=80",
+      "https://images.unsplash.com/photo-1743356914615-66062f1850e6?auto=format&fit=crop&w=800&h=1000&q=80"
+    ],
+    "variants": [
+      {
+        "sku": "TLC-DNM-S-SKY",
+        "size": "S",
+        "color": "Sky",
+        "stock": 8
+      },
+      {
+        "sku": "TLC-DNM-M-SKY",
+        "size": "M",
+        "color": "Sky",
+        "stock": 6
+      },
+      {
+        "sku": "TLC-DNM-L-SKY",
+        "size": "L",
+        "color": "Sky",
+        "stock": 4
+      },
+      {
+        "sku": "TLC-DNM-XL-SKY",
+        "size": "XL",
+        "color": "Sky",
+        "stock": 7
+      },
+      {
+        "sku": "TLC-DNM-S-OAT",
+        "size": "S",
+        "color": "Oat",
+        "stock": 5
+      },
+      {
+        "sku": "TLC-DNM-M-OAT",
+        "size": "M",
+        "color": "Oat",
+        "stock": 8
+      },
+      {
+        "sku": "TLC-DNM-L-OAT",
+        "size": "L",
+        "color": "Oat",
+        "stock": 6
+      },
+      {
+        "sku": "TLC-DNM-XL-OAT",
+        "size": "XL",
+        "color": "Oat",
+        "stock": 4
+      }
+    ]
+  }
+]

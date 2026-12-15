@@ -47,20 +47,7 @@ export default function HeroSplit() {
               style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', marginTop: '32px' }}
             >
               <button className="btn" onClick={app.shopNow}>
-                <span>{app.heroBtn}</span>{' '}
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="#2D2628"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M5 12h14M13 6l6 6-6 6" />
-                </svg>
+                <span>{app.heroBtn}</span>
               </button>{' '}
               <button className="btn btn-ghost" onClick={app.shopDresses}>
                 {app.ui.browse}

@@ -106,6 +106,94 @@ export const updateCategory = (id, patch) => apiRequest('/categories/' + id, { m
 
 export const deleteCategory = (id) => apiRequest('/categories/' + id, { method: 'DELETE' });
 
+// ---------- Style Reels ----------
+// The backend does not store the decorative placeholder (the drawing shown behind a
+// reel that has no cover yet). Those five values stay in the frontend and repeat
+// down the list, so a row of reels still looks varied.
+const REEL_LOOKS = [
+  { bg: 'bg1', w: 120, l: -10, t: 26.8, f: -1 },
+  { bg: 'bg3', w: 170, l: -63.9, t: 18.6, f: 1 },
+  { bg: 'bg2', w: 200, l: -70, t: -74, f: -1 },
+  { bg: 'bg4', w: 100, l: 0, t: 51.8, f: 1 },
+  { bg: 'bg5', w: 150, l: -2, t: 16, f: -1 },
+];
+
+const toReel = (r, i) => ({
+  id: r.id,
+  pid: r.pid,
+  name: r.name || '',
+  nameKm: r.name_km || '',
+  en: r.caption_en || '',
+  km: r.caption_km || '',
+  video: r.video || '',
+  cover: r.cover || '',
+  dur: r.dur || 15,
+  order: r.order || 0,
+  visible: r.visible !== false,
+  ...REEL_LOOKS[i % REEL_LOOKS.length],
+});
+
+export async function loadReels() {
+  const rows = await apiRequest('/reels');
+  return rows.map(toReel);
+}
+
+// Admins also get the hidden reels
+export async function loadAdminReels() {
+  const rows = await apiRequest('/admin/reels');
+  return rows.map(toReel);
+}
+
+// A video picked or trimmed on this computer (blob: or data: link) is sent to the
+// server first, then the reel keeps the server link (/api/uploads/reels/...)
+const isLocalVideo = (url) => /^(data:video\/|blob:)/.test(url);
+
+async function uploadLocalVideo(url) {
+  if (!url || !isLocalVideo(url)) return url;
+
+  const blob = await (await fetch(url)).blob();
+  const form = new FormData();
+  form.append('video', blob, 'reel.' + (blob.type.indexOf('webm') >= 0 ? 'webm' : 'mp4'));
+  const saved = await apiUpload('/admin/uploads/video', form);
+  return saved.url;
+}
+
+// id = null creates a new reel, otherwise the reel with that id is updated.
+// Returns the whole admin list, so the decorative looks stay in step with the order.
+export async function saveReel(id, reel) {
+  const [video, covers] = await Promise.all([
+    uploadLocalVideo(reel.video),
+    uploadLocalImages(reel.cover ? [reel.cover] : []),
+  ]);
+
+  const body = {
+    pid: reel.pid,
+    name: reel.name,
+    name_km: reel.nameKm || '',
+    caption_en: reel.en || '',
+    caption_km: reel.km || '',
+    video: video || '',
+    cover: covers[0] || '',
+    dur: reel.dur,
+    visible: reel.visible !== false,
+  };
+
+  if (id) await apiRequest('/admin/reels/' + id, { method: 'PUT', body });
+  else await apiRequest('/admin/reels', { method: 'POST', body });
+
+  return loadAdminReels();
+}
+
+export const updateReel = (id, patch) => apiRequest('/admin/reels/' + id, { method: 'PUT', body: patch });
+
+export const deleteReel = (id) => apiRequest('/admin/reels/' + id, { method: 'DELETE' });
+
+// ids in the new order; the backend turns that into sort_order 1, 2, 3, ...
+export async function saveReelOrder(ids) {
+  const rows = await apiRequest('/admin/reels/order', { method: 'PUT', body: { ids } });
+  return rows.map(toReel);
+}
+
 // ---------- Account ----------
 export const meRequest = () => apiRequest('/auth/me');
 

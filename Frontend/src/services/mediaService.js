@@ -232,57 +232,6 @@ export function fileToImg(file, max) {
   });
 }
 
-const VIDEO_DB = 'tlc-media';
-
-const VIDEO_STORE = 'reel-videos';
-
-function openVideoDb() {
-  return new Promise((resolve, reject) => {
-    if (typeof indexedDB === 'undefined') {
-      reject(new Error('IndexedDB is not available'));
-      return;
-    }
-
-    const req = indexedDB.open(VIDEO_DB, 1);
-    req.onupgradeneeded = () => req.result.createObjectStore(VIDEO_STORE);
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
-}
-
-function runVideoStore(mode, action) {
-  return openVideoDb().then(
-    (db) =>
-      new Promise((resolve, reject) => {
-        const tx = db.transaction(VIDEO_STORE, mode);
-        const req = action(tx.objectStore(VIDEO_STORE));
-        tx.oncomplete = () => resolve(req ? req.result : undefined);
-        tx.onerror = () => reject(tx.error);
-      })
-  );
-}
-
-export function storeReelVideo(reelId, blobUrl) {
-  return fetch(blobUrl)
-    .then((res) => res.blob())
-    .then((blob) => runVideoStore('readwrite', (store) => store.put(blob, String(reelId))))
-    .catch(() => null);
-}
-
-export function removeReelVideo(reelId) {
-  return runVideoStore('readwrite', (store) => store.delete(String(reelId))).catch(() => null);
-}
-
-export function loadReelVideos(reelIds) {
-  return Promise.all(
-    reelIds.map((id) =>
-      runVideoStore('readonly', (store) => store.get(String(id)))
-        .then((blob) => (blob ? [id, URL.createObjectURL(blob)] : null))
-        .catch(() => null)
-    )
-  ).then((pairs) => Object.fromEntries(pairs.filter(Boolean)));
-}
-
 export function captureVideoFrame(url, { at = 1, maxSize = 720, quality = 0.85 } = {}) {
   return new Promise((resolve) => {
     let done = false;

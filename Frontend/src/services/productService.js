@@ -1,5 +1,3 @@
-export const REELS_KEY = 'tlc-reels';
-
 export function totalStock(product) {
   return product.variants.reduce((sum, v) => sum + v.stock, 0);
 }
