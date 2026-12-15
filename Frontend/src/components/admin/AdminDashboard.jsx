@@ -275,6 +275,7 @@ export default function AdminDashboard() {
             </div>
           </div>
         )}
+
         {app.tabProducts && (
           <div>
             <div className="tools">
@@ -394,6 +395,7 @@ export default function AdminDashboard() {
             </div>
           </div>
         )}
+
         {app.tabOrders2 && (
           <div>
             <div
@@ -435,6 +437,7 @@ export default function AdminDashboard() {
                           {o.provText}
                         </span>
                       )}
+
                       {o.hasMap && (
                         <a
                           className="maplink"
@@ -725,6 +728,7 @@ export default function AdminDashboard() {
                       {app.ad.x.resetAll}
                     </button>
                   )}
+
                   <button className="btn btn-sm" onClick={app.viewHero}>
                     {app.ad.x.viewStore}
                   </button>
@@ -1020,6 +1024,7 @@ export default function AdminDashboard() {
                     </button>
                   </div>
                 ))}
+
                 <div>
                   <button className="btn btn-ghost btn-sm" onClick={app.addBanner}>
                     {app.ad.addBanner}
@@ -1125,6 +1130,7 @@ export default function AdminDashboard() {
             </div>
           </div>
         )}
+
         <UserManagement />
         <ThemeTemplateSelector />
         {app.tabStore && (
@@ -1140,6 +1146,7 @@ export default function AdminDashboard() {
             </div>
           </div>
         )}
+
         {app.tabSettings && (
           <div className="setgrid">
             <section className="card setcard">
@@ -1215,6 +1222,7 @@ export default function AdminDashboard() {
                     />
                   </div>
                 ))}
+
                 <div className="fld">
                   <label className="lbl" htmlFor="st-to">
                     {app.ad.timeout}
@@ -1252,6 +1260,7 @@ export default function AdminDashboard() {
             </section>
           </div>
         )}
+
         {app.tabReports && (
           <div>
             <div className="kpis">
@@ -1403,11 +1412,13 @@ export function OrderDetailModal() {
                 {app.ad.notesLbl}: {app.ao.note}
               </div>
             )}
+
             {app.ao.hasPin && (
               <div className="mute">
                 {app.ad.pinLbl}: {app.ao.pin}
               </div>
             )}
+
             {app.ao.hasMap && (
               <a className="linkbtn" href={app.ao.mapUrl} target="_blank" rel="noopener noreferrer">
                 {app.ad.mapOpen}
@@ -1455,6 +1466,7 @@ export function OrderDetailModal() {
               <div style={{ fontWeight: '600' }}>{l.priceText}</div>
             </div>
           ))}
+
           <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '8px' }}>
             <span className="mute">{app.ad.shipping}</span>
             <span>{app.ao.shipText}</span>
@@ -1472,6 +1484,52 @@ export function OrderDetailModal() {
             <span>{app.ao.totalText}</span>
           </div>
         </div>
+        {app.ao.isApi && (
+          <div style={{ marginTop: '16px' }}>
+            <span className="lbl">{app.apiText.deliverer}</span>{' '}
+            {app.ao.canPickDeliverer ? (
+              <>
+                <select
+                  className="input"
+                  aria-label={app.apiText.deliverer}
+                  value={app.ao.delivererId}
+                  onChange={app.aoPickDeliverer}
+                >
+                  <option value="">{app.apiText.choose}</option>
+                  {app.deliverers.map((d) => (
+                    <option key={d.id} value={String(d.id)}>
+                      {d.full_name} · {d.phone}
+                    </option>
+                  ))}
+                </select>
+                <div style={{ display: 'flex', gap: '8px', marginTop: '8px', flexWrap: 'wrap' }}>
+                  <input
+                    className="input"
+                    style={{ flex: '1 1 140px' }}
+                    aria-label={app.apiText.name}
+                    placeholder={app.apiText.name}
+                    value={app.newDl.name}
+                    onChange={app.onNewDlName}
+                  />
+                  <input
+                    className="input"
+                    style={{ flex: '1 1 120px' }}
+                    aria-label={app.apiText.phone}
+                    placeholder={app.apiText.phone}
+                    value={app.newDl.phone}
+                    onChange={app.onNewDlPhone}
+                  />
+                  <button className="btn btn-ghost btn-sm" onClick={app.aoAddDeliverer}>
+                    {app.apiText.addDeliverer}
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div>{app.ao.delivererName || '—'}</div>
+            )}
+            {app.ao.attemptsText && <div className="mute">{app.ao.attemptsText}</div>}
+          </div>
+        )}
         <div style={{ marginTop: '16px' }}>
           <span className="lbl">{app.ad.tracking}</span>{' '}
           <input
@@ -1500,6 +1558,7 @@ export function OrderDetailModal() {
                 </div>
               </div>
             )}
+
             <div>
               <span className="lbl">{app.ad.history}</span>
               <div className="vstep sm" role="list" aria-label={app.ad.history}>
@@ -1533,6 +1592,16 @@ export function OrderDetailModal() {
           {app.ao.isShipped && (
             <button className="btn btn-ghost" onClick={app.aoTg}>
               {app.ad.x.tgMsg}
+            </button>
+          )}{' '}
+          {app.ao.canFail && (
+            <button className="btn btn-ghost" onClick={app.aoFailed}>
+              {app.apiText.failed}
+            </button>
+          )}{' '}
+          {app.ao.isApi && app.ao.canCancel && (
+            <button className="btn btn-ghost" onClick={app.aoCancel}>
+              {app.apiText.cancel}
             </button>
           )}
         </div>
@@ -1906,6 +1975,7 @@ export function ContentEditorModal() {
               </div>
             </div>
           )}
+
           <p className="mute" style={{ margin: '0', fontSize: '12.5px' }}>
             {app.ad.x.cc.khOpt}
           </p>
@@ -1924,6 +1994,7 @@ export function ContentEditorModal() {
               {app.edv.err}
             </p>
           )}
+
           <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
             <button className="btn btn-ghost" onClick={app.closeEd}>
               {app.ad.x.cc.cancel}

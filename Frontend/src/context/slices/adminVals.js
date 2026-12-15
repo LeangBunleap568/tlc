@@ -1,6 +1,54 @@
 import { HERO_IMG, PROMO_VIDEO } from '../../data/heroCopy';
 import { PRODUCT_PHOTOS } from '../../data/products';
 import { storage } from '../../services/apiClient';
+import {
+  createCategory,
+  deleteCategory,
+  deleteProduct,
+  saveProduct,
+  updateCategory,
+  adminSetStatus,
+  adminAssignDeliverer,
+  adminDeliveryFailed,
+  createDeliverer,
+  loadDeliverers,
+  loadCatalog,
+} from '../../services/shopApi';
+
+// Backend order steps: PLACED → CONFIRMED → PACKING → SHIPPED → DELIVERED
+const API_NEXT = { PLACED: 'CONFIRMED', CONFIRMED: 'PACKING', PACKING: 'SHIPPED', SHIPPED: 'DELIVERED' };
+const API_NEXT_TEXT = {
+  en: { PLACED: 'Confirm order', CONFIRMED: 'Start packing', PACKING: 'Start delivery', SHIPPED: 'Mark delivered' },
+  km: { PLACED: 'បញ្ជាក់ការបញ្ជាទិញ', CONFIRMED: 'ចាប់ផ្តើមវេចខ្ចប់', PACKING: 'ចាប់ផ្តើមដឹកជញ្ជូន', SHIPPED: 'សម្គាល់ថាបានដឹកដល់' },
+};
+const API_TEXT = {
+  en: {
+    deliverer: 'Deliverer',
+    choose: 'Choose a deliverer',
+    needDeliverer: 'Choose a deliverer before starting delivery.',
+    addDeliverer: 'Add deliverer',
+    name: 'Name',
+    phone: 'Phone',
+    failed: 'Delivery failed',
+    failedAsk: 'Mark this delivery attempt as failed? The 2nd failed attempt cancels the order.',
+    cancelAsk: 'Cancel this order? The stock goes back to the shop.',
+    cancel: 'Cancel order',
+    attempts: 'Failed attempts',
+  },
+  km: {
+    deliverer: 'អ្នកដឹក',
+    choose: 'ជ្រើសរើសអ្នកដឹក',
+    needDeliverer: 'សូមជ្រើសរើសអ្នកដឹក មុនចាប់ផ្តើមដឹកជញ្ជូន។',
+    addDeliverer: 'បន្ថែមអ្នកដឹក',
+    name: 'ឈ្មោះ',
+    phone: 'លេខទូរស័ព្ទ',
+    failed: 'ដឹកមិនជោគជ័យ',
+    failedAsk: 'សម្គាល់ថាការដឹកលើកនេះមិនជោគជ័យ? លើកទី២ នឹងលុបចោលការបញ្ជាទិញ។',
+    cancelAsk: 'លុបចោលការបញ្ជាទិញនេះ? ស្តុកនឹងត្រឡប់ទៅហាងវិញ។',
+    cancel: 'លុបចោលការបញ្ជាទិញ',
+    attempts: 'ចំនួនដឹកបរាជ័យ',
+  },
+};
 import { captureVideoFrame, removeReelVideo, storeReelVideo } from '../../services/mediaService';
 import { removeReview } from '../../services/reviewService';
 import { telegramShareUrl } from '../../services/telegramService';
@@ -36,15 +84,19 @@ export function adminVals(store, s, set, shared) {
     WICON,
     wayText,
   } = shared;
+  const AT = API_TEXT[isKm ? 'km' : 'en'];
+  const apiNextText = API_NEXT_TEXT[isKm ? 'km' : 'en'];
   const short = {
     cod: 'COD',
     khqr: 'KHQR',
     aba: 'ABA',
   };
+
   const provName = (en) => {
     const r = s.rates.find((x) => x.en === en);
     return isKm && r && r.km ? r.km : en;
   };
+
   const notify = (o, st) =>
     o.mine
       ? {
@@ -61,23 +113,51 @@ export function adminVals(store, s, set, shared) {
           nextNote: s.nextNote + 1,
         }
       : {};
+  // Backend mode helpers: change the order on the server, then show the saved order
+  const putOrder = (upd) =>
+    store.setState((st) => ({ orders: st.orders.map((x) => (x.id === upd.id ? upd : x)) }));
+  const reloadStock = () =>
+    loadCatalog(true)
+      .then(({ products }) => store.setState({ products }))
+      .catch(() => {});
+  const apiAdvance = (o) => {
+    const nx = API_NEXT[o.status];
+    if (!nx) return;
+    if (nx === 'SHIPPED' && !o.delivererId) {
+      set({ ao: o.id });
+      store.flash(AT.needDeliverer, 'warn');
+      return;
+    }
+    adminSetStatus(o.id, nx)
+      .then(({ order }) => {
+        putOrder(order);
+        if (nx === 'SHIPPED') store.setState({ tg: order.id, tgNote: '', ao: null });
+        store.flash(A.tMarked(o.id, D.st[nx]), 'ok');
+      })
+      .catch((err) => store.flash(err.message, 'warn'));
+  };
   const advanceOrder = (o) => {
+    if (o.api) return apiAdvance(o);
     const nx = store.NEXT[o.status];
     if (!nx) return;
     if (nx !== 'REFUNDED' && !o.mapUrl && o.dest !== 'prov') {
       set({
         ao: o.id,
       });
+
       store.flash(A.tNeedPin, 'warn');
       return;
     }
+
     if (!o.paid && nx !== 'REFUNDED') {
       set({
         ao: o.id,
       });
+
       store.flash(A.tUnpaid, 'warn');
       return;
     }
+
     set(
       Object.assign(
         {
@@ -109,9 +189,22 @@ export function adminVals(store, s, set, shared) {
         notify(o, nx)
       )
     );
+
     store.flash(A.tMarked(o.id, D.st[nx]), 'ok');
   };
+
   const cancelAdmin = (o) => {
+    if (o.api) {
+      if (!window.confirm(AT.cancelAsk)) return;
+      adminSetStatus(o.id, 'CANCELLED')
+        .then(({ order }) => {
+          putOrder(order);
+          reloadStock();
+          store.flash(A.tCancelled(o.id), 'bad');
+        })
+        .catch((err) => store.flash(err.message, 'warn'));
+      return;
+    }
     set(
       Object.assign(
         {
@@ -123,16 +216,20 @@ export function adminVals(store, s, set, shared) {
         notify(o, 'CANCELLED')
       )
     );
+
     store.flash(A.tCancelled(o.id), 'bad');
   };
+
   const markPaid = (o) => {
     if (!o.mapUrl && o.dest !== 'prov') {
       set({
         ao: o.id,
       });
+
       store.flash(A.tNeedPin, 'warn');
       return;
     }
+
     set(
       Object.assign(
         {
@@ -158,8 +255,10 @@ export function adminVals(store, s, set, shared) {
           : {}
       )
     );
+
     store.flash(A.tPaid(o.id), 'ok');
   };
+
   const orderVm = (o) => ({
     id: o.id,
     customer: o.customer,
@@ -172,9 +271,11 @@ export function adminVals(store, s, set, shared) {
     totalText: adm(o.total),
     statusLabel: D.st[o.status],
     stCls: 'st-' + o.status,
-    canAdvance: !!store.NEXT[o.status] && (o.paid || o.status === 'RETURN_REQUESTED'),
-    advText: A.next[o.status] || '',
-    advLabel: A.advLabel(o.id, A.next[o.status] || ''),
+    canAdvance: o.api
+      ? !!API_NEXT[o.status]
+      : !!store.NEXT[o.status] && (o.paid || o.status === 'RETURN_REQUESTED'),
+    advText: o.api ? apiNextText[o.status] || '' : A.next[o.status] || '',
+    advLabel: A.advLabel(o.id, (o.api ? apiNextText[o.status] : A.next[o.status]) || ''),
     advance: () => advanceOrder(o),
     manage: () =>
       set({
@@ -182,12 +283,18 @@ export function adminVals(store, s, set, shared) {
         aoTrackErr: false,
       }),
   });
+
+  // Orders waiting for the admin (backend orders also wait at PLACED and CONFIRMED)
   const needAction = s.orders.filter(
-    (o) => o.status === 'PACKING' || o.status === 'RETURN_REQUESTED'
+    (o) =>
+      o.status === 'PACKING' ||
+      o.status === 'RETURN_REQUESTED' ||
+      (o.api && (o.status === 'PLACED' || o.status === 'CONFIRMED'))
   ).length;
   const paidOrders = s.orders.filter((o) => o.paid && o.status !== 'CANCELLED' && o.status !== 'REFUNDED');
   const revenue = paidOrders.reduce((a, o) => a + o.total, 0);
   const lowVar = s.products.reduce((a, p) => a + p.variants.filter((v) => v.stock <= 2).length, 0);
+
   const cnt = (...ss) => s.orders.filter((o) => ss.indexOf(o.status) >= 0).length;
   const nPrep = cnt('PACKING', 'PLACED', 'CONFIRMED'),
     nDel = cnt('SHIPPED'),
@@ -218,6 +325,7 @@ export function adminVals(store, s, set, shared) {
       icon: 'M3 7h11v9H3zM14 10h4l3 3v3h-7zM7 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM17 19a1.5 1.5 0 100-3 1.5 1.5 0 000 3z',
     },
   ];
+
   const nav = (id, label, icon, c, g) => ({
     label,
     icon,
@@ -233,6 +341,7 @@ export function adminVals(store, s, set, shared) {
         asideOpen: false,
       }),
   });
+
   const adminNav = [
     nav('overview', A.nav.overview, 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', 0),
     nav('orders', A.nav.orders, 'M6 3h12v18l-3-2-3 2-3-2-3 2V3zM9 8h6M9 12h6', needAction, A.x.grpSales),
@@ -274,7 +383,9 @@ export function adminVals(store, s, set, shared) {
       0
     ),
   ];
+
   const tgO = s.tg ? s.orders.find((o) => o.id === s.tg) : null;
+
   const tgText = (o) => {
     const X = A.x;
     const items = o.lines
@@ -301,7 +412,9 @@ export function adminVals(store, s, set, shared) {
       X.mTotal + ': ' + adm(o.total),
     ].join('\n');
   };
+
   const tgMsgStr = tgO ? tgText(tgO) : '';
+
   const tgSaveNote = () => {
     const n = (s.tgNote || '').trim();
     if (!tgO || !n) return null;
@@ -319,6 +432,7 @@ export function adminVals(store, s, set, shared) {
         : o
     );
   };
+
   const xtg = {
     tgOpen: !!tgO,
     tgMsgStr,
@@ -348,6 +462,7 @@ export function adminVals(store, s, set, shared) {
           orders: o2,
           tgNote: '',
         });
+
         store.flash(A.x.tgSaved, 'ok');
       }
     },
@@ -361,6 +476,7 @@ export function adminVals(store, s, set, shared) {
           tgNote: '',
         });
       }
+
       advanceOrder(s.orders.find((o) => o.id === tgO.id));
     },
     aoTg: () => {
@@ -372,6 +488,7 @@ export function adminVals(store, s, set, shared) {
         });
     },
   };
+
   const titlesA = A.titles;
   const recent = s.orders.slice(0, 5).map(orderVm);
   const orderChips = ['All'].concat(['PENDING_PAYMENT', 'PACKING', 'SHIPPED', 'DELIVERED']).map((st) => {
@@ -386,6 +503,7 @@ export function adminVals(store, s, set, shared) {
         }),
     };
   });
+
   const ordersShown = s.orders
     .filter((o) => s.ofilter === 'All' || o.status === s.ofilter)
     .map((o) => {
@@ -430,6 +548,7 @@ export function adminVals(store, s, set, shared) {
       priceText: adm(l.price * l.qty),
     });
   };
+
   const ao = aoO
     ? {
         isShipped: aoO.status === 'SHIPPED',
@@ -469,10 +588,21 @@ export function adminVals(store, s, set, shared) {
         })),
         steps: trackSteps(aoO),
         showSteps: aoO.status !== 'CANCELLED',
-        canAdvance: !!store.NEXT[aoO.status] && (aoO.paid || aoO.status === 'RETURN_REQUESTED'),
-        advText: A.next[aoO.status] || '',
-        canMarkPaid: aoO.status === 'PENDING_PAYMENT',
-        canCancel: ['PENDING_PAYMENT', 'PLACED', 'CONFIRMED', 'PACKING'].indexOf(aoO.status) >= 0,
+        canAdvance: aoO.api
+          ? !!API_NEXT[aoO.status]
+          : !!store.NEXT[aoO.status] && (aoO.paid || aoO.status === 'RETURN_REQUESTED'),
+        advText: aoO.api ? apiNextText[aoO.status] || '' : A.next[aoO.status] || '',
+        canMarkPaid: !aoO.api && aoO.status === 'PENDING_PAYMENT',
+        // Backend rule: the admin can cancel only before packing starts
+        canCancel: aoO.api
+          ? ['PLACED', 'CONFIRMED'].indexOf(aoO.status) >= 0
+          : ['PENDING_PAYMENT', 'PLACED', 'CONFIRMED', 'PACKING'].indexOf(aoO.status) >= 0,
+        isApi: !!aoO.api,
+        canPickDeliverer: !!aoO.api && ['PLACED', 'CONFIRMED', 'PACKING'].indexOf(aoO.status) >= 0,
+        delivererId: aoO.delivererId ? String(aoO.delivererId) : '',
+        delivererName: aoO.delivererName || '',
+        canFail: !!aoO.api && aoO.status === 'SHIPPED',
+        attemptsText: aoO.attempts ? AT.attempts + ': ' + aoO.attempts + '/2' : '',
       }
     : {
         isShipped: false,
@@ -506,11 +636,18 @@ export function adminVals(store, s, set, shared) {
         advText: '',
         canMarkPaid: false,
         canCancel: false,
+        isApi: false,
+        canPickDeliverer: false,
+        delivererId: '',
+        delivererName: '',
+        canFail: false,
+        attemptsText: '',
       };
   const aqv = s.aq.trim().toLowerCase();
   const adminList = s.products.filter(
     (p) => !aqv || (p.name + ' ' + p.variants.map((v) => v.sku).join(' ')).toLowerCase().indexOf(aqv) >= 0
   );
+
   const adminProducts = adminList.map((p) => {
     const tot = store.stockOf(p),
       c = catById(p.cat);
@@ -545,16 +682,25 @@ export function adminVals(store, s, set, shared) {
         }),
       remove: () => {
         const skus = p.variants.map((v) => v.sku);
-        set({
-          products: s.products.filter((x) => x.id !== p.id),
-          guestCart: s.guestCart.filter((l) => skus.indexOf(l.sku) < 0),
-          custCart: s.custCart.filter((l) => skus.indexOf(l.sku) < 0),
-          wish: s.wish.filter((x) => x !== p.id),
-        });
-        store.flash(A.removed(p.name));
+        const removeHere = () => {
+          store.setState((st) => ({
+            products: st.products.filter((x) => x.id !== p.id),
+            guestCart: st.guestCart.filter((l) => skus.indexOf(l.sku) < 0),
+            custCart: st.custCart.filter((l) => skus.indexOf(l.sku) < 0),
+            wish: st.wish.filter((x) => x !== p.id),
+          }));
+
+          store.flash(A.removed(p.name));
+        };
+
+        if (!store.apiOn) return removeHere();
+        deleteProduct(p.id)
+          .then(removeHere)
+          .catch((e) => store.flash(e.message, 'warn', '', 5000));
       },
     });
   });
+
   const f = s.form,
     fv = f || {
       imgUrl: '',
@@ -585,6 +731,7 @@ export function adminVals(store, s, set, shared) {
         cat: c.id,
       }),
   }));
+
   const formVariants = fv.variants.map((v, i) => ({
     size: v.size,
     color: v.color,
@@ -611,6 +758,7 @@ export function adminVals(store, s, set, shared) {
         variants: s.form.variants.filter((x, j) => j !== i),
       }),
   }));
+
   const saveForm = () => {
     const price = parseFloat(f.price),
       err = (m) =>
@@ -636,6 +784,7 @@ export function adminVals(store, s, set, shared) {
       color: v.color,
       stock: parseInt(v.stock, 10),
     }));
+
     const base = {
       images: (f.images || []).slice(),
       name: f.name.trim(),
@@ -644,11 +793,40 @@ export function adminVals(store, s, set, shared) {
       desc: f.desc.trim() || 'A new arrival from The Little Closet.',
       variants,
     };
+
+    if (store.apiOn) {
+      if (f.busy) return;
+      set({
+        form: Object.assign({}, f, {
+          err: '',
+          busy: true,
+        }),
+      });
+      saveProduct(f.id, base)
+        .then((saved) => {
+          store.setState((st) => ({
+            products: f.id
+              ? st.products.map((p) => (p.id === saved.id ? Object.assign({}, p, saved) : p))
+              : st.products.concat([saved]),
+            form: null,
+          }));
+          store.flash(f.id ? A.tUpdated : A.tAdded, 'ok');
+        })
+        .catch((e) => {
+          store.setState((st) => ({
+            form: st.form ? Object.assign({}, st.form, { busy: false }) : null,
+          }));
+          store.flash(e.message, 'warn', '', 5000);
+        });
+      return;
+    }
+
     if (f.id) {
       set({
         products: s.products.map((p) => (p.id === f.id ? Object.assign({}, p, base) : p)),
         form: null,
       });
+
       store.flash(A.tUpdated, 'ok');
     } else {
       set({
@@ -664,13 +842,30 @@ export function adminVals(store, s, set, shared) {
         nextPid: s.nextPid + 1,
         form: null,
       });
+
       store.flash(A.tAdded, 'ok');
     }
   };
+
+  const syncCat = (id, patch) => {
+    if (!store.apiOn) return;
+    store._catPatch = store._catPatch || {};
+    store._catTimer = store._catTimer || {};
+    store._catPatch[id] = Object.assign({}, store._catPatch[id], patch);
+    clearTimeout(store._catTimer[id]);
+    store._catTimer[id] = setTimeout(() => {
+      const body = store._catPatch[id];
+      delete store._catPatch[id];
+      updateCategory(id, body).catch((e) => store.flash(e.message, 'warn', '', 5000));
+    }, 600);
+  };
+
   const swapOrder = (i, d) => () => {
     const a = catsSorted[i],
       b = catsSorted[i + d];
     if (!a || !b) return;
+    syncCat(a.id, { order: b.order });
+    syncCat(b.id, { order: a.order });
     set({
       cats: s.cats.map((c) =>
         c.id === a.id
@@ -685,10 +880,13 @@ export function adminVals(store, s, set, shared) {
       ),
     });
   };
-  const upCat = (id, patch) =>
+
+  const upCat = (id, patch) => {
+    syncCat(id, patch);
     set({
       cats: s.cats.map((c) => (c.id === id ? Object.assign({}, c, patch) : c)),
     });
+  };
   const catRows = catsSorted.map((c, i) => ({
     path: (store.SH[c.id] || store.SH.tops).p,
     hex: store.C[c.img] || '#F2C6D4',
@@ -719,25 +917,35 @@ export function adminVals(store, s, set, shared) {
         store.flash(A.x.catInUse, 'warn');
         return;
       }
+
       if (c.active && activeCats.length <= 1) {
         store.flash(A.keepCat, 'warn');
         return;
       }
-      set({
-        cats: s.cats.filter((x) => x.id !== c.id),
-        cat: s.cat === c.id ? 'All' : s.cat,
-      });
+
+      const removeHere = () =>
+        store.setState((st) => ({
+          cats: st.cats.filter((x) => x.id !== c.id),
+          cat: st.cat === c.id ? 'All' : st.cat,
+        }));
+
+      if (!store.apiOn) return removeHere();
+      deleteCategory(c.id)
+        .then(removeHere)
+        .catch((e) => store.flash(e.message, 'warn', '', 5000));
     },
     toggle: () => {
       if (c.active && activeCats.length <= 1) {
         store.flash(A.keepCat, 'warn');
         return;
       }
+
       upCat(c.id, {
         active: !c.active,
       });
     },
   }));
+
   const upBan = (id, patch) =>
     set({
       banners: s.banners.map((b) => (b.id === id ? Object.assign({}, b, patch) : b)),
@@ -765,6 +973,7 @@ export function adminVals(store, s, set, shared) {
         banners: s.banners.filter((x) => x.id !== b.id),
       }),
   }));
+
   const policyRows = ['shipping', 'returns', 'privacy'].map((k) => ({
     id: 'pol-' + k,
     title: D.polTitle[k],
@@ -779,11 +988,13 @@ export function adminVals(store, s, set, shared) {
         }),
       }),
   }));
+
   const revSt = {
     published: 'st-DELIVERED',
     pending: 'st-PENDING_PAYMENT',
     hidden: 'st-REFUNDED',
   };
+
   const reviewRows = s.reviews.map((r) => {
     const p = s.products.find((x) => x.id === r.pid);
     return {
@@ -820,11 +1031,13 @@ export function adminVals(store, s, set, shared) {
         set({
           reviews: removeReview(s.reviews, r.id),
         });
+
         store.flash(A.x.us.revDeleted, 'ok');
       },
       delLabel: A.x.us.delRev(r.name),
     };
   });
+
   const rateRows = s.rates.map((r, i) => ({
     name: isKm && r.km ? r.km : r.en,
     label: A.feeLbl(isKm && r.km ? r.km : r.en),
@@ -843,6 +1056,7 @@ export function adminVals(store, s, set, shared) {
         });
     },
   }));
+
   const payRows = ['khqr', 'aba'].map((k) => ({
     label: D.pay[k].t,
     desc: D.pay[k].d,
@@ -854,6 +1068,7 @@ export function adminVals(store, s, set, shared) {
         store.flash(A.keepPay);
         return;
       }
+
       set({
         payOn: Object.assign({}, s.payOn, {
           [k]: !s.payOn[k],
@@ -861,6 +1076,7 @@ export function adminVals(store, s, set, shared) {
       });
     },
   }));
+
   const bars = (arr) => {
     const mx = Math.max.apply(null, arr.map((a) => a.n).concat([1]));
     return arr.map((a) => ({
@@ -869,6 +1085,7 @@ export function adminVals(store, s, set, shared) {
       pct: (a.n > 0 ? Math.max(3, Math.round((a.n / mx) * 100)) : 0) + '%',
     }));
   };
+
   const live = s.orders.filter((o) => o.status !== 'CANCELLED' && o.status !== 'REFUNDED');
   const units = {};
   live.forEach((o) =>
@@ -876,10 +1093,12 @@ export function adminVals(store, s, set, shared) {
       units[l.pid] = (units[l.pid] || 0) + l.qty;
     })
   );
+
   const byProv = {};
   s.orders.forEach((o) => {
     byProv[o.district] = (byProv[o.district] || 0) + 1;
   });
+
   const repKpis = [
     {
       label: A.kRevenue,
@@ -902,6 +1121,7 @@ export function adminVals(store, s, set, shared) {
       note: A.rReserved,
     },
   ];
+
   const repStatus = bars(
     store.ALLST.map((st) => {
       const n = s.orders.filter((o) => o.status === st).length;
@@ -912,6 +1132,7 @@ export function adminVals(store, s, set, shared) {
       };
     })
   );
+
   const repPay = bars(
     ['khqr', 'aba'].map((k) => {
       const r = paidOrders.filter((o) => o.pay === k).reduce((a, o) => a + o.total, 0);
@@ -922,6 +1143,7 @@ export function adminVals(store, s, set, shared) {
       };
     })
   );
+
   const repTop = bars(
     Object.keys(units)
       .map((id) => ({
@@ -939,6 +1161,7 @@ export function adminVals(store, s, set, shared) {
         };
       })
   );
+
   const repProv = bars(
     Object.keys(byProv)
       .map((k) => ({
@@ -948,7 +1171,9 @@ export function adminVals(store, s, set, shared) {
       }))
       .sort((a, b) => b.n - a.n)
   );
+
   const X = A.x;
+
   const upReel = (id, patch) =>
     set({
       reels: s.reels.map((r) => (r.id === id ? Object.assign({}, r, patch) : r)),
@@ -964,6 +1189,7 @@ export function adminVals(store, s, set, shared) {
       reels: a,
     });
   };
+
   const blankRf = {
     name: '',
     nameKm: '',
@@ -980,6 +1206,7 @@ export function adminVals(store, s, set, shared) {
     visible: true,
     err: '',
   };
+
   const reelRows = s.reels.map((r, i) => {
     const nm = isKm && r.nameKm ? r.nameKm : r.name,
       pr = s.products.find((p) => p.id === r.pid);
@@ -1033,10 +1260,12 @@ export function adminVals(store, s, set, shared) {
           reel: s.reel && s.reel.id === r.id ? null : s.reel,
           rf: s.rf && s.rf.id === r.id ? null : s.rf,
         });
+
         store.flash(A.removed(nm));
       },
     };
   });
+
   const rf = s.rf,
     rfv = Object.assign({}, blankRf, rf || {});
   const upRf = (p) =>
@@ -1054,11 +1283,13 @@ export function adminVals(store, s, set, shared) {
       );
     });
   };
+
   const SAMPLES = [
     ['Sample 1', 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4'],
     ['Sample 2', 'https://www.w3schools.com/html/mov_bbb.mp4'],
     ['Sample 3', PROMO_VIDEO],
   ];
+
   const svgImg = (bg, fg, shape) =>
     'data:image/svg+xml,' +
     encodeURIComponent(
@@ -1076,6 +1307,7 @@ export function adminVals(store, s, set, shared) {
     skirt: '<path d="M140 110h120l70 280H70z"/><rect x="135" y="90" width="130" height="28" rx="8"/>',
     dress: '<path d="M170 70h60l10 70 70 290H90l70-290z"/>',
   };
+
   const PRESETS = [
     ['photo', HERO_IMG],
     ['top', PRODUCT_PHOTOS.shirt],
@@ -1083,6 +1315,7 @@ export function adminVals(store, s, set, shared) {
     ['skirt', svgImg('#E2EEDC', '#9DC08B', SHAPES.skirt)],
     ['dress', PRODUCT_PHOTOS.dress],
   ];
+
   const coverPresets = PRESETS.map((p) => ({
     label: X.up.pn[p[0]],
     url: p[1],
@@ -1091,6 +1324,7 @@ export function adminVals(store, s, set, shared) {
         cover: p[1],
       }),
   }));
+
   const rfSamples = SAMPLES.map((x) => ({
     label: x[0],
     on: rfv.video === x[1],
@@ -1099,9 +1333,11 @@ export function adminVals(store, s, set, shared) {
       upRf({
         video: x[1],
       });
+
       autoCover(x[1]);
     },
   }));
+
   const rfProds = s.products.map((p) => ({
     label: p.name,
     on: p.id === rfv.pid,
@@ -1111,9 +1347,11 @@ export function adminVals(store, s, set, shared) {
         pid: p.id,
       }),
   }));
+
   const saveRf = () => {
     const f = s.rf;
     if (!f) return;
+
     const err = (m) =>
       set({
         rf: Object.assign({}, f, {
@@ -1140,6 +1378,7 @@ export function adminVals(store, s, set, shared) {
       pid: f.pid,
       visible: f.visible !== false,
     };
+
     const reelId = f.id || s.nextReel;
     if (item.video.indexOf('blob:') === 0) storeReelVideo(reelId, item.video);
     else removeReelVideo(reelId);
@@ -1148,6 +1387,7 @@ export function adminVals(store, s, set, shared) {
         reels: s.reels.map((r) => (r.id === f.id ? Object.assign({}, r, item) : r)),
         rf: null,
       });
+
       store.flash(X.reelUpdated, 'ok');
     } else {
       set({
@@ -1167,12 +1407,15 @@ export function adminVals(store, s, set, shared) {
         nextReel: s.nextReel + 1,
         rf: null,
       });
+
       store.flash(X.reelAdded, 'ok');
     }
   };
+
   const rfvm = Object.assign({}, rfv, {
     swCls: rfv.visible ? 'on' : '',
   });
+
   const addReel = () =>
     set({
       rf: Object.assign(
@@ -1182,20 +1425,39 @@ export function adminVals(store, s, set, shared) {
         blankRf
       ),
     });
-  const addCat = () =>
+  const addCat = () => {
+    const order = Math.max.apply(null, s.cats.map((c) => c.order).concat([0])) + 1;
+    if (store.apiOn) {
+      createCategory({
+        en: 'New category ' + s.nextCat,
+        km: 'ប្រភេទថ្មី ' + s.nextCat,
+        order,
+        active: true,
+        img: 'Oat',
+      })
+        .then((cat) =>
+          store.setState((st) => ({
+            cats: st.cats.concat([cat]),
+            nextCat: st.nextCat + 1,
+          }))
+        )
+        .catch((e) => store.flash(e.message, 'warn', '', 5000));
+      return;
+    }
     set({
       cats: s.cats.concat([
         {
           id: 'c' + s.nextCat,
           en: X.newCat,
           km: '',
-          order: Math.max.apply(null, s.cats.map((c) => c.order).concat([0])) + 1,
+          order,
           active: true,
           img: 'Oat',
         },
       ]),
       nextCat: s.nextCat + 1,
     });
+  };
   const HD = {
     en: {
       eyebrow: 'Good morning',
@@ -1210,11 +1472,13 @@ export function adminVals(store, s, set, shared) {
       sub: 'រីករាយណាស់ដែលបានជួបអ្នកនៅ The Little Closet',
     },
   };
+
   const dflt = (lang, k) => {
     if (HD[lang][k] !== undefined) return HD[lang][k];
     if (/^cap\d$/.test(k)) return DD[lang].captions[parseInt(k.slice(3), 10) - 1] || '';
     return DD[lang].ui[k] || '';
   };
+
   const setSite = (lang, k, v) => {
     const o = Object.assign({}, s.site[lang]);
     if (!v.trim() || v === dflt(lang, k)) delete o[k];
@@ -1224,9 +1488,11 @@ export function adminVals(store, s, set, shared) {
         [lang]: o,
       }),
     });
+
     if (['eyebrow', 'l1', 'l2', 'sub'].indexOf(k) >= 0)
       setTimeout(() => store.startTyping(store.state.lang), 0);
   };
+
   const siteRow = (label, k) => {
     const cur = (l) => (s.site[l] && s.site[l][k]) || dflt(l, k);
     return {
@@ -1242,6 +1508,7 @@ export function adminVals(store, s, set, shared) {
       },
     };
   };
+
   const siteHero = [
     ['fEyebrow', 'eyebrow'],
     ['fL1', 'l1'],
@@ -1252,6 +1519,7 @@ export function adminVals(store, s, set, shared) {
     ['fBtn1', 'shopBtn'],
     ['fBtn2', 'browse'],
   ].map((r) => siteRow(X[r[0]], r[1]));
+
   const hv = (l, k) => (s.site[l] && s.site[l][k]) || dflt(l, k);
   const heroPrev = ['en', 'km'].map((l) => ({
     lang: l,
@@ -1266,29 +1534,35 @@ export function adminVals(store, s, set, shared) {
     btn1: hv(l, 'shopBtn'),
     btn2: hv(l, 'browse'),
   }));
+
   const heroKeys = ['eyebrow', 'l1', 'l2', 'sub', 'badgeL', 'badgeR', 'shopBtn', 'browse'];
   const heroEdited = ['en', 'km'].some((l) => heroKeys.some((k) => s.site[l] && s.site[l][k]));
+
   const resetHero = () => {
     const strip = (o) => {
       const c = Object.assign({}, o);
       heroKeys.forEach((k) => delete c[k]);
       return c;
     };
+
     set({
       site: {
         en: strip(s.site.en || {}),
         km: strip(s.site.km || {}),
       },
     });
+
     setTimeout(() => store.startTyping(store.state.lang), 0);
     store.flash(X.resetDone, 'ok');
   };
+
   const viewHero = () => {
     set({
       role: 'guest',
       page: 'shop',
       cartOpen: false,
     });
+
     try {
       window.scrollTo({
         top: 0,
@@ -1296,6 +1570,7 @@ export function adminVals(store, s, set, shared) {
     } catch (e) {}
     setTimeout(() => store.startTyping(store.state.lang), 0);
   };
+
   const siteCaps = [1, 2, 3, 4, 5].map((n) => siteRow(X.fCap(n), 'cap' + n));
   const siteWay = [
     ['fWayReels', 'wayReels'],
@@ -1305,6 +1580,7 @@ export function adminVals(store, s, set, shared) {
     ['fWayInfo', 'wayInfo'],
     ['fWayInfoS', 'wayInfoS'],
   ].map((r) => siteRow(X[r[0]], r[1]));
+
   const polEdit = (k, lang, v) =>
     set({
       policies: Object.assign({}, s.policies, {
@@ -1321,7 +1597,9 @@ export function adminVals(store, s, set, shared) {
     onEn: (e) => polEdit(k, 'en', e.target.value),
     onKm: (e) => polEdit(k, 'km', e.target.value),
   }));
+
   const fImgs = (f && f.images) || [];
+
   const setImgs = (fn) =>
     store.setState((st) => ({
       form: Object.assign({}, st.form, {
@@ -1336,9 +1614,12 @@ export function adminVals(store, s, set, shared) {
       b[i] = b[j];
       b[j] = t;
     }
+
     return b;
   };
+
   const MXT = X.mx;
+
   const upMx = (o) =>
     store.setState((st) => ({
       mx: st.mx ? Object.assign({}, st.mx, o) : null,
@@ -1350,6 +1631,7 @@ export function adminVals(store, s, set, shared) {
         store.flash(MXT.loadFail, 'warn');
         return;
       }
+
       set({
         mx: Object.assign(
           {
@@ -1373,12 +1655,14 @@ export function adminVals(store, s, set, shared) {
       });
     });
   };
+
   const openMxVid = (url, name, kb) => {
     store.vidMeta(url).then((m) => {
       if (!m) {
         store.flash(MXT.loadFail, 'warn');
         return;
       }
+
       const d = Math.round((m.dur || 0) * 10) / 10;
       set({
         mx: {
@@ -1403,6 +1687,7 @@ export function adminVals(store, s, set, shared) {
       });
     });
   };
+
   const formImgs = fImgs.map((u, i) => ({
     url: u,
     label: X.photoN(i + 1),
@@ -1417,6 +1702,7 @@ export function adminVals(store, s, set, shared) {
     right: () => setImgs((a) => swap(a, i, i + 1)),
     remove: () => setImgs((a) => a.filter((_, j) => j !== i)),
   }));
+
   const onImgUrl = (e) => {
     const v = e.target.value;
     store.setState((st) => ({
@@ -1426,6 +1712,7 @@ export function adminVals(store, s, set, shared) {
       }),
     }));
   };
+
   const addImgUrl = () => {
     const v = ((s.form && s.form.imgUrl) || '').trim();
     if (!/^(https?:\/\/\S+|data:image\/\S+|blob:\S+|\/\S+)$/i.test(v)) {
@@ -1434,8 +1721,10 @@ export function adminVals(store, s, set, shared) {
           imgErr: 'badUrl',
         }),
       }));
+
       return;
     }
+
     store.setState((st) => ({
       form: Object.assign({}, st.form, {
         images: (st.form.images || []).concat([v]),
@@ -1444,19 +1733,33 @@ export function adminVals(store, s, set, shared) {
       }),
     }));
   };
+
   const imgPresets = PRESETS.map((p) => ({
     label: X.up.pn[p[0]],
     url: p[1],
     add: () => setImgs((a) => (a.indexOf(p[1]) >= 0 ? a : a.concat([p[1]]))),
   }));
-  const uploadImgs = () => store.flash(X.up.offTip, 'warn');
-  const _unusedUpload = () =>
+
+  // Backend mode: pick photos, shrink them to max 1000px and show them in the form.
+  // They are sent to the server when the product is saved (saveProduct in shopApi.js).
+  // Demo mode (no backend) keeps upload off, because the browser storage is too small for photos.
+  const uploadImgs = () => {
+    if (!store.apiOn) {
+      store.flash(X.up.offTip, 'warn');
+      return;
+    }
     store.pickFiles('image/*', true, (fs) => {
-      Promise.all(fs.map((fl) => store.fileToImg(fl, 1000))).then((urls) => setImgs((a) => a.concat(urls)));
+      const room = Math.max(0, 12 - fImgs.length);
+      if (fs.length > room) store.flash(isKm ? 'រូបភាពអតិបរមា 12 សម្រាប់ផលិតផលមួយ' : 'Up to 12 photos per product', 'warn');
+      Promise.all(fs.slice(0, room).map((fl) => store.fileToImg(fl, 1000))).then((urls) =>
+        setImgs((a) => a.concat(urls.filter((u) => /^data:image\//.test(u))))
+      );
     });
+  };
   const E = s.ed,
     XC = X.cc;
   const lname = (k, en, km) => (isKm ? km || en : en);
+
   const mv = (key, id, d) => {
     const a = s[key].slice(),
       i = a.findIndex((x) => x.id === id),
@@ -1469,6 +1772,7 @@ export function adminVals(store, s, set, shared) {
       [key]: a,
     });
   };
+
   const tog = (key, id) => {
     if (key === 'slides') {
       const it = s.slides.find((x) => x.id === id);
@@ -1477,6 +1781,7 @@ export function adminVals(store, s, set, shared) {
         return;
       }
     }
+
     set({
       [key]: s[key].map((x) =>
         x.id === id
@@ -1489,6 +1794,7 @@ export function adminVals(store, s, set, shared) {
       prevSlide: key === 'slides' ? -1 : s.prevSlide,
     });
   };
+
   const delItem = (key, id) => {
     if (key === 'slides') {
       const it = s.slides.find((x) => x.id === id);
@@ -1497,6 +1803,7 @@ export function adminVals(store, s, set, shared) {
         return;
       }
     }
+
     set(
       Object.assign(
         {
@@ -1510,8 +1817,10 @@ export function adminVals(store, s, set, shared) {
           : {}
       )
     );
+
     store.flash(XC.deleted, 'ok');
   };
+
   const FRAMES = ['arch', 'circ', 'rnd'],
     BGS = ['bg1', 'bg2', 'bg3', 'bg4', 'bg5'],
     TARGETS = ['reels', 'shop', 'info', 'top']
@@ -1523,12 +1832,15 @@ export function adminVals(store, s, set, shared) {
       const c = s.cats.find((x) => 'cat:' + x.id === t);
       return XC.tgCat + ': ' + (c ? catName(c) : '?');
     }
+
     if (t.indexOf('page:') === 0) {
       const p = s.pages.find((x) => 'page:' + x.id === t);
       return XC.tgPage + ': ' + (p ? pageTitle(p, s.lang) || pageTitle(p, 'en') : '?');
     }
+
     return t;
   };
+
   const rowBase = (key, x, i, arr, title, sub) => ({
     num: String(i + 1),
     title: title || XC.untitled,
@@ -1545,6 +1857,7 @@ export function adminVals(store, s, set, shared) {
     remove: () => delItem(key, x.id),
     hidden: !x.visible,
   });
+
   const slideRows = s.slides.map((x, i, a) =>
     Object.assign(
       rowBase(
@@ -1564,6 +1877,7 @@ export function adminVals(store, s, set, shared) {
       }
     )
   );
+
   const wayRows = s.ways.map((x, i, a) =>
     Object.assign(
       rowBase(
@@ -1579,6 +1893,7 @@ export function adminVals(store, s, set, shared) {
       }
     )
   );
+
   const pageRows = s.pages.map((x, i, a) => {
     const b = pageBody(x, s.lang) || pageBody(x, 'en');
     return rowBase(
@@ -1590,6 +1905,7 @@ export function adminVals(store, s, set, shared) {
       b.length > 110 ? b.slice(0, 110) + '…' : b
     );
   });
+
   const openEd = (kind, x) => {
     if (kind === 'slides')
       set({
@@ -1672,6 +1988,7 @@ export function adminVals(store, s, set, shared) {
             },
       });
   };
+
   const upEd = (o) =>
     store.setState((st) => ({
       ed: Object.assign({}, st.ed, o, {
@@ -1681,6 +1998,7 @@ export function adminVals(store, s, set, shared) {
   const saveEd = () => {
     const e = store.state.ed;
     if (!e) return;
+
     const t = (v) => (v || '').trim();
     if (e.kind === 'slides') {
       if (!t(e.en)) {
@@ -1690,8 +2008,10 @@ export function adminVals(store, s, set, shared) {
             err: XC.errCap,
           }),
         }));
+
         return;
       }
+
       const item = {
         en: t(e.en),
         km: t(e.km),
@@ -1701,6 +2021,7 @@ export function adminVals(store, s, set, shared) {
         img: e.img || '',
         visible: e.visible !== false,
       };
+
       if (e.id)
         set({
           slides: s.slides.map((x) => (x.id === e.id ? Object.assign({}, x, item) : x)),
@@ -1727,8 +2048,10 @@ export function adminVals(store, s, set, shared) {
             err: XC.errTitle,
           }),
         }));
+
         return;
       }
+
       const item = {
         en: t(e.en),
         km: t(e.km),
@@ -1738,6 +2061,7 @@ export function adminVals(store, s, set, shared) {
         icon: e.icon,
         visible: e.visible !== false,
       };
+
       if (e.id)
         set({
           ways: s.ways.map((x) => (x.id === e.id ? Object.assign({}, x, item) : x)),
@@ -1764,8 +2088,10 @@ export function adminVals(store, s, set, shared) {
             err: XC.errPage,
           }),
         }));
+
         return;
       }
+
       const item = {
         ten: t(e.ten),
         tkm: t(e.tkm),
@@ -1773,6 +2099,7 @@ export function adminVals(store, s, set, shared) {
         bkm: t(e.bkm),
         visible: e.visible !== false,
       };
+
       if (e.id)
         set({
           pages: s.pages.map((x) => (x.id === e.id ? Object.assign({}, x, item) : x)),
@@ -1793,8 +2120,10 @@ export function adminVals(store, s, set, shared) {
           ed: null,
         });
     }
+
     store.flash(e.id ? XC.saved : XC.added, 'ok');
   };
+
   const opts = (arr, cur, name) =>
     arr.map((v) => ({
       v: String(v),
@@ -1940,6 +2269,7 @@ export function adminVals(store, s, set, shared) {
     wayCount: XC.countN(s.ways.length, s.ways.filter((x) => x.visible).length),
     pageCount: XC.countN(s.pages.length, s.pages.filter((x) => x.visible).length),
   };
+
   const TPLS = ['crisp', 'blush', 'sand', 'slate', 'midnight', 'obsidian'],
     TPLDARK = {
       midnight: true,
@@ -1971,10 +2301,13 @@ export function adminVals(store, s, set, shared) {
       store.flash(A.x.ap.applied(A.x.ap.n[k]), 'ok');
     },
   }));
+
   const US = A.x.us;
+
   const uOrders = (u) => s.orders.filter((o) => o.paid && (u.me ? o.mine : o.customer === u.name));
   const uq = (s.uq || '').trim().toLowerCase();
   const admins = s.users.filter((u) => u.role === 'admin' && u.status === 'active');
+
   const setU = (id, patch) =>
     set({
       users: s.users.map((u) => (u.id === id ? Object.assign({}, u, patch) : u)),
@@ -2006,6 +2339,7 @@ export function adminVals(store, s, set, shared) {
             store.flash(US.lastAdmin, 'warn');
             return;
           }
+
           const ns = u.status === 'active' ? 'suspended' : 'active';
           const extra =
             u.me && ns === 'suspended' && isCustomer
@@ -2029,6 +2363,7 @@ export function adminVals(store, s, set, shared) {
               extra
             )
           );
+
           store.flash(ns === 'active' ? US.tAct(u.name) : US.tSusp(u.name), 'ok');
         },
         onRole: (e) => {
@@ -2038,11 +2373,14 @@ export function adminVals(store, s, set, shared) {
             set({
               users: s.users.slice(),
             });
+
             return;
           }
+
           setU(u.id, {
             role: r,
           });
+
           store.flash(US.tRole(u.name, US.role[r]), 'ok');
         },
         view: () =>
@@ -2055,6 +2393,7 @@ export function adminVals(store, s, set, shared) {
             users: s.users.filter((x) => x.id !== u.id),
             uView: s.uView === u.id ? null : s.uView,
           });
+
           store.flash(US.tRemoved(u.name), 'ok');
         },
         rmLabel: US.rmL(u.name),
@@ -2118,20 +2457,24 @@ export function adminVals(store, s, set, shared) {
         uView: null,
       }),
   };
+
   const openMxImg = (f, target, aw, ah) => {
     if (!f || !/^image\//.test(f.type)) {
       store.flash(XC.imgBad, 'warn');
       return;
     }
+
     if (f.size > 10 * 1024 * 1024) {
       store.flash(XC.imgBig, 'warn');
       return;
     }
+
     store.loadImg(f, 2400).then((r) => {
       if (!r) {
         store.flash(XC.imgBad, 'warn');
         return;
       }
+
       set({
         mx: {
           kind: 'img',
@@ -2152,6 +2495,7 @@ export function adminVals(store, s, set, shared) {
       });
     });
   };
+
   const MX = s.mx;
   const mxBox = MX
     ? (() => {
@@ -2300,45 +2644,55 @@ export function adminVals(store, s, set, shared) {
         vx: m.px,
         vy: m.py,
       });
+
       autoCover(m.src);
       set({
         mx: null,
       });
+
       store.flash(X.up.vidOk, 'ok');
       return;
     }
+
     store.cropImg(m).then((url) => {
       if (url === m.src && !/^data:/.test(url)) {
         store.flash(MXT.corsFail, 'warn');
         return;
       }
+
       if (m.target === 'slide') {
         upEd({
           img: url,
         });
+
         store.flash(XC.imgOk, 'ok');
       } else if (m.target === 'prod') {
         setImgs((a) =>
           m.idx == null || m.idx >= a.length ? a.concat([url]) : a.map((u, j) => (j === m.idx ? url : u))
         );
+
         store.flash(MXT.prodOk, 'ok');
       } else {
         upRf({
           cover: url,
         });
+
         store.flash(X.up.coverOk, 'ok');
       }
+
       store.setState({
         mx: null,
       });
     });
   };
+
   const exportVid = () => {
     const m = store.state.mx;
     if (!m || m.kind !== 'video' || m.prog >= 0) return;
     upMx({
       prog: 0,
     });
+
     store.cropVideo(m, (p) =>
       store.setState((st) => ({
         mx: st.mx
@@ -2355,19 +2709,23 @@ export function adminVals(store, s, set, shared) {
           vx: 50,
           vy: 50,
         });
+
         autoCover(r.url);
         set({
           mx: null,
         });
+
         store.flash(MXT.vidDone(r.kb >= 1024 ? (r.kb / 1024).toFixed(1) + ' MB' : r.kb + ' KB'), 'ok');
       })
       .catch((e) => {
         upMx({
           prog: -1,
         });
+
         store.flash(e && e.message === 'cors' ? MXT.vidCors : MXT.vidFail, 'warn');
       });
   };
+
   const mxvm = {
     mxOpen: !!MX && isAdmin,
     mxv,
@@ -2417,10 +2775,12 @@ export function adminVals(store, s, set, shared) {
           store.flash(XC.imgBad, 'warn');
           return;
         }
+
         if (f.size > 10 * 1024 * 1024) {
           store.flash(XC.imgBig, 'warn');
           return;
         }
+
         store.loadImg(f, 2400).then((r) => {
           if (r)
             set({
@@ -2451,6 +2811,7 @@ export function adminVals(store, s, set, shared) {
           URL.revokeObjectURL(m.src);
         } catch (e) {}
       }
+
       set({
         mx: null,
       });
@@ -2487,6 +2848,7 @@ export function adminVals(store, s, set, shared) {
         zoom: Math.max(1, Math.round((((store.state.mx || {}).zoom || 1) - 0.1) * 10) / 10),
       }),
   };
+
   const xvm = {
     ...mxvm,
     ...umvm,
@@ -2546,10 +2908,12 @@ export function adminVals(store, s, set, shared) {
           store.flash(X.up.vidBad, 'warn');
           return;
         }
+
         if (f.size > 50 * 1024 * 1024) {
           store.flash(X.up.vidBig, 'warn');
           return;
         }
+
         openMxVid(URL.createObjectURL(f), f.name, Math.round(f.size / 1024));
       }),
     upRfCover: () => store.pickFiles('image/*', false, (fs) => openMxImg(fs[0], 'cover', 9, 16)),
@@ -2563,11 +2927,13 @@ export function adminVals(store, s, set, shared) {
         store.flash(X.up.frameNoVid, 'warn');
         return;
       }
+
       captureVideoFrame(v).then((cover) => {
         if (!cover) {
           store.flash(X.up.frameFail, 'warn');
           return;
         }
+
         upRf({ cover });
         store.flash(X.up.frameOk, 'ok');
       });
@@ -2598,6 +2964,7 @@ export function adminVals(store, s, set, shared) {
     addImgUrl,
     uploadImgs,
   };
+
   const co = s.co;
   return {
     ad: Object.assign({}, A, {
@@ -2698,6 +3065,39 @@ export function adminVals(store, s, set, shared) {
     },
     aoCancel: () => {
       if (aoO) cancelAdmin(aoO);
+    },
+    apiText: AT,
+    deliverers: (s.deliverers || []).filter((d) => d.is_active !== false),
+    newDl: s.newDl || { name: '', phone: '' },
+    onNewDlName: (e) => set({ newDl: Object.assign({}, s.newDl || { phone: '' }, { name: e.target.value }) }),
+    onNewDlPhone: (e) => set({ newDl: Object.assign({}, s.newDl || { name: '' }, { phone: e.target.value }) }),
+    aoPickDeliverer: (e) => {
+      if (!aoO || !e.target.value) return;
+      adminAssignDeliverer(aoO.id, Number(e.target.value))
+        .then(putOrder)
+        .catch((err) => store.flash(err.message, 'warn'));
+    },
+    aoAddDeliverer: () => {
+      const d = s.newDl || {};
+      if (!(d.name || '').trim() || !(d.phone || '').trim()) return store.flash(AT.name + ' / ' + AT.phone, 'warn');
+      createDeliverer(d.name.trim(), d.phone.trim())
+        .then((saved) =>
+          loadDeliverers().then((list) => {
+            store.setState({ deliverers: list, newDl: { name: '', phone: '' } });
+            if (aoO) return adminAssignDeliverer(aoO.id, saved.id).then(putOrder);
+          })
+        )
+        .catch((err) => store.flash(err.message, 'warn'));
+    },
+    aoFailed: () => {
+      if (!aoO || !window.confirm(AT.failedAsk)) return;
+      adminDeliveryFailed(aoO.id)
+        .then((upd) => {
+          putOrder(upd);
+          if (upd.status === 'CANCELLED') reloadStock();
+          store.flash(AT.failed + ' · ' + upd.id, 'warn');
+        })
+        .catch((err) => store.flash(err.message, 'warn'));
     },
     aoSaveTracking: () => store.flash(A.tTrackSaved, 'ok'),
     formOpen: !!f && isAdmin,

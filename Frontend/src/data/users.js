@@ -91,6 +91,7 @@ export const DISTRICTS = [
     al: ['kambol'],
   },
 ];
+
 export const profile = {
   name: 'Leang Bunleap',
   email: 'leang.bunleap@example.com',
@@ -102,6 +103,7 @@ export const profile = {
     src: 'saved',
   },
 };
+
 export const addresses = [
   {
     id: 1,
@@ -122,6 +124,7 @@ export const addresses = [
     def: false,
   },
 ];
+
 export const users = [
   {
     id: 1,

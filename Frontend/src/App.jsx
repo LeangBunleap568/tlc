@@ -5,6 +5,7 @@ import AdminDashboard, {
   OrderDetailModal,
   TelegramDispatchModal,
 } from './components/admin/AdminDashboard';
+
 import ProductMediaEditor, { ReelFormModal } from './components/admin/ProductMediaEditor';
 import SimpleImageCropper from './components/admin/SimpleImageCropper';
 import { UserDetailModal } from './components/admin/UserManagement';
@@ -44,6 +45,7 @@ export default function App() {
             <ShopGrid />
           </div>
         )}
+
         <AccountPage />
         <UserProfile />
         <EditProfilePage />
@@ -76,6 +78,7 @@ export default function App() {
           </div>
         </div>
       )}
+
       <div className="scrollprog" aria-hidden="true">
         <span />
       </div>

@@ -2,6 +2,7 @@ import useApp from './useApp';
 
 const OTP_KEYS = [
   'ad',
+  'apiMode',
   'auth',
   'authErr',
   'authErrOn',

@@ -97,6 +97,7 @@ export default function HeroSplit() {
                     </div>
                   </div>
                 ))}
+
                 <button className="cbtn prev" aria-label={app.ui.prevLook} onClick={app.prevLook}>
                   <svg
                     width="20"

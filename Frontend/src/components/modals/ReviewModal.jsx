@@ -55,6 +55,7 @@ export default function ReviewModal() {
             {app.ui.reviewErr}
           </p>
         )}
+
         <p className="mute" style={{ fontSize: '13px', margin: '8px 0 16px' }}>
           {app.ui.reviewNote}
         </p>

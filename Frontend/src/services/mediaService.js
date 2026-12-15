@@ -1,6 +1,7 @@
 export const UPLOAD_NOTE =
   'Uploads stay in this browser only. There is no backend or cloud storage yet, so images and videos are kept as local data URLs or blob URLs and are not shared with other devices.';
 export const MEDIA_STORAGE = 'local';
+
 export function uploadMedia(file) {
   return Promise.resolve({
     url: URL.createObjectURL(file),
@@ -9,6 +10,7 @@ export function uploadMedia(file) {
     storage: MEDIA_STORAGE,
   });
 }
+
 export function pickFiles(accept, multi, cb) {
   try {
     const i = document.createElement('input');
@@ -19,9 +21,11 @@ export function pickFiles(accept, multi, cb) {
       const fs = Array.prototype.slice.call(i.files || []);
       if (fs.length) cb(fs);
     };
+
     i.click();
   } catch (e) {}
 }
+
 export function loadImg(file, max) {
   return fileToImg(file, max).then(
     (url) =>
@@ -38,6 +42,7 @@ export function loadImg(file, max) {
       })
   );
 }
+
 export function urlImg(url) {
   return new Promise((res) => {
     const im = new Image();
@@ -52,6 +57,7 @@ export function urlImg(url) {
     im.src = url;
   });
 }
+
 export function vidMeta(url) {
   return new Promise((res) => {
     const v = document.createElement('video');
@@ -67,6 +73,7 @@ export function vidMeta(url) {
     v.src = url;
   });
 }
+
 export function cropVideo(mx, onProg) {
   return new Promise((res, rej) => {
     try {
@@ -74,6 +81,7 @@ export function cropVideo(mx, onProg) {
         rej(new Error('norec'));
         return;
       }
+
       const v = document.createElement('video');
       v.muted = true;
       v.playsInline = true;
@@ -103,6 +111,7 @@ export function cropVideo(mx, onProg) {
             sh = H / s0;
           g.drawImage(v, ((nw - sw) * mx.px) / 100, ((nh - sh) * mx.py) / 100, sw, sh, 0, 0, W, H);
         }
+
         const t = v.currentTime;
         onProg && onProg(Math.max(0, Math.min(1, (t - mx.t0) / Math.max(0.1, mx.t1 - mx.t0))));
         if (t >= mx.t1 || v.ended) {
@@ -113,12 +122,15 @@ export function cropVideo(mx, onProg) {
           } catch (e) {}
           return;
         }
+
         raf = requestAnimationFrame(draw);
       };
+
       v.onerror = () => rej(new Error('load'));
       v.onloadeddata = () => {
         v.currentTime = mx.t0 || 0;
       };
+
       v.onseeked = () => {
         if (rec) return;
         try {
@@ -128,6 +140,7 @@ export function cropVideo(mx, onProg) {
           rej(new Error('cors'));
           return;
         }
+
         const st = c.captureStream(30);
         rec = mt
           ? new MediaRecorder(st, {
@@ -138,16 +151,19 @@ export function cropVideo(mx, onProg) {
         rec.ondataavailable = (e) => {
           if (e.data && e.data.size) chunks.push(e.data);
         };
+
         rec.onstop = () => {
           cancelAnimationFrame(raf);
           const b = new Blob(chunks, {
             type: mt.split(';')[0] || 'video/webm',
           });
+
           res({
             url: URL.createObjectURL(b),
             kb: Math.round(b.size / 1024),
           });
         };
+
         rec.start(250);
         v.play()
           .then(() => {
@@ -160,6 +176,7 @@ export function cropVideo(mx, onProg) {
     }
   });
 }
+
 export function cropImg(mx) {
   return new Promise((res) => {
     const im = new Image();
@@ -183,10 +200,12 @@ export function cropImg(mx) {
         res(mx.src);
       }
     };
+
     im.onerror = () => res(mx.src);
     im.src = mx.src;
   });
 }
+
 export function fileToImg(file, max) {
   return new Promise((res) => {
     const fr = new FileReader();
@@ -204,14 +223,17 @@ export function fileToImg(file, max) {
           res(fr.result);
         }
       };
+
       im.onerror = () => res(fr.result);
       im.src = fr.result;
     };
+
     fr.readAsDataURL(file);
   });
 }
 
 const VIDEO_DB = 'tlc-media';
+
 const VIDEO_STORE = 'reel-videos';
 
 function openVideoDb() {
@@ -220,6 +242,7 @@ function openVideoDb() {
       reject(new Error('IndexedDB is not available'));
       return;
     }
+
     const req = indexedDB.open(VIDEO_DB, 1);
     req.onupgradeneeded = () => req.result.createObjectStore(VIDEO_STORE);
     req.onsuccess = () => resolve(req.result);
@@ -263,11 +286,13 @@ export function loadReelVideos(reelIds) {
 export function captureVideoFrame(url, { at = 1, maxSize = 720, quality = 0.85 } = {}) {
   return new Promise((resolve) => {
     let done = false;
+
     const finish = (value) => {
       if (done) return;
       done = true;
       resolve(value);
     };
+
     const video = document.createElement('video');
     video.muted = true;
     video.playsInline = true;
@@ -277,6 +302,7 @@ export function captureVideoFrame(url, { at = 1, maxSize = 720, quality = 0.85 }
       const length = video.duration;
       video.currentTime = Number.isFinite(length) && length > 0 ? Math.min(at, length * 0.25) : 0;
     };
+
     video.onseeked = () => {
       try {
         const w = video.videoWidth;
@@ -292,6 +318,7 @@ export function captureVideoFrame(url, { at = 1, maxSize = 720, quality = 0.85 }
         finish(null);
       }
     };
+
     video.onerror = () => finish(null);
     setTimeout(() => finish(null), 10000);
     video.src = url;

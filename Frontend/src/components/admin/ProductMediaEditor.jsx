@@ -146,6 +146,7 @@ export default function ProductMediaEditor() {
                 {app.formImgErr}
               </p>
             )}
+
             <div className="imgrid">
               {app.formImgs.map((im, i) => (
                 <div key={i} className="imgcell">
@@ -271,6 +272,7 @@ export default function ProductMediaEditor() {
               {app.formErrText}
             </p>
           )}
+
           <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
             <button className="btn btn-ghost" onClick={app.closeForm}>
               {app.ad.cancel}
@@ -544,6 +546,7 @@ export function ReelFormModal() {
               {app.rfErrText}
             </p>
           )}
+
           <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
             <button className="btn btn-ghost" onClick={app.closeRf}>
               {app.ad.cancel}

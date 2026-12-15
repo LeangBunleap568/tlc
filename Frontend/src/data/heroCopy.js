@@ -2,15 +2,19 @@ import heroModel from '../assets/images/hero-model.jpg';
 import promoSample from '../assets/videos/promo-sample.mp4';
 
 export const HERO_IMG = heroModel;
+
 export const PROMO_VIDEO = promoSample;
+
 export const HERO_HI = {
   en: ['Good morning', 'Good afternoon', 'Good evening'],
   km: ['អរុណសួស្តី', 'ទិវាសួស្តី', 'សាយណ្ហសួស្តី'],
 };
+
 export const HERO_BACK = {
   en: ['WELCOME', 'back', (n) => 'So good to see you again, ' + n + '.'],
   km: ['សូមស្វាគមន៍', 'ការត្រឡប់មកវិញ', (n) => 'រីករាយណាស់ដែលបានជួប ' + n + ' ម្តងទៀត'],
 };
+
 export const HERO_COPY = {
   en: [
     { eyebrow: '', l1: 'WELCOME TO', l2: 'our closet', sub: 'So happy you stopped by The Little Closet.', btn: '' },

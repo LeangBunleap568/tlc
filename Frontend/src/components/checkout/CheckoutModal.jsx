@@ -1,5 +1,5 @@
-import useCart from '../../hooks/useCart';
-import PhnomPenhMapPin from './PhnomPenhMapPin';
+import useCart from "../../hooks/useCart";
+import PhnomPenhMapPin from "./PhnomPenhMapPin";
 
 export default function CheckoutModal() {
   const app = useCart();
@@ -7,16 +7,39 @@ export default function CheckoutModal() {
   if (!app.cartOpen) return null;
 
   return (
-    <div className="overlay right" role="dialog" aria-modal="true" aria-label={app.ui.cartDialog}>
-      <button className="scrim" aria-label={app.ui.closeCart} onClick={app.closeCart} />
+    <div
+      className="overlay right"
+      role="dialog"
+      aria-modal="true"
+      aria-label={app.ui.cartDialog}
+    >
+      <button
+        className="scrim"
+        aria-label={app.ui.closeCart}
+        onClick={app.closeCart}
+      />
       <div className="drawer">
         {app.stepCart && (
-          <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: '0' }}>
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              height: "100%",
+              minHeight: "0",
+            }}
+          >
             <div className="drawerhead">
-              <h2 className="serif" style={{ margin: '0', fontSize: '22px', fontWeight: '500' }}>
+              <h2
+                className="serif"
+                style={{ margin: "0", fontSize: "22px", fontWeight: "500" }}
+              >
                 {app.cartTitle}
               </h2>
-              <button className="icon-btn" aria-label={app.ui.closeCart} onClick={app.closeCart}>
+              <button
+                className="icon-btn"
+                aria-label={app.ui.closeCart}
+                onClick={app.closeCart}
+              >
                 <svg
                   width="20"
                   height="20"
@@ -35,25 +58,28 @@ export default function CheckoutModal() {
               <div
                 className="drawerbody"
                 style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  textAlign: 'center',
-                  gap: '8px',
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  textAlign: "center",
+                  gap: "8px",
                 }}
               >
-                <h3 className="serif" style={{ margin: '0', fontSize: '22px', fontWeight: '500' }}>
+                <h3
+                  className="serif"
+                  style={{ margin: "0", fontSize: "22px", fontWeight: "500" }}
+                >
                   {app.ui.emptyTitle}
                 </h3>
-                <p className="mute" style={{ margin: '0 0 16px' }}>
+                <p className="mute" style={{ margin: "0 0 16px" }}>
                   {app.ui.emptyText}
                 </p>
                 <button className="btn" onClick={app.keepShopping}>
                   {app.ui.startShop}
                 </button>
               </div>
-            )}{' '}
+            )}{" "}
             {app.hasLines && (
               <>
                 <div className="drawerbody">
@@ -75,7 +101,7 @@ export default function CheckoutModal() {
                       </svg>
                       <span>{app.ui.guestCartNote}</span>
                     </div>
-                  )}{' '}
+                  )}{" "}
                   {app.lines.map((l, i) => (
                     <div key={i} className="line xline">
                       <button
@@ -110,28 +136,34 @@ export default function CheckoutModal() {
                         </svg>
                         {l.hasImg && <img className="pxi" src={l.img} alt="" />}
                       </div>
-                      <div style={{ flex: '1', minWidth: '0' }}>
+                      <div style={{ flex: "1", minWidth: "0" }}>
                         <div
                           className="xhead"
-                          style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            gap: "8px",
+                          }}
                         >
-                          <span style={{ fontWeight: '600' }}>{l.name}</span>
-                          <span style={{ fontWeight: '600' }}>{l.totalText}</span>
+                          <span style={{ fontWeight: "600" }}>{l.name}</span>
+                          <span style={{ fontWeight: "600" }}>
+                            {l.totalText}
+                          </span>
                         </div>
-                        <div className="mute" style={{ fontSize: '13px' }}>
+                        <div className="mute" style={{ fontSize: "13px" }}>
                           {l.meta}
                         </div>
-                        <div className="mute" style={{ fontSize: '12.5px' }}>
+                        <div className="mute" style={{ fontSize: "12.5px" }}>
                           {l.eachText}
                         </div>
                         <div
                           style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                            gap: '10px',
-                            marginTop: '8px',
-                            flexWrap: 'wrap',
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            gap: "10px",
+                            marginTop: "8px",
+                            flexWrap: "wrap",
                           }}
                         >
                           <div className="qty">
@@ -165,7 +197,10 @@ export default function CheckoutModal() {
                               </svg>
                             </button>
                           </div>
-                          <button className="linkbtn savelater" onClick={l.later}>
+                          <button
+                            className="linkbtn savelater"
+                            onClick={l.later}
+                          >
                             {app.ad.x.saveLater}
                           </button>
                         </div>
@@ -176,21 +211,29 @@ export default function CheckoutModal() {
                 <div className="drawerfoot">
                   <div
                     style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      fontWeight: '700',
-                      fontSize: '16px',
+                      display: "flex",
+                      justifyContent: "space-between",
+                      fontWeight: "700",
+                      fontSize: "16px",
                     }}
                   >
                     <span>
-                      {app.ui.subtotal} <span className="mute itemsn">· {app.itemsNText}</span>
+                      {app.ui.subtotal}{" "}
+                      <span className="mute itemsn">· {app.itemsNText}</span>
                     </span>
                     <span>{app.subtotalText}</span>
                   </div>
-                  <p className="mute" style={{ margin: '4px 0 14px', fontSize: '13px' }}>
+                  <p
+                    className="mute"
+                    style={{ margin: "4px 0 14px", fontSize: "13px" }}
+                  >
                     {app.ui.shipAtCheckout}
                   </p>
-                  <button className="btn" style={{ width: '100%' }} onClick={app.toCheckout}>
+                  <button
+                    className="btn"
+                    style={{ width: "100%" }}
+                    onClick={app.toCheckout}
+                  >
                     {app.checkoutCta}
                   </button>
                 </div>
@@ -198,11 +241,25 @@ export default function CheckoutModal() {
             )}
           </div>
         )}
+
         {app.stepForm && (
-          <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: '0' }}>
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              height: "100%",
+              minHeight: "0",
+            }}
+          >
             <div className="drawerhead">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <button className="icon-btn" aria-label={app.ui.back} onClick={app.backToCart}>
+              <div
+                style={{ display: "flex", alignItems: "center", gap: "8px" }}
+              >
+                <button
+                  className="icon-btn"
+                  aria-label={app.ui.back}
+                  onClick={app.backToCart}
+                >
                   <svg
                     width="20"
                     height="20"
@@ -217,11 +274,18 @@ export default function CheckoutModal() {
                     <path d="M15 5l-7 7 7 7" />
                   </svg>
                 </button>
-                <h2 className="serif" style={{ margin: '0', fontSize: '22px', fontWeight: '500' }}>
+                <h2
+                  className="serif"
+                  style={{ margin: "0", fontSize: "22px", fontWeight: "500" }}
+                >
                   {app.ui.checkoutTitle}
                 </h2>
               </div>
-              <button className="icon-btn" aria-label={app.ui.closeCart} onClick={app.closeCart}>
+              <button
+                className="icon-btn"
+                aria-label={app.ui.closeCart}
+                onClick={app.closeCart}
+              >
                 <svg
                   width="20"
                   height="20"
@@ -239,14 +303,18 @@ export default function CheckoutModal() {
             <div
               className="drawerbody"
               style={{
-                paddingTop: '16px',
-                paddingBottom: '16px',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '16px',
+                paddingTop: "16px",
+                paddingBottom: "16px",
+                display: "flex",
+                flexDirection: "column",
+                gap: "16px",
               }}
             >
-              <div className="costeps" role="list" aria-label={app.ui.checkoutTitle}>
+              <div
+                className="costeps"
+                role="list"
+                aria-label={app.ui.checkoutTitle}
+              >
                 <div className={`cs ${app.st1Cls}`} role="listitem">
                   <span className="csn">1</span>
                   <span>{app.ui.step1}</span>
@@ -275,7 +343,7 @@ export default function CheckoutModal() {
                 <span>{app.ui.ppOnly}</span>
               </div>
               <div className={`cbox cform ${app.phoneCls}`}>
-                <div className="lbl" style={{ margin: '0' }}>
+                <div className="lbl" style={{ margin: "0" }}>
                   {app.ui.contactLbl}
                 </div>
                 <div className="cfrow">
@@ -293,7 +361,10 @@ export default function CheckoutModal() {
                   </div>
                   <div className="fld">
                     <label className="lbl" htmlFor="co-phone">
-                      {app.ad.x.phoneLbl} <span className="mute optl">{app.ad.x.optional}</span>
+                      {app.ad.x.phoneLbl}{" "}
+                      {!app.apiMode && (
+                        <span className="mute optl">{app.ad.x.optional}</span>
+                      )}
                     </label>
                     <input
                       id="co-phone"
@@ -309,43 +380,64 @@ export default function CheckoutModal() {
                 </div>
                 <p className="mute destnote">{app.ad.x.phoneHint}</p>
               </div>
-              <div className="destbox">
-                <div className="chiprow" role="group" aria-label={app.ui.destLbl}>
-                  <button className={`chip ${app.destPPCls}`} aria-pressed={app.isPP} onClick={app.setPP}>
-                    {app.ui.destPP}
-                  </button>
-                  <button
-                    className={`chip ${app.destProvCls}`}
-                    aria-pressed={app.isProv}
-                    onClick={app.setProv}
+              {/* With the real backend the shop delivers inside Phnom Penh only (business rules) */}
+              {!app.apiMode && (
+                <div className="destbox">
+                  <div
+                    className="chiprow"
+                    role="group"
+                    aria-label={app.ui.destLbl}
                   >
-                    {app.ui.destProv}
-                  </button>
+                    <button
+                      className={`chip ${app.destPPCls}`}
+                      aria-pressed={app.isPP}
+                      onClick={app.setPP}
+                    >
+                      {app.ui.destPP}
+                    </button>
+                    <button
+                      className={`chip ${app.destProvCls}`}
+                      aria-pressed={app.isProv}
+                      onClick={app.setProv}
+                    >
+                      {app.ui.destProv}
+                    </button>
+                  </div>
+                  <p className="mute destnote">{app.ui.provNote}</p>
                 </div>
-                <p className="mute destnote">{app.ui.provNote}</p>
-              </div>
+              )}
               {app.isPP && (
                 <div>
                   {app.hasSaved && (
-                    <div style={{ marginBottom: '12px' }}>
+                    <div style={{ marginBottom: "12px" }}>
                       <span className="lbl">{app.ui.savedAddr}</span>
                       <div className="chiprow">
                         {app.savedChips.map((a, i) => (
-                          <button key={i} className={`chip ${a.cls}`} aria-pressed={a.on} onClick={a.pick}>
+                          <button
+                            key={i}
+                            className={`chip ${a.cls}`}
+                            aria-pressed={a.on}
+                            onClick={a.pick}
+                          >
                             {a.label}
                           </button>
                         ))}
                       </div>
                     </div>
                   )}
+
                   <div className="locw">
                     <div className="lochead">
-                      <span className="lbl" style={{ margin: '0' }}>
+                      <span className="lbl" style={{ margin: "0" }}>
                         {app.ui.locTitle}
                       </span>
                     </div>
                     <div className="locact">
-                      <button className="btn btn-sm locbtn" aria-busy={app.cl.busy} onClick={app.cl.detect}>
+                      <button
+                        className="btn btn-sm locbtn"
+                        aria-busy={app.cl.busy}
+                        onClick={app.cl.detect}
+                      >
                         <svg
                           width="16"
                           height="16"
@@ -363,12 +455,15 @@ export default function CheckoutModal() {
                         <span>{app.ui.locShare}</span>
                       </button>
                       {app.cl.hasSaved && (
-                        <button className="btn btn-ghost btn-sm" onClick={app.cl.useSaved}>
+                        <button
+                          className="btn btn-ghost btn-sm"
+                          onClick={app.cl.useSaved}
+                        >
                           {app.ui.locSaved}
                         </button>
                       )}
                     </div>
-                    <div className="fld" style={{ marginTop: '12px' }}>
+                    <div className="fld" style={{ marginTop: "12px" }}>
                       <label className="lbl" htmlFor="cl-link">
                         {app.ui.locPaste}
                       </label>
@@ -380,7 +475,10 @@ export default function CheckoutModal() {
                           value={app.cl.linkVal}
                           onChange={app.cl.onLink}
                         />
-                        <button className="btn btn-ghost" onClick={app.cl.applyLink}>
+                        <button
+                          className="btn btn-ghost"
+                          onClick={app.cl.applyLink}
+                        >
                           {app.ui.locUse}
                         </button>
                       </div>
@@ -389,10 +487,13 @@ export default function CheckoutModal() {
                       <p className={`locmsg ${app.cl.cls}`} role="status">
                         {app.cl.msg}
                       </p>
-                    )}{' '}
+                    )}{" "}
                     {app.cl.has && (
                       <div className="pinprev">
-                        <PhnomPenhMapPin pinTransform={app.cl.pinT} label={app.ui.locPin} />
+                        <PhnomPenhMapPin
+                          pinTransform={app.cl.pinT}
+                          label={app.ui.locPin}
+                        />
                         <div className="pinmeta">
                           <div className="pinsrc">{app.cl.srcText}</div>
                           <div className="pincoord">{app.cl.pinText}</div>
@@ -412,7 +513,7 @@ export default function CheckoutModal() {
                         </div>
                       </div>
                     )}
-                    <div className="fld" style={{ marginTop: '12px' }}>
+                    <div className="fld" style={{ marginTop: "12px" }}>
                       <label className="lbl" htmlFor="cl-note">
                         {app.ui.locLandmark}
                       </label>
@@ -426,7 +527,7 @@ export default function CheckoutModal() {
                     </div>
                   </div>
                 </div>
-              )}{' '}
+              )}{" "}
               {app.isProv && (
                 <div className="locw provbox">
                   <div className="fld">
@@ -441,7 +542,7 @@ export default function CheckoutModal() {
                       onChange={app.onProv}
                     />
                   </div>
-                  <div className="fld" style={{ marginTop: '12px' }}>
+                  <div className="fld" style={{ marginTop: "12px" }}>
                     <label className="lbl" htmlFor="co-branch">
                       {app.ui.branchLbl}
                     </label>
@@ -455,9 +556,17 @@ export default function CheckoutModal() {
                   </div>
                 </div>
               )}
-              <div className="card sumcard" style={{ padding: '16px' }}>
-                <div style={{ fontWeight: '700', marginBottom: '8px' }}>{app.ui.summary}</div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '14px' }}>
+              <div className="card sumcard" style={{ padding: "16px" }}>
+                <div style={{ fontWeight: "700", marginBottom: "8px" }}>
+                  {app.ui.summary}
+                </div>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    fontSize: "14px",
+                  }}
+                >
                   <span>
                     {app.ui.subtotal} ({app.itemsText})
                   </span>
@@ -465,22 +574,22 @@ export default function CheckoutModal() {
                 </div>
                 <div
                   style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    gap: '12px',
-                    fontSize: '14px',
-                    marginTop: '4px',
+                    display: "flex",
+                    justifyContent: "space-between",
+                    gap: "12px",
+                    fontSize: "14px",
+                    marginTop: "4px",
                   }}
                 >
                   <span>{app.ui.deliveryTo}</span>
-                  <span style={{ textAlign: 'right' }}>{app.sumLoc}</span>
+                  <span style={{ textAlign: "right" }}>{app.sumLoc}</span>
                 </div>
                 <div
                   style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    fontSize: '14px',
-                    marginTop: '4px',
+                    display: "flex",
+                    justifyContent: "space-between",
+                    fontSize: "14px",
+                    marginTop: "4px",
                   }}
                 >
                   <span>{app.ui.shipping}</span>
@@ -488,43 +597,64 @@ export default function CheckoutModal() {
                 </div>
                 <div
                   style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    fontSize: '18px',
-                    fontWeight: '700',
-                    marginTop: '8px',
-                    paddingTop: '8px',
-                    borderTop: '1px solid #E2E0E1',
+                    display: "flex",
+                    justifyContent: "space-between",
+                    fontSize: "18px",
+                    fontWeight: "700",
+                    marginTop: "8px",
+                    paddingTop: "8px",
+                    borderTop: "1px solid #E2E0E1",
                   }}
                 >
                   <span>{app.ui.total}</span>
                   <span>{app.totalText}</span>
                 </div>
-                <div className="mute" style={{ textAlign: 'right', fontSize: '13px' }}>
+                <div
+                  className="mute"
+                  style={{ textAlign: "right", fontSize: "13px" }}
+                >
                   {app.totalAlt}
                 </div>
               </div>
               {app.coErr && (
-                <p className="err" role="alert" style={{ margin: '0' }}>
+                <p className="err" role="alert" style={{ margin: "0" }}>
                   {app.coErrText}
                 </p>
               )}
-              <p className="mute" style={{ margin: '0', fontSize: '12px' }}>
+              <p className="mute" style={{ margin: "0", fontSize: "12px" }}>
                 {app.ui.protoNote}
               </p>
             </div>
             <div className="drawerfoot">
-              <button className="btn" style={{ width: '100%' }} onClick={app.toPay}>
+              <button
+                className="btn"
+                style={{ width: "100%" }}
+                onClick={app.toPay}
+              >
                 {app.ui.contPay}
               </button>
             </div>
           </div>
         )}
+
         {app.stepPay2 && (
-          <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: '0' }}>
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              height: "100%",
+              minHeight: "0",
+            }}
+          >
             <div className="drawerhead">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <button className="icon-btn" aria-label={app.ui.changeLoc} onClick={app.backToLoc}>
+              <div
+                style={{ display: "flex", alignItems: "center", gap: "8px" }}
+              >
+                <button
+                  className="icon-btn"
+                  aria-label={app.ui.changeLoc}
+                  onClick={app.backToLoc}
+                >
                   <svg
                     width="20"
                     height="20"
@@ -539,11 +669,18 @@ export default function CheckoutModal() {
                     <path d="M15 5l-7 7 7 7" />
                   </svg>
                 </button>
-                <h2 className="serif" style={{ margin: '0', fontSize: '22px', fontWeight: '500' }}>
+                <h2
+                  className="serif"
+                  style={{ margin: "0", fontSize: "22px", fontWeight: "500" }}
+                >
                   {app.ui.payment}
                 </h2>
               </div>
-              <button className="icon-btn" aria-label={app.ui.closeCart} onClick={app.closeCart}>
+              <button
+                className="icon-btn"
+                aria-label={app.ui.closeCart}
+                onClick={app.closeCart}
+              >
                 <svg
                   width="20"
                   height="20"
@@ -561,14 +698,18 @@ export default function CheckoutModal() {
             <div
               className="drawerbody"
               style={{
-                paddingTop: '16px',
-                paddingBottom: '16px',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '16px',
+                paddingTop: "16px",
+                paddingBottom: "16px",
+                display: "flex",
+                flexDirection: "column",
+                gap: "16px",
               }}
             >
-              <div className="costeps" role="list" aria-label={app.ui.checkoutTitle}>
+              <div
+                className="costeps"
+                role="list"
+                aria-label={app.ui.checkoutTitle}
+              >
                 <div className={`cs ${app.st1Cls}`} role="listitem">
                   <span className="csn">1</span>
                   <span>{app.ui.step1}</span>
@@ -598,30 +739,47 @@ export default function CheckoutModal() {
                 </span>
                 <div className="dlvtx">
                   <div className="dlvh">{app.sumHead}</div>
-                  <div style={{ fontWeight: '600' }}>{app.sumMain}</div>
+                  <div style={{ fontWeight: "600" }}>{app.sumMain}</div>
                   {app.hasSumNote && (
-                    <div className="mute" style={{ fontSize: '13px' }}>
+                    <div className="mute" style={{ fontSize: "13px" }}>
                       {app.sumNote}
                     </div>
                   )}
                 </div>
-                <button className="btn btn-ghost btn-sm" onClick={app.backToLoc}>
+                <button
+                  className="btn btn-ghost btn-sm"
+                  onClick={app.backToLoc}
+                >
                   {app.ui.changeLoc}
                 </button>
               </div>
               <div>
                 <span className="lbl">{app.ui.payment}</span>
                 <div
-                  style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "8px",
+                  }}
                   role="group"
                   aria-label={app.ui.payment}
                 >
                   {app.payOpts.map((m, i) => (
-                    <button key={i} className={`paycard ${m.cls}`} aria-pressed={m.on} onClick={m.pick}>
-                      <span className="radio" />{' '}
+                    <button
+                      key={i}
+                      className={`paycard ${m.cls}`}
+                      aria-pressed={m.on}
+                      onClick={m.pick}
+                    >
+                      <span className="radio" />{" "}
                       <span>
-                        <span style={{ display: 'block', fontWeight: '700' }}>{m.label}</span>
-                        <span className="mute" style={{ display: 'block', fontSize: '13px' }}>
+                        <span style={{ display: "block", fontWeight: "700" }}>
+                          {m.label}
+                        </span>
+                        <span
+                          className="mute"
+                          style={{ display: "block", fontSize: "13px" }}
+                        >
                           {m.desc}
                         </span>
                       </span>
@@ -629,12 +787,14 @@ export default function CheckoutModal() {
                   ))}
                 </div>
               </div>
-              <div style={{ textAlign: 'center' }}>
-                <div className="mute" style={{ fontSize: '13px' }}>
+              <div style={{ textAlign: "center" }}>
+                <div className="mute" style={{ fontSize: "13px" }}>
                   {app.ui.amountDue}
                 </div>
-                <div style={{ fontSize: '30px', fontWeight: '700' }}>{app.totalText}</div>
-                <div className="mute" style={{ fontSize: '13px' }}>
+                <div style={{ fontSize: "30px", fontWeight: "700" }}>
+                  {app.totalText}
+                </div>
+                <div className="mute" style={{ fontSize: "13px" }}>
                   {app.totalAlt}
                 </div>
               </div>
@@ -644,62 +804,91 @@ export default function CheckoutModal() {
                     <rect width="29" height="29" fill="#fff" />
                     <path d={app.dqrPath} fill="#2D2628" />
                   </svg>
-                  <div style={{ fontWeight: '700' }}>KHQR / Bakong</div>
-                  <div className="mute" style={{ fontSize: '13px', textAlign: 'center' }}>
+                  <div style={{ fontWeight: "700" }}>KHQR / Bakong</div>
+                  <div
+                    className="mute"
+                    style={{ fontSize: "13px", textAlign: "center" }}
+                  >
                     {app.ui.qrHelp}
                   </div>
                 </div>
-              )}{' '}
+              )}{" "}
               {app.pay2Aba && (
                 <div className="qrbox">
                   <div
                     style={{
-                      width: '64px',
-                      height: '64px',
-                      borderRadius: '12px',
-                      background: '#2D2628',
-                      color: '#fff',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontWeight: '800',
-                      fontSize: '18px',
+                      width: "64px",
+                      height: "64px",
+                      borderRadius: "12px",
+                      background: "#2D2628",
+                      color: "#fff",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      fontWeight: "800",
+                      fontSize: "18px",
                     }}
                   >
                     ABA
                   </div>
-                  <div style={{ fontWeight: '700' }}>ABA PayWay</div>
-                  <div className="mute" style={{ fontSize: '13px', textAlign: 'center' }}>
+                  <div style={{ fontWeight: "700" }}>ABA PayWay</div>
+                  <div
+                    className="mute"
+                    style={{ fontSize: "13px", textAlign: "center" }}
+                  >
                     {app.ui.abaHelp}
                   </div>
-                  <button className="btn btn-ghost btn-sm" onClick={app.abaRedirect}>
+                  <button
+                    className="btn btn-ghost btn-sm"
+                    onClick={app.abaRedirect}
+                  >
                     {app.ui.abaGo}
                   </button>
                 </div>
               )}
-              <p className="mute" style={{ margin: '0', fontSize: '13px' }}>
+              <p className="mute" style={{ margin: "0", fontSize: "13px" }}>
                 {app.ui.payStepNote}
               </p>
               {app.coErr && (
-                <p className="err" role="alert" style={{ margin: '0' }}>
+                <p className="err" role="alert" style={{ margin: "0" }}>
                   {app.coErrText}
                 </p>
               )}
             </div>
             <div className="drawerfoot">
-              <button className="btn" style={{ width: '100%' }} onClick={app.confirmPay}>
+              <button
+                className="btn"
+                style={{ width: "100%" }}
+                onClick={app.confirmPay}
+                disabled={app.coBusy}
+              >
                 {app.ui.confirmPay} · {app.totalText}
               </button>
             </div>
           </div>
         )}
+
         {app.stepPay && (
-          <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: '0' }}>
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              height: "100%",
+              minHeight: "0",
+            }}
+          >
             <div className="drawerhead">
-              <h2 className="serif" style={{ margin: '0', fontSize: '22px', fontWeight: '500' }}>
+              <h2
+                className="serif"
+                style={{ margin: "0", fontSize: "22px", fontWeight: "500" }}
+              >
                 {app.ui.payTitle}
               </h2>
-              <button className="icon-btn" aria-label={app.ui.closeCart} onClick={app.closeCart}>
+              <button
+                className="icon-btn"
+                aria-label={app.ui.closeCart}
+                onClick={app.closeCart}
+              >
                 <svg
                   width="20"
                   height="20"
@@ -716,82 +905,129 @@ export default function CheckoutModal() {
             </div>
             <div
               className="drawerbody"
-              style={{ paddingTop: '16px', display: 'flex', flexDirection: 'column', gap: '16px' }}
+              style={{
+                paddingTop: "16px",
+                display: "flex",
+                flexDirection: "column",
+                gap: "16px",
+              }}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontWeight: '700' }}>{app.payOrderId}</span>
-                <span className={`badge ${app.payStCls}`}>{app.payStLabel}</span>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                }}
+              >
+                <span style={{ fontWeight: "700" }}>{app.payOrderId}</span>
+                <span className={`badge ${app.payStCls}`}>
+                  {app.payStLabel}
+                </span>
               </div>
               {app.payActive && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "16px",
+                  }}
+                >
                   <div className="paybar">
                     <span>{app.ui.reservedFor}</span>
-                    <span className="cdown" style={{ fontSize: '22px' }} aria-live="off">
+                    <span
+                      className="cdown"
+                      style={{ fontSize: "22px" }}
+                      aria-live="off"
+                    >
                       {app.payClock}
                     </span>
                   </div>
-                  <div style={{ textAlign: 'center' }}>
-                    <div className="mute" style={{ fontSize: '13px' }}>
+                  <div style={{ textAlign: "center" }}>
+                    <div className="mute" style={{ fontSize: "13px" }}>
                       {app.ui.amountDue}
                     </div>
-                    <div style={{ fontSize: '30px', fontWeight: '700' }}>{app.payTotal}</div>
-                    <div className="mute" style={{ fontSize: '13px' }}>
+                    <div style={{ fontSize: "30px", fontWeight: "700" }}>
+                      {app.payTotal}
+                    </div>
+                    <div className="mute" style={{ fontSize: "13px" }}>
                       {app.payTotalAlt}
                     </div>
                   </div>
                   {app.payIsKhqr && (
                     <div className="qrbox">
-                      <svg viewBox="0 0 29 29" role="img" aria-label={app.ui.qrAlt}>
+                      <svg
+                        viewBox="0 0 29 29"
+                        role="img"
+                        aria-label={app.ui.qrAlt}
+                      >
                         <rect width="29" height="29" fill="#fff" />
                         <path d={app.qrPath} fill="#2D2628" />
                       </svg>
-                      <div style={{ fontWeight: '700' }}>KHQR / Bakong</div>
-                      <div className="mute" style={{ fontSize: '13px', textAlign: 'center' }}>
+                      <div style={{ fontWeight: "700" }}>KHQR / Bakong</div>
+                      <div
+                        className="mute"
+                        style={{ fontSize: "13px", textAlign: "center" }}
+                      >
                         {app.ui.qrHelp}
                       </div>
                     </div>
-                  )}{' '}
+                  )}{" "}
                   {app.payIsAba && (
                     <div className="qrbox">
                       <div
                         style={{
-                          width: '64px',
-                          height: '64px',
-                          borderRadius: '16px',
-                          background: '#2D2628',
-                          color: '#fff',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          fontWeight: '800',
-                          fontSize: '18px',
+                          width: "64px",
+                          height: "64px",
+                          borderRadius: "16px",
+                          background: "#2D2628",
+                          color: "#fff",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          fontWeight: "800",
+                          fontSize: "18px",
                         }}
                       >
                         ABA
                       </div>
-                      <div style={{ fontWeight: '700' }}>ABA PayWay</div>
-                      <div className="mute" style={{ fontSize: '13px', textAlign: 'center' }}>
+                      <div style={{ fontWeight: "700" }}>ABA PayWay</div>
+                      <div
+                        className="mute"
+                        style={{ fontSize: "13px", textAlign: "center" }}
+                      >
                         {app.ui.abaHelp}
                       </div>
-                      <button className="btn btn-ghost btn-sm" onClick={app.abaRedirect}>
+                      <button
+                        className="btn btn-ghost btn-sm"
+                        onClick={app.abaRedirect}
+                      >
                         {app.ui.abaGo}
                       </button>
                     </div>
-                  )}{' '}
+                  )}{" "}
                   <button className="btn" onClick={app.simulatePaid}>
                     {app.ui.simPaid}
-                  </button>{' '}
+                  </button>{" "}
                   <button className="btn btn-ghost" onClick={app.payLater}>
                     {app.ui.payLater}
-                  </button>{' '}
+                  </button>{" "}
                   <button className="linkbtn" onClick={app.simulateTimeout}>
                     {app.ui.simTimeout}
                   </button>
                 </div>
-              )}{' '}
+              )}{" "}
               {app.payExpired && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                  <div className="paybar" style={{ background: '#FFE9EC', color: '#A12B3F' }}>
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "12px",
+                  }}
+                >
+                  <div
+                    className="paybar"
+                    style={{ background: "#FFE9EC", color: "#A12B3F" }}
+                  >
                     {app.ui.expiredNote}
                   </div>
                   <button className="btn" onClick={app.keepShopping}>
@@ -802,13 +1038,28 @@ export default function CheckoutModal() {
             </div>
           </div>
         )}
+
         {app.stepDone && (
-          <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: '0' }}>
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              height: "100%",
+              minHeight: "0",
+            }}
+          >
             <div className="drawerhead">
-              <h2 className="serif" style={{ margin: '0', fontSize: '22px', fontWeight: '500' }}>
+              <h2
+                className="serif"
+                style={{ margin: "0", fontSize: "22px", fontWeight: "500" }}
+              >
                 {app.ui.orderDone}
               </h2>
-              <button className="icon-btn" aria-label={app.ui.closeCart} onClick={app.closeCart}>
+              <button
+                className="icon-btn"
+                aria-label={app.ui.closeCart}
+                onClick={app.closeCart}
+              >
                 <svg
                   width="20"
                   height="20"
@@ -841,7 +1092,10 @@ export default function CheckoutModal() {
                 </svg>
               </div>
               <span className="okchip">{app.ui.okChip}</span>
-              <h3 className="serif" style={{ margin: '0', fontSize: '24px', fontWeight: '500' }}>
+              <h3
+                className="serif"
+                style={{ margin: "0", fontSize: "24px", fontWeight: "500" }}
+              >
                 {app.ui.thanks}
               </h3>
               <p className="okline">{app.ui.confirmed}</p>
@@ -863,7 +1117,12 @@ export default function CheckoutModal() {
                 <span className="lbl">{app.ui.trk.next}</span>
                 <div className="vstep" role="list" aria-label={app.ui.tracking}>
                   {app.doneSteps.map((t, i) => (
-                    <div key={i} className={`vs ${t.cls}`} role="listitem" aria-current={t.cur}>
+                    <div
+                      key={i}
+                      className={`vs ${t.cls}`}
+                      role="listitem"
+                      aria-current={t.cur}
+                    >
                       <span className="vsn" aria-hidden="true" />
                       <div className="vst">
                         <div className="vsh">{t.title}</div>
@@ -873,12 +1132,12 @@ export default function CheckoutModal() {
                   ))}
                 </div>
               </div>
-              <p className="mute" style={{ margin: '0', maxWidth: '320px' }}>
+              <p className="mute" style={{ margin: "0", maxWidth: "320px" }}>
                 {app.ui.doneNote}
               </p>
               <button className="btn" onClick={app.viewMyOrders}>
                 {app.ui.viewOrders}
-              </button>{' '}
+              </button>{" "}
               <button className="btn btn-ghost" onClick={app.keepShopping}>
                 {app.ui.continueShop}
               </button>

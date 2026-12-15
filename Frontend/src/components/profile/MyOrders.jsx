@@ -175,6 +175,7 @@ export default function MyOrders() {
               <span className="rd-txt">{o.roadTxt}</span>
             </div>
           )}
+
           <div className="trackwrap">
             <div className={`trackgrid ${o.tgCls}`}>
               {o.showTl && (
@@ -190,6 +191,7 @@ export default function MyOrders() {
                   ))}
                 </div>
               )}
+
               <div className="trackside">
                 <div className="dlv">
                   <span className="dlvic">
@@ -216,6 +218,7 @@ export default function MyOrders() {
                         {app.ui.noteShort}: {o.dnote}
                       </div>
                     )}
+
                     {o.hasMap && (
                       <a className="linkbtn" href={o.mapUrl} target="_blank" rel="noopener noreferrer">
                         {app.ui.locOpen}
@@ -257,6 +260,11 @@ export default function MyOrders() {
               </svg>
               <span>{app.ad.x.saveCart}</span>
             </button>{' '}
+            {o.canCancel && (
+              <button className="btn btn-ghost btn-sm" onClick={o.cancel}>
+                {app.ui.cancelOrder}
+              </button>
+            )}{' '}
             {o.canReturn && (
               <button className="btn btn-ghost btn-sm" onClick={o.requestReturn}>
                 {app.ui.requestReturn}

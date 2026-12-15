@@ -1,5 +1,7 @@
 import { DISTRICTS } from '../data/users';
+
 export const STAGES = ['PENDING_PAYMENT', 'PACKING', 'SHIPPED', 'DELIVERED'];
+
 export const ALL_STATUSES = [
   'PENDING_PAYMENT',
   'PACKING',
@@ -9,21 +11,26 @@ export const ALL_STATUSES = [
   'RETURN_REQUESTED',
   'REFUNDED',
 ];
+
 export const NEXT_STATUS = {
   PACKING: 'SHIPPED',
   SHIPPED: 'DELIVERED',
   RETURN_REQUESTED: 'REFUNDED',
 };
+
 export const NEXT_ACTION_TEXT = {
   PACKING: 'Start delivery',
   SHIPPED: 'Mark completed',
   RETURN_REQUESTED: 'Refund',
 };
+
 export const TODAY = 'Dec 8, 2026';
+
 export function seedOrders(products) {
   const fee = {
     'Phnom Penh': 1.5,
   };
+
   const sk = (pid, z, c) =>
     'TLC-' + products.find((p) => p.id === pid).code + '-' + z + '-' + c.slice(0, 3).toUpperCase();
   const mk = (id, mine, customer, phone, spec, district, pay, paid, status, tracking, reserved) => {
@@ -38,6 +45,7 @@ export function seedOrders(products) {
         price: p.price,
       };
     });
+
     const subtotal = lines.reduce((a, l) => a + l.qty * l.price, 0);
     const ship = subtotal >= 50 ? 0 : fee['Phnom Penh'];
     const dd = DISTRICTS.find((x) => x.id === district) || DISTRICTS[0],
@@ -90,6 +98,7 @@ export function seedOrders(products) {
       }),
     };
   };
+
   const t0 = Date.now();
   return [
     mk(
@@ -207,6 +216,7 @@ export function seedOrders(products) {
     ),
   ];
 }
+
 export function findVar(sku, products) {
   const list = products;
   for (let i = 0; i < list.length; i++) {
@@ -217,11 +227,14 @@ export function findVar(sku, products) {
         v,
       };
   }
+
   return null;
 }
+
 export function stockOf(p) {
   return p.variants.reduce((a, v) => a + v.stock, 0);
 }
+
 export function restock(products, lines) {
   return products.map((p) => {
     const hit = lines.filter((l) => l.pid === p.id);
@@ -238,6 +251,7 @@ export function restock(products, lines) {
     });
   });
 }
+
 export function stamp() {
   const d = new Date();
   return (
@@ -252,6 +266,7 @@ export function stamp() {
     })
   );
 }
+
 export function setStatus(orders, oid, status, extra) {
   return orders.map((o) =>
     o.id === oid
@@ -267,13 +282,16 @@ export function setStatus(orders, oid, status, extra) {
       : o
   );
 }
+
 export function qrPath(seedStr) {
   let h = 7;
   for (let i = 0; i < seedStr.length; i++) h = (h * 31 + seedStr.charCodeAt(i)) % 2147483647;
+
   const rnd = () => {
     h = (h * 48271) % 2147483647;
     return h / 2147483647;
   };
+
   const N = 29,
     out = [];
   const finder = (x, y) => x === 0 || x === 6 || y === 0 || y === 6 || (x >= 2 && x <= 4 && y >= 2 && y <= 4);

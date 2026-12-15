@@ -3,6 +3,7 @@ import useApp from './useApp';
 const AUTH_KEYS = [
   'ad',
   'adminBtnTxt',
+  'apiMode',
   'auth',
   'authAdmin',
   'authBusy',
@@ -32,7 +33,9 @@ const AUTH_KEYS = [
   'onAuthEmail',
   'onAuthName',
   'onAuthPw',
+  'onOtpIn',
   'openLogin',
+  'otpIn',
   'resendVerify',
   'signBtnTxt',
   'ui',

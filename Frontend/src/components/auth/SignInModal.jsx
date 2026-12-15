@@ -209,14 +209,37 @@ export default function SignInModal() {
             <div className="paybar" style={{ background: '#E4F3EA', color: '#25623F', margin: '0' }}>
               {app.authSentTo}
             </div>
-            <button className="btn" onClick={app.doVerify}>
-              {app.ui.verifySim}
+            {app.apiMode && (
+              <div className="fld">
+                <label className="lbl" htmlFor="verify-in">
+                  {app.ad.x.otp.lbl}
+                </label>
+                <input
+                  id="verify-in"
+                  className="input otpin"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength="6"
+                  placeholder="••••••"
+                  value={app.otpIn}
+                  onChange={app.onOtpIn}
+                />
+              </div>
+            )}
+            {app.authErrOn && (
+              <p className="err" role="alert" style={{ margin: '0' }}>
+                {app.authErr}
+              </p>
+            )}{' '}
+            <button className="btn" onClick={app.doVerify} disabled={app.authBusy}>
+              {app.apiMode ? app.ad.x.otp.verify : app.ui.verifySim}
             </button>{' '}
             <button className="linkbtn" onClick={app.resendVerify}>
               {app.ui.resend}
             </button>
           </div>
         )}
+
         <ForgotPasswordOtp />
       </div>
     </div>

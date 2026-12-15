@@ -17,6 +17,8 @@ const CART_KEYS = [
   'coName',
   'coPhone',
   'confirmPay',
+  'coBusy',
+  'apiMode',
   'destPPCls',
   'destProvCls',
   'doneId',

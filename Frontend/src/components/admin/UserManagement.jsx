@@ -56,6 +56,7 @@ export default function UserManagement() {
                       {u.meTag}
                     </span>
                   )}
+
                   <span className="mute uemail">{u.email}</span>
                 </span>
               </span>{' '}
@@ -189,6 +190,7 @@ export function UserDetailModal() {
             {app.ad.x.us.noOrd}
           </p>
         )}
+
         <div className="uvorders">
           {app.uv.orders.map((o, i) => (
             <div key={i} className="uvo">

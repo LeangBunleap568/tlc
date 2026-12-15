@@ -33,11 +33,13 @@ export default function ReviewModeration() {
                   {app.ad.publish}
                 </button>
               )}
+
               {r.canHide && (
                 <button className="btn btn-ghost btn-sm" onClick={r.hide}>
                   {app.ad.hide}
                 </button>
               )}
+
               <button
                 className="btn btn-ghost btn-sm revdel"
                 aria-label={r.delLabel}

@@ -1136,6 +1136,7 @@ const en = {
     sizeAria: (z) => 'Size ' + z,
   },
 };
+
 const km = {
   ui: {
     contactSeller: 'ទាក់ទងអ្នកលក់',
@@ -2271,6 +2272,7 @@ const km = {
     sizeAria: (z) => 'ទំហំ ' + z,
   },
 };
+
 export const translations = {
   en,
   km,

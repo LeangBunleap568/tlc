@@ -1,5 +1,5 @@
 import { HERO_COPY, HERO_IMG } from '../../data/heroCopy';
-import { storage } from '../../services/apiClient';
+import { clearToken, storage } from '../../services/apiClient';
 import { THEME_KEY } from '../../services/userService';
 import { formatKhr, formatPrice, formatUsd } from '../../utils/formatPrice';
 import { toStyle } from '../../utils/toStyle';
@@ -15,30 +15,42 @@ export function uiVals(store, s, set, shared) {
     isAdmin = s.role === 'admin',
     isStore = !isAdmin;
   const now = Date.now();
+
   const khr = (n) => formatKhr(n, s.khrRate);
+
   const usd = (n, two) => formatUsd(n, two);
+
   const fmt = (n, two) => formatPrice(n, s.cur, s.khrRate, two);
+
   const alt = (n) => (s.cur === 'KHR' ? '≈ ' + usd(n, true) : '≈ ' + khr(n));
+
   const adm = (n) => usd(n, true);
+
   const colorsOf = (p) => {
     const o = [];
     p.variants.forEach((v) => {
       if (o.indexOf(v.color) < 0) o.push(v.color);
     });
+
     return o.length ? o : ['Blush'];
   };
+
   const stars = (n) => {
     const r = Math.round(n);
     return '★★★★★'.slice(0, r) + '☆☆☆☆☆'.slice(0, 5 - r);
   };
+
   const clock = (ms) => {
     const t = Math.max(0, Math.floor(ms / 1000));
     return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
   };
+
   const pnOf = (p) => (isKm && D.pn && D.pn[p.id]) || p.name;
   const catsSorted = s.cats.slice().sort((a, b) => a.order - b.order);
   const activeCats = catsSorted.filter((c) => c.active);
+
   const catName = (c) => (isKm ? c.km || c.en : c.en);
+
   const catById = (id) => s.cats.find((c) => c.id === id);
   const SF = s.site[s.lang] || {};
   const siteUi = {};
@@ -58,6 +70,7 @@ export function uiVals(store, s, set, shared) {
   ].forEach((k) => {
     if (SF[k]) siteUi[k] = SF[k];
   });
+
   if (SF.l1 || SF.l2)
     siteUi.headline = (SF.l1 || (isKm ? 'សម្រាប់តែ' : 'Just for')) + ' ' + (SF.l2 || (isKm ? 'អ្នក' : 'you'));
   const STORE_DEF = {
@@ -70,12 +83,14 @@ export function uiVals(store, s, set, shared) {
       'The Little Closet ជាហាងអនឡាញនៅភ្នំពេញ។ យើងដឹកជញ្ជូនទាំង ១៤ ខណ្ឌ ទៅទីតាំងដែលអ្នកចែករំលែក ហើយផ្ញើតាមក្រុមហ៊ុនដឹកជញ្ជូនទៅខេត្តផ្សេងៗតាមអត្រាថេរ។\n\nម៉ោងបើក៖ ៩:០០ ដល់ ២០:០០ រៀងរាល់ថ្ងៃ។\nទំនាក់ទំនង៖ ផ្ញើសារមកយើងតាម Telegram ឬ Facebook។',
     ],
   };
+
   const pageTitle = (p, l) => {
     const v = l === 'km' ? p.tkm : p.ten;
     if (v) return v;
     if (p.key === 'store') return STORE_DEF[l][0];
     return p.key ? DD[l].polTitle[p.key] || '' : '';
   };
+
   const pageBody = (p, l) => {
     const v = l === 'km' ? p.bkm : p.ben;
     if (v) return v;
@@ -83,6 +98,7 @@ export function uiVals(store, s, set, shared) {
     const po = p.key && s.policies[p.key];
     return po ? (l === 'km' && po.km ? po.km : po.en) : '';
   };
+
   const polPage = s.policyKey
     ? s.pages.find((p) => 'p' + p.id === s.policyKey || p.key === s.policyKey)
     : null;
@@ -104,18 +120,21 @@ export function uiVals(store, s, set, shared) {
     4: '--w:94;--l:3;--t:9.4;--f:1',
     5: '--w:112;--l:-23;--t:16;--f:1',
   };
+
   const slideCap = (sl, l) => {
     const v = l === 'km' ? sl.km : sl.en;
     if (v) return v;
     const sf = s.site[l] || {};
     return sl.key ? sf['cap' + sl.key] || DD[l].captions[sl.key - 1] || '' : '';
   };
+
   const slideList = s.slides.filter((x) => x.visible);
   const NS = Math.max(1, slideList.length);
   store._ns = NS;
   const curSlide = s.slide % NS;
   const caps = slideList.map((x) => slideCap(x, s.lang) || slideCap(x, 'en'));
   const TX = store.heroTexts(s.lang);
+
   const tp = (i) => TX[i].slice(0, s.ty[i]).join(''),
     rp = (i) => TX[i].slice(s.ty[i]).join(''),
     kc = (i) => (i === s.tyLine ? 'show' : '');
@@ -124,9 +143,12 @@ export function uiVals(store, s, set, shared) {
       prevSlide: curSlide,
       slide: ((i % NS) + NS) % NS,
     });
+
     store.startTyping();
   };
+
   const slideCls = (i) => (i === curSlide ? 'on' : i === s.prevSlide % NS && NS > 1 ? 'out' : '');
+
   const slideSrc = (x) => x.img || HERO_IMG;
   const heroSlides = slideList.map((x, i) => ({
     cls: slideCls(i),
@@ -136,12 +158,14 @@ export function uiVals(store, s, set, shared) {
     src: slideSrc(x),
     pc: x.img ? 'pcover' : '',
   }));
+
   const dots = caps.map((c, i) => ({
     label: D.fn.show(i + 1, c),
     cur: i === curSlide ? 'true' : 'false',
     cls: i === curSlide ? 'on' : '',
     go: goSlide(i),
   }));
+
   const ban = s.banners.find((b) => b.active);
   const firstName = s.prof.name.trim().split(' ')[0] || D.fn.there;
   Object.assign(shared, {
@@ -176,6 +200,7 @@ export function uiVals(store, s, set, shared) {
     slideSrc,
     firstName,
   });
+
   return {
     toStyle,
     currency: s.cur,
@@ -197,6 +222,7 @@ export function uiVals(store, s, set, shared) {
         notesOpen: false,
         auth: null,
       });
+
       store.startTyping();
     },
     storeCls: isStore ? '' : 'store-off',
@@ -214,8 +240,10 @@ export function uiVals(store, s, set, shared) {
           rv: null,
           policyKey: '',
         });
+
         return;
       }
+
       set({
         role: 'guest',
         page: 'shop',
@@ -226,7 +254,7 @@ export function uiVals(store, s, set, shared) {
         policyKey: '',
         auth: {
           mode: 'admin',
-          email: 'admin@thelittlecloset.example',
+          email: store.apiOn ? '' : 'admin@thelittlecloset.example',
           pw: '',
           name: '',
           err: '',
@@ -236,14 +264,18 @@ export function uiVals(store, s, set, shared) {
       });
     },
     adminSignOut: () => {
+      clearToken();
       set({
         role: 'guest',
         page: 'shop',
         adminAuthed: false,
         auth: null,
       });
+
       store.flash(A.x.pf.adminOut, 'ok');
       store.startTyping();
+      // Backend mode: drop the admin data and load the public shop again
+      if (store.apiOn) store.loadFromApi();
     },
     hasStrip: !!ban,
     stripText: ban ? (isKm && ban.km ? ban.km : ban.en) : '',
@@ -293,6 +325,7 @@ export function uiVals(store, s, set, shared) {
       set({
         theme: nt,
       });
+
       try {
         storage.write(THEME_KEY, nt);
       } catch (e) {}
@@ -312,6 +345,7 @@ export function uiVals(store, s, set, shared) {
         set({
           lang: 'km',
         });
+
         store.startTyping('km');
       }
     },
@@ -320,6 +354,7 @@ export function uiVals(store, s, set, shared) {
         set({
           lang: 'en',
         });
+
         store.startTyping('en');
       }
     },
@@ -328,6 +363,7 @@ export function uiVals(store, s, set, shared) {
       set({
         lang: nl,
       });
+
       store.startTyping(nl);
     },
     heroImg: HERO_IMG,
@@ -335,6 +371,7 @@ export function uiVals(store, s, set, shared) {
       set({
         page: 'shop',
       });
+
       window.scrollTo({
         top: 0,
         behavior: 'smooth',

@@ -1,3 +1,4 @@
+import { addWish, removeWish } from '../../services/shopApi';
 import { DEMO_ACCOUNT } from '../../services/authService';
 import { removeReview } from '../../services/reviewService';
 
@@ -21,6 +22,7 @@ export function shopVals(store, s, set, shared) {
   } = shared;
   const U = Object.assign({}, D.ui, siteUi);
   const curCat = s.cat === 'All' || activeCats.some((c) => c.id === s.cat) ? s.cat : 'All';
+
   const scrollShop = () =>
     setTimeout(() => {
       const el = document.getElementById('shop');
@@ -36,8 +38,10 @@ export function shopVals(store, s, set, shared) {
       searchOpen: false,
       menuOpen: false,
     });
+
     scrollShop();
   };
+
   const navCats = [
     {
       label: D.ui.shopAll,
@@ -51,6 +55,7 @@ export function shopVals(store, s, set, shared) {
       go: goCat(c.id),
     }))
   );
+
   const soldBy = {};
   s.orders
     .filter((o) => o.paid)
@@ -89,6 +94,7 @@ export function shopVals(store, s, set, shared) {
       hex: store.C[c.img] || '#F2C6D4',
     }))
   );
+
   const sizeChips = [''].concat(store.SIZES).map((z) => ({
     label: z === '' ? D.ui.allSizes : z,
     on: s.size === z,
@@ -98,6 +104,7 @@ export function shopVals(store, s, set, shared) {
         size: z,
       }),
   }));
+
   const openAuth = (mode, note, after) =>
     set({
       auth: {
@@ -115,18 +122,34 @@ export function shopVals(store, s, set, shared) {
       openAuth('login', D.ui.noteWish, '');
       return;
     }
+
     const on = s.wish.indexOf(id) >= 0;
     set({
       wish: on ? s.wish.filter((x) => x !== id) : s.wish.concat([id]),
     });
+
+    // Backend mode: save it; undo on screen if the save fails
+    if (store.apiOn) {
+      (on ? removeWish(id) : addWish(id)).catch((err) => {
+        store.setState((st) => ({
+          wish: on ? st.wish.concat([id]) : st.wish.filter((x) => x !== id),
+        }));
+        store.flash(err.message, 'warn');
+      });
+    }
+
     store.flash(on ? D.fn.tWishOff : D.fn.tWishOn);
   };
+
   const wished = (id) => isCustomer && s.wish.indexOf(id) >= 0;
+
   const pubRev = (pid) => s.reviews.filter((r) => r.pid === pid && r.status === 'published');
+
   const avg = (pid) => {
     const l = pubRev(pid);
     return l.length ? Math.round((l.reduce((a, r) => a + r.rating, 0) / l.length) * 10) / 10 : 0;
   };
+
   const vmP = (p, cname) => {
     const sh = store.SH[p.cat] || store.SH.tops,
       cols = colorsOf(p),
@@ -143,6 +166,7 @@ export function shopVals(store, s, set, shared) {
       detail: sh.d,
     };
   };
+
   const openProduct = (p) => () => {
     const cols = colorsOf(p);
     const first = cols.find((c) => p.variants.some((v) => v.color === c && v.stock > 0)) || cols[0];
@@ -157,6 +181,7 @@ export function shopVals(store, s, set, shared) {
       recent: [p.id].concat((s.recent || []).filter((x) => x !== p.id)).slice(0, 6),
     });
   };
+
   const qv = s.q.trim().toLowerCase();
   let list = s.products.filter((p) => {
     const c = catById(p.cat);
@@ -177,12 +202,15 @@ export function shopVals(store, s, set, shared) {
       ).toLowerCase();
       if (hay.indexOf(qv) < 0) return false;
     }
+
     return true;
   });
+
   if (s.sort === 'low') list = list.slice().sort((a, b) => a.price - b.price);
   else if (s.sort === 'high') list = list.slice().sort((a, b) => b.price - a.price);
   else if (s.sort === 'az') list = list.slice().sort((a, b) => a.name.localeCompare(b.name));
   else list = list.slice().sort((a, b) => a.id - b.id);
+
   const quickFor = (p) => () => {
     const cols = colorsOf(p).filter((c) => p.variants.some((v) => v.color === c && v.stock > 0)),
       pick = (s.cardCol || {})[p.id],
@@ -196,6 +224,7 @@ export function shopVals(store, s, set, shared) {
     store.flyToCart();
     store.flash(D.fn.tAdded(pnOf(p), v.size, D.col[v.color] || v.color), 'ok', 'cart', 3600);
   };
+
   const shown = list.map((p) => {
     const tot = store.stockOf(p),
       w = wished(p.id),
@@ -231,6 +260,7 @@ export function shopVals(store, s, set, shared) {
       toggleWish: toggleWish(p.id),
     });
   });
+
   const sel = s.products.find((p) => p.id === s.pid);
   const pmOpen = !!sel && isStore;
   const blankG = {
@@ -247,6 +277,7 @@ export function shopVals(store, s, set, shared) {
     label: '',
     pick: () => {},
   };
+
   let pm = {
     name: '',
     cat: '',
@@ -264,6 +295,7 @@ export function shopVals(store, s, set, shared) {
     soldOut: false,
     cta: '',
   };
+
   let gal = blankG,
     gthumbs = [],
     pmColors = [],
@@ -301,6 +333,7 @@ export function shopVals(store, s, set, shared) {
       toggleWish: toggleWish(sel.id),
       variantLine: selVar ? D.fn.variantLine(selVar.sku, selVar.stock) : D.ui.pickSize,
     });
+
     const names = isKm ? ['ផ្នែកខាងមុខ', 'ផ្នែកខាងក្រោយ', 'លម្អិត'] : ['Front', 'Back', 'Detail'];
     const views = [
       {
@@ -319,6 +352,7 @@ export function shopVals(store, s, set, shared) {
         sw: '1.4',
       },
     ];
+
     const imgs = sel.images || [];
     if (imgs.length) {
       views.length = 0;
@@ -330,6 +364,7 @@ export function shopVals(store, s, set, shared) {
         })
       );
     }
+
     const gvI = Math.min(s.gv, views.length - 1);
     gthumbs = views.map((v, i) =>
       Object.assign({}, v, {
@@ -347,6 +382,7 @@ export function shopVals(store, s, set, shared) {
           }),
       })
     );
+
     gal = gthumbs[gvI];
     pmColors = cols.map((c) => ({
       name: c,
@@ -362,6 +398,7 @@ export function shopVals(store, s, set, shared) {
           selColor: c,
         }),
     }));
+
     pmSizes = store.SIZES.filter((z) => sel.variants.some((v) => v.size === z)).map((z) => {
       const v = sel.variants.find((x) => x.size === z && x.color === selColor),
         st = v ? v.stock : 0;
@@ -379,6 +416,7 @@ export function shopVals(store, s, set, shared) {
         },
       };
     });
+
     pmReviews = revs.map((r) => ({
       name: r.name,
       text: r.text,
@@ -390,9 +428,11 @@ export function shopVals(store, s, set, shared) {
         set({
           reviews: removeReview(s.reviews, r.id),
         });
+
         store.flash(A.x.us.myRevDeleted, 'ok');
       },
     }));
+
     const sg = store.SG[sel.cat];
     if (sg) {
       sgCells = [
@@ -406,11 +446,13 @@ export function shopVals(store, s, set, shared) {
           cls: 'h',
         }))
       );
+
       store.SIZES.forEach((z) => {
         sgCells.push({
           t: z,
           cls: '',
         });
+
         sg.rows[z].forEach((n) =>
           sgCells.push({
             t: String(n),
@@ -420,6 +462,7 @@ export function shopVals(store, s, set, shared) {
       });
     }
   }
+
   const pushLine = (sku, add, cap) => {
     const key = isCustomer ? 'custCart' : 'guestCart',
       cart = s[key].slice();
@@ -438,9 +481,12 @@ export function shopVals(store, s, set, shared) {
       [key]: cart,
     };
   };
+
   const RL = D.rl;
+
   const mmss = (n) => Math.floor(n / 60) + ':' + String(Math.floor(n % 60)).padStart(2, '0');
   const reelList = s.reels.filter((r) => r.visible !== false && s.products.some((p) => p.id === r.pid));
+
   const doScroll = (id) => () => {
     const el = document.getElementById(id);
     if (!el) return;
@@ -450,6 +496,7 @@ export function shopVals(store, s, set, shared) {
     } catch (e) {
       rm = false;
     }
+
     const beh = rm ? 'auto' : 'smooth';
     const root = document.scrollingElement || document.documentElement;
     if (!root || !(root.scrollHeight > window.innerHeight + 1)) {
@@ -457,8 +504,10 @@ export function shopVals(store, s, set, shared) {
         behavior: beh,
         block: 'start',
       });
+
       return;
     }
+
     let off = 0;
     if (id !== 'top-hero') {
       ['.rolebar', '.nav'].forEach((q) => {
@@ -466,13 +515,16 @@ export function shopVals(store, s, set, shared) {
         if (e && /sticky|fixed/.test(window.getComputedStyle(e).position))
           off += e.getBoundingClientRect().height;
       });
+
       off += 10;
     }
+
     window.scrollTo({
       top: id === 'top-hero' ? 0 : Math.max(0, el.getBoundingClientRect().top + window.pageYOffset - off),
       behavior: beh,
     });
   };
+
   const goReelsSec = doScroll('reels'),
     goShopSec = doScroll('shop'),
     goInfoSec = doScroll('site-footer'),
@@ -499,6 +551,7 @@ export function shopVals(store, s, set, shared) {
       light: 'M32 8L58 54',
     },
   };
+
   const WICON = {
     play: 'M5 4h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2zM10 9l5 3-5 3z',
     shirt: 'M8 4L3 7l2 4 3-1v10h8V10l3 1 2-4-5-3a4 4 0 01-8 0z',
@@ -510,12 +563,14 @@ export function shopVals(store, s, set, shared) {
     heart: 'M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z',
     store: 'M4 9l1-5h14l1 5M4 9v11h16V9M9 20v-6h6v6',
   };
+
   const WDEF = {
     reels: ['wayReels', 'wayReelsS'],
     shop: ['wayShop', 'wayShopS'],
     info: ['wayInfo', 'wayInfoS'],
     top: ['wayTop', 'wayTopS'],
   };
+
   const wayText = (w, l, sub) => {
     const v = sub ? (l === 'km' ? w.skm : w.sen) : l === 'km' ? w.km : w.en;
     if (v) return v;
@@ -524,12 +579,14 @@ export function shopVals(store, s, set, shared) {
     const sf = s.site[l] || {};
     return sf[k] || DD[l].ui[k] || '';
   };
+
   const SHPOF = {
     reels: SHP.play,
     shop: SHP.sq,
     info: SHP.par,
     top: SHP.up,
   };
+
   const wayGo = (t) => {
     if (t === 'reels') return goReelsSec;
     if (t === 'shop') return goShopSec;
@@ -543,6 +600,7 @@ export function shopVals(store, s, set, shared) {
         });
     return goTopSec;
   };
+
   const wayFor = (hasR) =>
     s.ways
       .filter((w) => w.visible && (hasR || w.target !== 'reels'))
@@ -587,6 +645,7 @@ export function shopVals(store, s, set, shared) {
         }),
     };
   });
+
   const rIdx = s.reel ? reelList.findIndex((r) => r.id === s.reel.id) : -1;
   const rCur = rIdx >= 0 ? reelList[rIdx] : null,
     rProd = rCur ? reelProd(rCur) : null;
@@ -600,6 +659,7 @@ export function shopVals(store, s, set, shared) {
       }),
     });
   };
+
   const rm = rCur
     ? {
         name: isKm && rCur.nameKm ? rCur.nameKm : rCur.name,
@@ -672,6 +732,7 @@ export function shopVals(store, s, set, shared) {
         1
       ) + '%',
   }));
+
   const reelShop = () => {
     if (!rProd) return;
     openProduct(rProd)();
@@ -679,6 +740,7 @@ export function shopVals(store, s, set, shared) {
       reel: null,
     });
   };
+
   const stripBy = (d) => () => {
     const el = document.getElementById('reelstrip');
     if (el)
@@ -687,6 +749,7 @@ export function shopVals(store, s, set, shared) {
         behavior: 'smooth',
       });
   };
+
   Object.assign(shared, { scrollShop, openAuth, vmP, openProduct, sel, selVar, pushLine, WICON, wayText });
   return {
     toCustomer: () => {
@@ -736,6 +799,7 @@ export function shopVals(store, s, set, shared) {
       set({
         menuOpen: false,
       });
+
       if (isCustomer)
         set({
           page: 'account',
@@ -747,6 +811,7 @@ export function shopVals(store, s, set, shared) {
       set({
         menuOpen: false,
       });
+
       openAuth('login', '', '');
     },
     onQ: (e) => {
@@ -755,6 +820,7 @@ export function shopVals(store, s, set, shared) {
         q: v,
         page: 'shop',
       });
+
       if (v && !s.q) scrollShop();
     },
     openWishlist: () => {

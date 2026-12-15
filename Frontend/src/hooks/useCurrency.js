@@ -20,6 +20,7 @@ const CURRENCY_KEYS = [
 export default function useCurrency() {
   const app = useApp();
   const picked = Object.fromEntries(CURRENCY_KEYS.map((key) => [key, app[key]]));
+
   const format = (amount, forceDecimals) => formatPrice(amount, app.currency, app.khrRate, forceDecimals);
   return { ...picked, format };
 }

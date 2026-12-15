@@ -1,4 +1,16 @@
 import { AUTH_DELAY_MS, OTP_TTL_MS, cleanOtpInput, generateOtp } from '../../services/authService';
+import { clearToken, setToken } from '../../services/apiClient';
+import {
+  loginRequest,
+  registerRequest,
+  verifyEmailRequest,
+  resendVerifyRequest,
+  forgotRequest,
+  checkResetRequest,
+  resetPasswordRequest,
+  cancelMyOrder,
+  loadCatalog,
+} from '../../services/shopApi';
 
 export function accountVals(store, s, set, shared) {
   const {
@@ -29,15 +41,18 @@ export function accountVals(store, s, set, shared) {
     policyText,
     footPages,
   } = shared;
+
   const signIn = (after, profPatch) => {
     const meU = s.users.find((u) => u.me);
     if (meU && meU.status === 'suspended') {
       set({
         auth: null,
       });
+
       store.flash(A.x.us.suspendedMsg, 'warn');
       return;
     }
+
     const m = mergeCarts();
     const prof = Object.assign({}, s.prof, profPatch || {});
     const patch = {
@@ -48,15 +63,18 @@ export function accountVals(store, s, set, shared) {
       prof,
       page: after === 'account' ? 'account' : 'shop',
     };
+
     if (after === 'checkout') {
       patch.cartOpen = true;
       patch.step = 'form';
       patch.co = coPrefill(prof, s.co);
       patch.coErr = '';
     }
+
     set(patch);
     store.flash(m.n ? D.fn.tMerged(m.n) : D.fn.tSigned, 'ok');
   };
+
   const auth = s.auth || {
     mode: 'login',
     email: '',
@@ -66,6 +84,7 @@ export function accountVals(store, s, set, shared) {
     note: '',
     after: '',
   };
+
   const authOpen = !!s.auth && isStore,
     am = auth.mode;
   const withBusy = (fn) => {
@@ -75,11 +94,13 @@ export function accountVals(store, s, set, shared) {
         err: '',
       }),
     });
+
     const d = store.authDelay == null ? AUTH_DELAY_MS : store.authDelay;
     if (!d) {
       fn();
       return;
     }
+
     setTimeout(() => {
       if (store.state.auth)
         store.setState((st) => ({
@@ -92,6 +113,7 @@ export function accountVals(store, s, set, shared) {
       fn();
     }, d);
   };
+
   const upAuth = (patch) =>
     set({
       auth: Object.assign({}, s.auth, patch, {
@@ -104,6 +126,23 @@ export function accountVals(store, s, set, shared) {
         err: k,
       }),
     });
+  const failNow = (err) =>
+    store.setState((st) => ({
+      auth: st.auth ? Object.assign({}, st.auth, { busy: false, err }) : null,
+    }));
+  const viaApi = (request, onOk) => {
+    store.setState((st) => ({
+      auth: Object.assign({}, st.auth, { busy: true, err: '' }),
+    }));
+    request
+      .then((res) => {
+        store.setState((st) => ({
+          auth: st.auth ? Object.assign({}, st.auth, { busy: false }) : null,
+        }));
+        onOk(res);
+      })
+      .catch((e) => failNow(e.status === 401 ? 'errWrongPw' : e.message));
+  };
   const sendOtp = (mode) => {
     const code = generateOtp();
     try {
@@ -120,6 +159,7 @@ export function accountVals(store, s, set, shared) {
       }),
     });
   };
+
   const okEmail = (e) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test((e || '').trim());
   const OT = A.x.otp;
   const titles = {
@@ -132,15 +172,18 @@ export function accountVals(store, s, set, shared) {
     forgot: [D.ui.tForgot, D.ui.sForgot],
     sent: [D.ui.tSent, D.ui.sSent],
   };
+
   const pageAccount = isCustomer && s.page === 'account',
     pageProfile = isCustomer && s.page === 'profile',
     pageEditP = isCustomer && s.page === 'editprofile' && !!s.ep,
     pageShop = isStore && !pageAccount && !pageEditP && !pageProfile;
   const hidOrd = s.hiddenOrders || [];
-  const myPaid = s.orders.filter((o) => o.mine && o.paid && o.status !== 'PENDING_PAYMENT');
+  // Backend orders are cash on delivery, so they show before they are paid
+  const myPaid = s.orders.filter((o) => o.mine && (o.paid || o.api) && o.status !== 'PENDING_PAYMENT');
   const myOrdersRaw = s.showHidden ? myPaid : myPaid.filter((o) => hidOrd.indexOf(o.id) < 0);
   const nHidden = myPaid.filter((o) => hidOrd.indexOf(o.id) >= 0).length;
   const ckey = isCustomer ? 'custCart' : 'guestCart';
+
   const saveToCart = (o) => {
     let cart = s[ckey].slice(),
       n = 0;
@@ -164,15 +207,19 @@ export function accountVals(store, s, set, shared) {
         });
       n++;
     });
+
     if (!n) {
       store.flash(A.x.noStock, 'warn');
       return;
     }
+
     set({
       [ckey]: cart,
     });
+
     store.flash(A.x.savedCart(n), 'ok');
   };
+
   const pendCount = myOrdersRaw.filter((o) => o.status === 'PENDING_PAYMENT').length;
   const acctNav = [
     {
@@ -206,6 +253,7 @@ export function accountVals(store, s, set, shared) {
         set({
           page: 'profile',
         });
+
         pgTop();
       } else
         set({
@@ -213,6 +261,7 @@ export function accountVals(store, s, set, shared) {
         });
     },
   }));
+
   const stNote = isKm
     ? {
         CANCELLED: 'ការបញ្ជាទិញនេះត្រូវបានលុបចោល ហើយទំនិញត្រូវបានដោះលែង។',
@@ -284,11 +333,27 @@ export function accountVals(store, s, set, shared) {
         set({
           hiddenOrders: hidOrd.concat([o.id]),
         });
+
         store.flash(A.x.hidOrd(o.id), 'ok');
       },
       hasMap: !!o.mapUrl,
       mapUrl: o.mapUrl || '#',
-      canReturn: o.status === 'DELIVERED',
+      // Returns are not part of the first version (business rules), so they are hidden with the backend
+      canReturn: !o.api && o.status === 'DELIVERED',
+      // The customer can cancel only before the shop starts packing
+      canCancel: !!o.api && (o.status === 'PLACED' || o.status === 'CONFIRMED'),
+      cancel: () => {
+        if (!window.confirm(D.ui.cancelOrder + ' ' + o.id + '?')) return;
+        cancelMyOrder(o.id)
+          .then((upd) => {
+            store.setState((st) => ({ orders: st.orders.map((x) => (x.id === upd.id ? upd : x)) }));
+            store.flash(D.ui.cancelOrder + ' ' + o.id, 'ok');
+            loadCatalog()
+              .then(({ products }) => store.setState({ products }))
+              .catch(() => {});
+          })
+          .catch((err) => store.flash(err.message, 'warn'));
+      },
       requestReturn: () => {
         set({
           orders: store.setStatus(s.orders, o.id, 'RETURN_REQUESTED'),
@@ -304,10 +369,12 @@ export function accountVals(store, s, set, shared) {
           ].concat(s.notes),
           nextNote: s.nextNote + 1,
         });
+
         store.flash(D.fn.tReturn(o.id));
       },
     };
   });
+
   const wishItems = s.wish
     .map((id) => s.products.find((p) => p.id === id))
     .filter(Boolean)
@@ -320,6 +387,7 @@ export function accountVals(store, s, set, shared) {
           set({
             wish: s.wish.filter((x) => x !== p.id),
           });
+
           store.flash(D.fn.wRemDone(pnOf(p)), 'ok');
         },
       })
@@ -346,6 +414,7 @@ export function accountVals(store, s, set, shared) {
         addrs: s.addrs.filter((x) => x.id !== a.id),
       }),
   }));
+
   const setNA = (k) => (e) =>
     set({
       newAddr: Object.assign({}, s.newAddr, {
@@ -364,6 +433,7 @@ export function accountVals(store, s, set, shared) {
     note: '',
     err: '',
   };
+
   const epErrKey = ep.err;
   const epErrText =
     epErrKey === 'name'
@@ -378,6 +448,7 @@ export function accountVals(store, s, set, shared) {
               ? D.ui.locBusy
               : '';
   const el = locVm(ep, updEp, () => store.state.ep || {}, false);
+
   const pgTop = () => {
     try {
       window.scrollTo({
@@ -385,6 +456,7 @@ export function accountVals(store, s, set, shared) {
       });
     } catch (x) {}
   };
+
   const openEp = () => {
     set({
       ep: {
@@ -405,8 +477,10 @@ export function accountVals(store, s, set, shared) {
       searchOpen: false,
       notesOpen: false,
     });
+
     pgTop();
   };
+
   const setEp = (k) => (e) =>
     updEp({
       [k]: e.target.value,
@@ -426,9 +500,11 @@ export function accountVals(store, s, set, shared) {
       });
     pgTop();
   };
+
   const saveEp = () => {
     const e = s.ep;
     if (!e) return;
+
     const bad = (err) =>
       set({
         ep: Object.assign({}, e, {
@@ -439,22 +515,27 @@ export function accountVals(store, s, set, shared) {
       bad('name');
       return;
     }
+
     if ((e.phone || '').trim() && !validPhone(e.phone)) {
       bad('phone');
       return;
     }
+
     if (e.geo === 'out') {
       bad('outside');
       return;
     }
+
     if (e.geo === 'badlink') {
       bad('badlink');
       return;
     }
+
     if (e.geo === 'busy') {
       bad('busy');
       return;
     }
+
     const loc =
       typeof e.lat === 'number' && inPP(e.lat, e.lng)
         ? {
@@ -469,6 +550,7 @@ export function accountVals(store, s, set, shared) {
       note: (e.note || '').trim(),
       loc,
     });
+
     set({
       prof,
       co: Object.assign({}, s.co, {
@@ -476,9 +558,11 @@ export function accountVals(store, s, set, shared) {
       }),
       coErr: '',
     });
+
     store.flash(D.fn.tProfile, 'ok');
     epLeave(true);
   };
+
   const profLocText = s.prof.loc ? s.prof.loc.lat.toFixed(5) + ', ' + s.prof.loc.lng.toFixed(5) : D.ui.none;
   const pageEdit = isCustomer && s.page === 'editprofile' && !!s.ep;
   const rv = s.rv || {
@@ -489,6 +573,7 @@ export function accountVals(store, s, set, shared) {
     err: false,
     name: '',
   };
+
   const rateBtns = [1, 2, 3, 4, 5].map((n) => ({
     cls: rv.rating >= n ? 'on' : '',
     on: rv.rating === n,
@@ -501,6 +586,7 @@ export function accountVals(store, s, set, shared) {
         }),
       }),
   }));
+
   const submitReview = () => {
     if (!(rv.rating > 0) || rv.text.trim().length < 3) {
       set({
@@ -508,8 +594,10 @@ export function accountVals(store, s, set, shared) {
           err: true,
         }),
       });
+
       return;
     }
+
     set({
       reviews: s.reviews.concat([
         {
@@ -525,14 +613,17 @@ export function accountVals(store, s, set, shared) {
       nextRev: s.nextRev + 1,
       rv: null,
     });
+
     store.flash(D.fn.tReview, 'ok');
   };
+
   const unread = s.notes.filter((n) => !n.read).length;
   const noteList = s.notes.map((n) => ({
     cls: n.read ? '' : 'unread',
     text: D.fn.note(n.k, n.oid, D.st[n.st] || ''),
     when: n.at,
   }));
+
   const closeNotes = () =>
     set({
       notesOpen: false,
@@ -548,6 +639,7 @@ export function accountVals(store, s, set, shared) {
         menuOpen: false,
         page: 'profile',
       });
+
       pgTop();
     },
     notesLabel: D.fn.notesLabel(unread),
@@ -564,6 +656,7 @@ export function accountVals(store, s, set, shared) {
       set({
         page: 'profile',
       });
+
       pgTop();
     },
     pageShop,
@@ -577,10 +670,12 @@ export function accountVals(store, s, set, shared) {
         ['gold', 150],
         ['rose', 400],
       ];
+
       let ti = 0;
       T.forEach((t, i) => {
         if (pts >= t[1]) ti = i;
       });
+
       const nx = T[ti + 1];
       const pct = nx ? Math.round(((pts - T[ti][1]) / (nx[1] - T[ti][1])) * 100) : 100;
       return {
@@ -605,20 +700,24 @@ export function accountVals(store, s, set, shared) {
     soTxt: s.soBusy ? A.x.pf.signingOut : D.ui.signOut,
     signOutP: () => {
       if (s.soBusy) return;
+      clearToken();
       set({
         soBusy: true,
       });
+
       setTimeout(
         () => {
           store.setState({
             soBusy: false,
           });
+
           store.setState({
             role: 'guest',
             page: 'shop',
             notesOpen: false,
             cartOpen: false,
           });
+
           store.flash(D.fn.tOut);
           store.startTyping();
         },
@@ -636,6 +735,7 @@ export function accountVals(store, s, set, shared) {
             page: 'account',
             acctTab: 'orders',
           });
+
           pgTop();
         },
       },
@@ -649,6 +749,7 @@ export function accountVals(store, s, set, shared) {
             page: 'account',
             acctTab: 'orders',
           });
+
           pgTop();
         },
       },
@@ -662,6 +763,7 @@ export function accountVals(store, s, set, shared) {
             page: 'account',
             acctTab: 'wish',
           });
+
           pgTop();
         },
       },
@@ -708,6 +810,7 @@ export function accountVals(store, s, set, shared) {
         page: 'account',
         acctTab: t,
       });
+
       pgTop();
     },
     goOrdersP: () => {
@@ -715,6 +818,7 @@ export function accountVals(store, s, set, shared) {
         page: 'account',
         acctTab: 'orders',
       });
+
       pgTop();
     },
     goWishP: () => {
@@ -722,6 +826,7 @@ export function accountVals(store, s, set, shared) {
         page: 'account',
         acctTab: 'wish',
       });
+
       pgTop();
     },
     goAddrP: () => {
@@ -729,6 +834,7 @@ export function accountVals(store, s, set, shared) {
         page: 'account',
         acctTab: 'addr',
       });
+
       pgTop();
     },
     authOpen,
@@ -748,12 +854,13 @@ export function accountVals(store, s, set, shared) {
     authNoteOn: !!auth.note && am === 'login',
     authNote: auth.note,
     authErrOn: !!auth.err,
-    authErr: auth.err ? D.ui[auth.err] || OT[auth.err] || A.x.pf[auth.err] || '' : '',
+    authErr: auth.err ? D.ui[auth.err] || OT[auth.err] || A.x.pf[auth.err] || auth.err : '',
     authOtp: am === 'otp',
     authNewPw: am === 'newpw',
     otpDemo: OT.demo(auth.email || ''),
     otpCode: auth.otp || '',
     otpIn: auth.otpIn || '',
+    apiMode: !!store.apiOn,
     otpLeft: OT.left(Math.max(0, 5 - (auth.tries || 0))),
     pw1: auth.pw1 || '',
     pw2: auth.pw2 || '',
@@ -790,6 +897,26 @@ export function accountVals(store, s, set, shared) {
       if (auth.busy) return;
       if (!okEmail(auth.email)) return failAuth('errEmail');
       if (!auth.pw) return failAuth('errPw');
+      if (store.apiOn) {
+        viaApi(loginRequest(auth.email.trim(), auth.pw), ({ token, user }) => {
+          if (user.role === 'ADMIN') return failNow('errUseAdmin');
+          setToken(token);
+          if (!user.is_verified) {
+            // Must confirm the email first: ask for the code that was emailed
+            resendVerifyRequest(user.email).catch(() => {});
+            store.setState((st) => ({
+              auth: Object.assign({}, st.auth, { mode: 'verify', name: user.name, otpIn: '', err: '' }),
+            }));
+            return;
+          }
+          signIn(auth.after, {
+            name: user.name,
+            email: user.email,
+          });
+          store.loadUserData(user);
+        });
+        return;
+      }
       const lu = s.users.find((x) => x.email.toLowerCase() === auth.email.trim().toLowerCase());
       if (lu && lu.pw && lu.pw !== auth.pw) return failAuth('errWrongPw');
       if (lu && lu.role === 'admin') return failAuth('errUseAdmin');
@@ -803,6 +930,28 @@ export function accountVals(store, s, set, shared) {
       if (auth.busy) return;
       if (!okEmail(auth.email)) return failAuth('errEmail');
       if (!auth.pw) return failAuth('errPw');
+      if (store.apiOn) {
+        viaApi(loginRequest(auth.email.trim(), auth.pw), ({ token, user }) => {
+          if (user.role !== 'ADMIN') return failNow('errNotAdmin');
+          setToken(token);
+          store.loadUserData(user);
+          set({
+            role: 'admin',
+            adminAuthed: true,
+            adminName: user.name,
+            auth: null,
+            reel: null,
+            pid: null,
+            cartOpen: false,
+            notesOpen: false,
+            rv: null,
+            policyKey: '',
+          });
+
+          store.flash(A.x.pf.adminIn(user.name), 'ok');
+        });
+        return;
+      }
       const em = auth.email.trim().toLowerCase();
       const u = s.users.find((x) => x.email.toLowerCase() === em);
       if (!u || u.role !== 'admin') return failAuth('errNotAdmin');
@@ -821,6 +970,7 @@ export function accountVals(store, s, set, shared) {
           rv: null,
           policyKey: '',
         });
+
         store.flash(A.x.pf.adminIn(u.name), 'ok');
       });
     },
@@ -828,18 +978,53 @@ export function accountVals(store, s, set, shared) {
       if (!auth.name.trim()) return failAuth('errName');
       if (!okEmail(auth.email)) return failAuth('errEmail');
       if (auth.pw.length < 6) return failAuth('errPw6');
+      if (store.apiOn) {
+        viaApi(registerRequest(auth.name.trim(), auth.email.trim(), auth.pw), ({ token }) => {
+          setToken(token);
+          store.setState((st) => ({
+            auth: Object.assign({}, st.auth, { mode: 'verify', otpIn: '', err: '' }),
+          }));
+        });
+        return;
+      }
       upAuth({
         mode: 'verify',
       });
     },
-    doVerify: () =>
+    doVerify: () => {
+      if (store.apiOn) {
+        if (auth.busy) return;
+        const code = (auth.otpIn || '').trim();
+        if (code.length !== 6) return failAuth('errCode');
+        viaApi(verifyEmailRequest(auth.email.trim(), code), ({ user }) => {
+          signIn(auth.after, {
+            name: user.name,
+            email: user.email,
+          });
+          store.loadUserData(user);
+        });
+        return;
+      }
       signIn(auth.after, {
         name: auth.name.trim() || s.prof.name,
         email: auth.email.trim(),
-      }),
-    resendVerify: () => store.flash(D.fn.sentTo(auth.email)),
+      });
+    },
+    resendVerify: () => {
+      if (store.apiOn) resendVerifyRequest(auth.email.trim()).catch(() => {});
+      store.flash(D.fn.sentTo(auth.email));
+    },
     doForgot: () => {
       if (!okEmail(auth.email)) return failAuth('errEmail');
+      if (store.apiOn) {
+        // The backend answers the same way for every email, so nobody can test which emails exist
+        viaApi(forgotRequest(auth.email.trim()), () =>
+          store.setState((st) => ({
+            auth: Object.assign({}, st.auth, { mode: 'otp', otp: '', otpIn: '', tries: 0, err: '' }),
+          }))
+        );
+        return;
+      }
       const em = auth.email.trim().toLowerCase();
       const u =
         s.users.find((x) => x.email.toLowerCase() === em) ||
@@ -857,6 +1042,17 @@ export function accountVals(store, s, set, shared) {
       }),
     doOtp: () => {
       const a = store.state.auth;
+      if (store.apiOn) {
+        if (a.busy) return;
+        const code = (a.otpIn || '').trim();
+        if (code.length !== 6) return failAuth('errCode');
+        viaApi(checkResetRequest(a.email.trim(), code), () =>
+          store.setState((st) => ({
+            auth: Object.assign({}, st.auth, { mode: 'newpw', code, pw1: '', pw2: '', otpIn: '', err: '' }),
+          }))
+        );
+        return;
+      }
       if (Date.now() > (a.otpExp || 0)) return failAuth('errExp');
       if ((a.tries || 0) >= 5) return failAuth('errMax');
       if ((a.otpIn || '').trim() !== a.otp) {
@@ -866,8 +1062,10 @@ export function accountVals(store, s, set, shared) {
             err: (a.tries || 0) + 1 >= 5 ? 'errMax' : 'errCode',
           }),
         });
+
         return;
       }
+
       upAuth({
         mode: 'newpw',
         pw1: '',
@@ -877,6 +1075,11 @@ export function accountVals(store, s, set, shared) {
       });
     },
     resendOtp: () => {
+      if (store.apiOn) {
+        forgotRequest(store.state.auth.email.trim()).catch(() => {});
+        store.flash(OT.resent, 'ok');
+        return;
+      }
       sendOtp('otp');
       store.flash(OT.resent, 'ok');
     },
@@ -892,6 +1095,24 @@ export function accountVals(store, s, set, shared) {
       const a = store.state.auth;
       if ((a.pw1 || '').length < 6) return failAuth('errPw6');
       if (a.pw1 !== a.pw2) return failAuth('errMatch');
+      if (store.apiOn) {
+        if (a.busy) return;
+        viaApi(resetPasswordRequest(a.email.trim(), a.code, a.pw1), () => {
+          store.setState((st) => ({
+            auth: Object.assign({}, st.auth, {
+              mode: 'login',
+              pw: '',
+              pw1: '',
+              pw2: '',
+              code: '',
+              err: '',
+              note: OT.saved,
+            }),
+          }));
+          store.flash(OT.saved, 'ok');
+        });
+        return;
+      }
       const em = a.email.trim().toLowerCase();
       set({
         users: s.users.map((u) =>
@@ -910,6 +1131,7 @@ export function accountVals(store, s, set, shared) {
           note: OT.saved,
         }),
       });
+
       store.flash(OT.saved, 'ok');
     },
     acctHello: D.fn.hello(s.prof.name),
@@ -917,6 +1139,7 @@ export function accountVals(store, s, set, shared) {
       set({
         page: 'shop',
       });
+
       window.scrollTo({
         top: 0,
       });
@@ -940,12 +1163,15 @@ export function accountVals(store, s, set, shared) {
     tabWish: s.acctTab === 'wish',
     tabOrders: s.acctTab === 'orders',
     signOut: () => {
+      clearToken();
+      store.forgetUserData();
       set({
         role: 'guest',
         page: 'shop',
         notesOpen: false,
         cartOpen: false,
       });
+
       store.flash(D.fn.tOut);
       store.startTyping();
     },
@@ -977,6 +1203,7 @@ export function accountVals(store, s, set, shared) {
         page: 'shop',
         ep: null,
       });
+
       pgTop();
     },
     addrs: addrsVm,
@@ -993,21 +1220,27 @@ export function accountVals(store, s, set, shared) {
         set({
           addrErr: 'fields',
         });
+
         return;
       }
+
       const p = parseMapLink(a.link);
       if (!p) {
         set({
           addrErr: 'badlink',
         });
+
         return;
       }
+
       if (!inPP(p.la, p.ln)) {
         set({
           addrErr: 'outside',
         });
+
         return;
       }
+
       set({
         addrs: s.addrs.concat([
           {
@@ -1028,6 +1261,7 @@ export function accountVals(store, s, set, shared) {
         },
         addrErr: '',
       });
+
       store.flash(D.fn.tAddr);
     },
     wishItems,

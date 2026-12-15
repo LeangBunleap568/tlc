@@ -10,6 +10,7 @@ export default function useMediaQuery(query) {
   useEffect(() => {
     if (!window.matchMedia) return undefined;
     const list = window.matchMedia(query);
+
     const update = () => setMatches(list.matches);
     update();
     list.addEventListener('change', update);

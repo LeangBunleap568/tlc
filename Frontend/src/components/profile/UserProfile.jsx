@@ -433,6 +433,7 @@ export function AccountPage() {
                 </div>
               </div>
             )}
+
             {app.tabAddr && (
               <div className="ad2">
                 <div className="ad2head">
@@ -459,6 +460,7 @@ export function AccountPage() {
                               <path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6" />
                             </svg>
                           )}
+
                           {a.notHome && (
                             <svg
                               width="18"
@@ -562,6 +564,7 @@ export function AccountPage() {
                 </div>
               </div>
             )}
+
             {app.tabWish && (
               <div>
                 {app.noWish && (
@@ -577,6 +580,7 @@ export function AccountPage() {
                     </button>
                   </div>
                 )}
+
                 <div className="pgrid wgrid">
                   {app.wishItems.map((p, i) => (
                     <article key={i} className="pcard xcard" data-rv="sc">
@@ -629,6 +633,7 @@ export function AccountPage() {
                 </div>
               </div>
             )}
+
             <MyOrders />
           </div>
         </div>
@@ -810,6 +815,7 @@ export function EditProfilePage() {
                 </div>
               </div>
             )}
+
             <div className="ep2row">
               <span className="lbl" style={{ margin: '0' }}>
                 {app.ui.locTitle}
@@ -889,6 +895,7 @@ export function EditProfilePage() {
             <span>{app.epErrText}</span>
           </p>
         )}
+
         <div className="ep2foot">
           <p className="mute">{app.ad.x.epx.foot}</p>
           <div className="epactions">

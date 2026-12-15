@@ -9,10 +9,21 @@ import {
   categories,
   buildProducts,
 } from '../data/products';
+
 import { DISTRICTS, profile, addresses, users } from '../data/users';
 import { reviews } from '../data/reviews';
 import { translations } from '../data/translations';
-import { storage } from '../services/apiClient';
+import { storage, getToken, clearToken } from '../services/apiClient';
+import {
+  API_ON,
+  loadCatalog,
+  loadStoreInfo,
+  meRequest,
+  loadWishlist,
+  loadMyOrders,
+  loadAdminOrders,
+  loadDeliverers,
+} from '../services/shopApi';
 import {
   STAGES,
   ALL_STATUSES,
@@ -27,6 +38,7 @@ import {
   setStatus,
   qrPath,
 } from '../services/orderService';
+
 import { REELS_KEY } from '../services/productService';
 import { THEME_KEY, TEMPLATE_KEY, SITE_KEY, CONTENT_KEY } from '../services/userService';
 import {
@@ -39,12 +51,14 @@ import {
   cropImg,
   fileToImg,
 } from '../services/mediaService';
+
 import { HERO_HI, HERO_BACK, HERO_COPY } from '../data/heroCopy';
 import { uiVals } from './slices/uiVals';
 import { shopVals } from './slices/shopVals';
 import { cartVals } from './slices/cartVals';
 import { accountVals } from './slices/accountVals';
 import { adminVals } from './slices/adminVals';
+
 class AppStore {
   constructor() {
     this.listeners = new Set();
@@ -373,10 +387,12 @@ class AppStore {
       toastAct: '',
     };
   }
+
   subscribe = (fn) => {
     this.listeners.add(fn);
     return () => this.listeners.delete(fn);
   };
+
   getVersion = () => this.version;
   setState(update) {
     const patch = typeof update === 'function' ? update(this.state) : update;
@@ -385,6 +401,7 @@ class AppStore {
     this.version += 1;
     this.listeners.forEach((fn) => fn());
   }
+
   setupZoom() {
     try {
       if (
@@ -401,16 +418,19 @@ class AppStore {
           '--zx',
           Math.min(100, Math.max(0, ((e.clientX - r.left) / r.width) * 100)).toFixed(1) + '%'
         );
+
         t.style.setProperty(
           '--zy',
           Math.min(100, Math.max(0, ((e.clientY - r.top) / r.height) * 100)).toFixed(1) + '%'
         );
       };
+
       document.addEventListener('pointermove', this._zm, {
         passive: true,
       });
     } catch (e) {}
   }
+
   setupReveal() {
     try {
       if (typeof IntersectionObserver === 'undefined' || typeof document === 'undefined') return;
@@ -438,6 +458,7 @@ class AppStore {
           rootMargin: '0px 0px -4% 0px',
         }
       );
+
       const scan = () => {
         host.querySelectorAll('[data-rv]:not([data-rvs])').forEach((el) => {
           el.setAttribute('data-rvs', '1');
@@ -448,6 +469,7 @@ class AppStore {
           }
         });
       };
+
       scan();
       this._rvMO = new MutationObserver(() => {
         if (this._rvRaf) return;
@@ -456,11 +478,90 @@ class AppStore {
           scan();
         });
       });
+
       this._rvMO.observe(host, {
         childList: true,
         subtree: true,
       });
     } catch (e) {}
+  }
+
+  loadFromApi() {
+    if (!API_ON) return;
+    loadCatalog()
+      .then(({ cats, products }) => {
+        this.apiOn = true;
+        // With the real backend, the demo orders and wishlist are not shown
+        this.setState((st) => ({
+          cats,
+          products,
+          orders: [],
+          wish: [],
+          nextPid: Math.max(st.nextPid, ...products.map((p) => p.id + 1)),
+        }));
+        loadStoreInfo()
+          .then((info) => this.setState(info))
+          .catch(() => {});
+        return this.restoreSession();
+      })
+      .catch((err) => {
+        console.warn('[API] Backend not reachable, showing demo data: ' + err.message);
+        this.flash('Backend is offline. Showing demo data.', 'warn', '', 5000);
+      });
+  }
+
+  // After a page reload: if a login token is saved, ask the backend who it belongs to
+  async restoreSession() {
+    if (!getToken()) return;
+    try {
+      const user = await meRequest();
+      if (user.role === 'ADMIN') {
+        this.setState({ role: 'admin', adminAuthed: true, adminName: user.name });
+      } else {
+        this.setState({ role: 'customer' });
+      }
+      await this.loadUserData(user);
+    } catch (e) {
+      // The token expired or is not valid any more
+      clearToken();
+    }
+  }
+
+  // Loads the signed-in user's own data from the backend
+  async loadUserData(user) {
+    if (!this.apiOn) return;
+    try {
+      if (user.role === 'ADMIN') {
+        const [{ cats, products }, orders, deliverers] = await Promise.all([
+          loadCatalog(true),
+          loadAdminOrders(),
+          loadDeliverers(),
+        ]);
+        this.setState({ cats, products, orders, deliverers });
+        return;
+      }
+      const [wish, orders] = await Promise.all([loadWishlist(), loadMyOrders()]);
+      this.setState((st) => ({
+        wish,
+        orders,
+        prof: Object.assign({}, st.prof, {
+          name: user.name,
+          email: user.email,
+          phone: user.phone || '',
+          note: '',
+          loc: null,
+        }),
+        verified: !!user.is_verified,
+      }));
+    } catch (e) {
+      this.flash(e.message, 'warn');
+    }
+  }
+
+  // Sign-out with the real backend: forget the user's data on this screen
+  forgetUserData() {
+    if (!this.apiOn) return;
+    this.setState({ orders: [], wish: [], custCart: [], deliverers: [] });
   }
   mount() {
     this._hover = false;
@@ -487,9 +588,11 @@ class AppStore {
         ['slides', 'ways', 'pages'].forEach((k) => {
           if (Array.isArray(co[k])) pk[k] = co[k];
         });
+
         ['nextSlideId', 'nextWayId', 'nextPageId'].forEach((k) => {
           if (typeof co[k] === 'number') pk[k] = co[k];
         });
+
         this.setState(pk);
       }
     } catch (e) {}
@@ -553,6 +656,8 @@ class AppStore {
         ),
       }));
     });
+
+    this.loadFromApi();
     this.setupReveal();
     this.setupZoom();
     setTimeout(
@@ -562,6 +667,7 @@ class AppStore {
         }),
       1300
     );
+
     try {
       const onSc = () => {
         const h = document.documentElement,
@@ -572,9 +678,11 @@ class AppStore {
         const tt = document.querySelector('.totop');
         if (tt) tt.classList.toggle('show', (scrollY || h.scrollTop) > 700);
       };
+
       window.addEventListener('scroll', onSc, {
         passive: true,
       });
+
       this._onSc = onSc;
     } catch (e) {}
     try {
@@ -586,6 +694,7 @@ class AppStore {
             page: 'shop',
           });
       };
+
       this._mqf();
       if (this._mq.addEventListener) this._mq.addEventListener('change', this._mqf);
     } catch (e) {}
@@ -596,6 +705,7 @@ class AppStore {
         prevSlide: st.slide,
         slide: (st.slide + 1) % (this._ns || 5),
       }));
+
       this.startTyping();
     }, 6500);
     this._rt = setInterval(() => {
@@ -620,6 +730,7 @@ class AppStore {
             }),
           };
         }
+
         return {
           reel: Object.assign({}, cur, {
             t: nt,
@@ -637,6 +748,7 @@ class AppStore {
         this.expire(exp);
         return;
       }
+
       const hasPend = st.orders.some((o) => o.status === 'PENDING_PAYMENT');
       if (
         hasPend &&
@@ -648,6 +760,7 @@ class AppStore {
         });
     }, 1000);
   }
+
   unmount() {
     try {
       if (this._zm) document.removeEventListener('pointermove', this._zm);
@@ -664,9 +777,11 @@ class AppStore {
     clearTimeout(this._ty);
     clearTimeout(this._t);
   }
+
   seg(str) {
     return str.match(/[ក-ឳ](?:្[ក-ឳ])*[ា-៑៓៝]*|[឴-឵][ា-៑៓]*|[^]/g) || [];
   }
+
   heroCopyIdx() {
     const st = this.state;
     const list = (st.slides || []).filter((x) => x.visible);
@@ -676,6 +791,7 @@ class AppStore {
     const base = sl && sl.key ? sl.key - 1 : pos;
     return ((base % HERO_COPY.en.length) + HERO_COPY.en.length) % HERO_COPY.en.length;
   }
+
   heroTexts(lang) {
     lang = lang || this.state.lang;
     const o = (this.state.site && this.state.site[lang]) || {};
@@ -696,11 +812,13 @@ class AppStore {
       const c = C[idx];
       arr = [c.eyebrow, c.l1, c.l2, c.sub];
     }
+
     const key = lang + '|' + arr.join('\u0001');
     this._TXC = this._TXC || {};
     if (!this._TXC[key]) this._TXC[key] = arr.map((t) => this.seg(t));
     return this._TXC[key];
   }
+
   startTyping(lang) {
     clearTimeout(this._ty);
     this.setState({
@@ -708,12 +826,14 @@ class AppStore {
       tyLine: -1,
     });
   }
+
   flash(msg, tone, act, ms) {
     this.setState({
       toast: msg,
       toastTone: tone || '',
       toastAct: act || '',
     });
+
     clearTimeout(this._t);
     this._t = setTimeout(
       () =>
@@ -725,48 +845,63 @@ class AppStore {
       ms || 2600
     );
   }
+
   findVar(sku, products) {
     return findVar(sku, products || this.state.products);
   }
+
   stockOf(p) {
     return stockOf(p);
   }
+
   restock(products, lines) {
     return restock(products, lines);
   }
+
   pickFiles(accept, multi, cb) {
     pickFiles(accept, multi, cb);
   }
+
   loadImg(file, max) {
     return loadImg(file, max);
   }
+
   urlImg(url) {
     return urlImg(url);
   }
+
   vidMeta(url) {
     return vidMeta(url);
   }
+
   cropVideo(mx, onProg) {
     return cropVideo(mx, onProg);
   }
+
   cropImg(mx) {
     return cropImg(mx);
   }
+
   fileToImg(file, max) {
     return fileToImg(file, max);
   }
+
   stamp() {
     return stamp();
   }
+
   setStatus(orders, oid, status, extra) {
     return setStatus(orders, oid, status, extra);
   }
+
   qrPath(seedStr) {
     return qrPath(seedStr);
   }
+
   dict() {
     return translations;
   }
+
   flyToCart() {
     try {
       if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -813,6 +948,7 @@ class AppStore {
           easing: 'cubic-bezier(.5,0,.3,1)',
         }
       );
+
       an.onfinish = () => {
         d.remove();
         cart.classList.remove('bump');
@@ -822,6 +958,7 @@ class AppStore {
       };
     } catch (e) {}
   }
+
   confetti() {
     try {
       if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -853,10 +990,12 @@ class AppStore {
             easing: 'cubic-bezier(.2,.6,.4,1)',
           }
         );
+
         an.onfinish = () => p.remove();
       }
     } catch (e) {}
   }
+
   note(st, k, oid, stt) {
     return {
       id: st.nextNote,
@@ -867,6 +1006,7 @@ class AppStore {
       at: 'Dec 8',
     };
   }
+
   expire(ids) {
     this.setState((st) => {
       let orders = st.orders,
@@ -880,6 +1020,7 @@ class AppStore {
         orders = this.setStatus(orders, id, 'CANCELLED', {
           reservedUntil: null,
         });
+
         if (o.mine) {
           notes = [
             {
@@ -894,6 +1035,7 @@ class AppStore {
           nn++;
         }
       });
+
       return {
         orders,
         products,
@@ -903,8 +1045,10 @@ class AppStore {
       };
     });
   }
+
   renderVals() {
     const s = this.state;
+
     const set = (o) => {
       this.setState(o);
       if (o && (o.tplL || o.tplD)) {
@@ -918,6 +1062,7 @@ class AppStore {
           );
         } catch (e) {}
       }
+
       if (o && (o.slides || o.ways || o.pages)) {
         try {
           const st = this.state;
@@ -934,11 +1079,13 @@ class AppStore {
           );
         } catch (e) {}
       }
+
       if (o && o.site) {
         try {
           storage.write(SITE_KEY, JSON.stringify(o.site));
         } catch (e) {}
       }
+
       if (o && o.reels) {
         try {
           storage.write(
@@ -951,6 +1098,7 @@ class AppStore {
         } catch (e) {}
       }
     };
+
     const shared = {};
     return Object.assign(
       {},
@@ -962,12 +1110,15 @@ class AppStore {
     );
   }
 }
+
 export const AppContext = createContext(null);
+
 export function AppProvider({ children }) {
   const storeRef = useRef(null);
   if (!storeRef.current) storeRef.current = new AppStore();
   const store = storeRef.current;
   const version = useSyncExternalStore(store.subscribe, store.getVersion);
+
   useEffect(() => {
     store.mount();
     return () => store.unmount();

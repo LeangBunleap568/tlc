@@ -1,11 +1,13 @@
 import dressPhoto from '../assets/products/dress-01.jpg';
 import shirtPhoto from '../assets/products/shirt-01.jpg';
 import jacketPhoto from '../assets/products/jacket-01.jpg';
+
 export const PRODUCT_PHOTOS = {
   dress: dressPhoto,
   shirt: shirtPhoto,
   jacket: jacketPhoto,
 };
+
 const unsplashPhoto = (id) =>
   'https://images.unsplash.com/photo-' + id + '?auto=format&fit=crop&w=800&h=1000&q=80';
 export const PRODUCT_IMAGES = {
@@ -18,6 +20,7 @@ export const PRODUCT_IMAGES = {
   7: ['1791745342051-04dd56373a7e', '1791745342350-46849f5d3f17'],
   8: ['1789111161084-62ead1367853', '1743356914615-66062f1850e6'],
 };
+
 export const COLORS = {
   Blush: '#F2C6D4',
   Ivory: '#F3ECE2',
@@ -26,8 +29,11 @@ export const COLORS = {
   Sky: '#BCD3E4',
   Oat: '#D9C9B2',
 };
+
 export const COLOR_NAMES = ['Blush', 'Ivory', 'Sage', 'Charcoal', 'Sky', 'Oat'];
+
 export const SIZES = ['S', 'M', 'L', 'XL'];
+
 export const REELS = [
   {
     id: 1,
@@ -108,6 +114,7 @@ export const REELS = [
     km: 'ក្រណាត់ធ្លាក់ទន់ និងប្រវែងមីឌីពិតប្រាកដ។ ដាក់ជាមួយអាវយឺតសម្រាប់ចុងសប្តាហ៍។',
   },
 ];
+
 export const SHAPES = {
   tops: {
     p: 'M70 36 L100 48 L130 36 L170 64 L152 98 L136 86 L136 200 L64 200 L64 86 L48 98 L30 64 Z',
@@ -126,6 +133,7 @@ export const SHAPES = {
     d: '',
   },
 };
+
 export const SIZE_GUIDE = {
   tops: {
     h: ['bust', 'length', 'sleeve'],
@@ -155,6 +163,7 @@ export const SIZE_GUIDE = {
     },
   },
 };
+
 export const categories = [
   {
     id: 'tops',
@@ -181,6 +190,7 @@ export const categories = [
     img: 'Sage',
   },
 ];
+
 export function buildProducts() {
   const V = (code, sizes, colors, base) => {
     const out = [];
@@ -193,11 +203,14 @@ export function buildProducts() {
           color: c,
           stock: Math.max(0, base - ((i * 2) % 5)),
         });
+
         i++;
       })
     );
+
     return out;
   };
+
   const P = (id, code, name, cat, price, sizes, colors, base, desc) => ({
     id,
     code,
@@ -208,6 +221,7 @@ export function buildProducts() {
     images: (PRODUCT_IMAGES[id] || []).map(unsplashPhoto),
     variants: V(code, sizes, colors, base),
   });
+
   return [
     P(
       1,

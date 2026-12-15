@@ -32,14 +32,24 @@ export default function ForgotPasswordOtp() {
           </button>
         </div>
       )}
+
       {app.authOtp && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-          <div className="otpdemo" role="note">
-            <span>{app.otpDemo}</span> <strong className="otpcode">{app.otpCode}</strong>
-            <span className="mute" style={{ display: 'block', fontSize: '12px', marginTop: '4px' }}>
-              {app.ad.x.otp.exp}
-            </span>
-          </div>
+          {app.apiMode ? (
+            <div className="paybar" style={{ background: '#E4F3EA', color: '#25623F', margin: '0' }}>
+              {app.authSentTo}
+              <span className="mute" style={{ display: 'block', fontSize: '12px', marginTop: '4px' }}>
+                {app.ad.x.otp.exp}
+              </span>
+            </div>
+          ) : (
+            <div className="otpdemo" role="note">
+              <span>{app.otpDemo}</span> <strong className="otpcode">{app.otpCode}</strong>
+              <span className="mute" style={{ display: 'block', fontSize: '12px', marginTop: '4px' }}>
+                {app.ad.x.otp.exp}
+              </span>
+            </div>
+          )}
           <div className="fld">
             <label className="lbl" htmlFor="otp-in">
               {app.ad.x.otp.lbl}
@@ -57,7 +67,7 @@ export default function ForgotPasswordOtp() {
           </div>
           {app.authErrOn && (
             <p className="err" role="alert" style={{ margin: '0' }}>
-              {app.authErr} <span className="mute">({app.otpLeft})</span>
+              {app.authErr} {!app.apiMode && <span className="mute">({app.otpLeft})</span>}
             </p>
           )}{' '}
           <button className="btn" onClick={app.doOtp}>
@@ -73,6 +83,7 @@ export default function ForgotPasswordOtp() {
           </div>
         </div>
       )}
+
       {app.authNewPw && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
           <div className="fld">
@@ -111,6 +122,7 @@ export default function ForgotPasswordOtp() {
           </button>
         </div>
       )}
+
       {app.authSent && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
           <div className="paybar" style={{ background: '#E4F3EA', color: '#25623F', margin: '0' }}>

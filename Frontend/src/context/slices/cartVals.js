@@ -1,3 +1,5 @@
+import { placeOrderRequest, loadCatalog } from '../../services/shopApi';
+
 export function cartVals(store, s, set, shared) {
   const {
     D,
@@ -27,6 +29,7 @@ export function cartVals(store, s, set, shared) {
     const d = DIST.find((x) => x.id === id);
     return d ? (isKm ? d.km : d.id) : id || '';
   };
+
   const place = (o) =>
     o.dest === 'prov'
       ? o.district + ' · ' + (isKm ? 'ខេត្ត' : 'Province')
@@ -62,7 +65,9 @@ export function cartVals(store, s, set, shared) {
     'ប៉ៃលិន',
     'ត្បូងឃ្មុំ',
   ];
+
   const isOutside = (txt) => !!txt && (OUT_LAT.test(txt) || OUT_KM.some((k) => txt.indexOf(k) >= 0));
+
   const guessDist = (txt) => {
     const x = (txt || '').toLowerCase().replace(/[\s.\-]+/g, '');
     const d = DIST.find(
@@ -71,9 +76,12 @@ export function cartVals(store, s, set, shared) {
         q.al.some((a) => x.indexOf(a) >= 0) ||
         (txt || '').indexOf(q.km) >= 0
     );
+
     return d ? d.id : '';
   };
+
   const validPhone = (p) => /^(\+?855|0)\d{8,9}$/.test((p || '').replace(/[\s\-.()]/g, ''));
+
   const locCheck = (c) => {
     const a = c.address || '';
     if (isOutside(a) || c.geo === 'out') return 'outside';
@@ -81,6 +89,7 @@ export function cartVals(store, s, set, shared) {
     if (!a.trim()) return 'address';
     return '';
   };
+
   const coPrefill = (prof, base) =>
     Object.assign({}, base, {
       note: base.note || prof.note || '',
@@ -105,6 +114,7 @@ export function cartVals(store, s, set, shared) {
       const e = h.filter((x) => keys.indexOf(x.st) >= 0).pop();
       return e ? e.at.replace(/, \d{4}$/, '') : '';
     };
+
     const cur =
       st === 'PENDING_PAYMENT'
         ? 0
@@ -120,6 +130,7 @@ export function cartVals(store, s, set, shared) {
       [T.out, at(['SHIPPED']) ? at(['SHIPPED']) + ' · ' + where : T.outWait(where)],
       [T.done, at(['DELIVERED']) || T.doneWait],
     ];
+
     return rows.map((r, i) => ({
       title: r[0],
       sub: r[1],
@@ -127,6 +138,7 @@ export function cartVals(store, s, set, shared) {
       cur: i === cur ? 'step' : 'false',
     }));
   };
+
   const distChipsFor = (cur, pick) =>
     DIST.map((d) => ({
       label: isKm ? d.km : d.id,
@@ -149,25 +161,30 @@ export function cartVals(store, s, set, shared) {
         });
       n += g.qty;
     });
+
     return {
       cart,
       n,
     };
   };
+
   const addToCart = () => {
     if (!sel) return;
     if (!selVar || selVar.stock <= 0) {
       set({
         sizeErr: true,
       });
+
       return;
     }
+
     store.flyToCart();
     set(
       Object.assign(pushLine(selVar.sku, s.qty, selVar.stock), {
         pid: null,
       })
     );
+
     store.flash(
       D.fn.tAdded(pnOf(sel), selVar.size, D.col[selVar.color] || selVar.color),
       'ok',
@@ -175,6 +192,7 @@ export function cartVals(store, s, set, shared) {
       3600
     );
   };
+
   const cartKey = isGuest ? 'guestCart' : 'custCart';
   const lines = [];
   s[cartKey].forEach((l) => {
@@ -186,17 +204,42 @@ export function cartVals(store, s, set, shared) {
         v: f.v,
       });
   });
+
+  function nearDistOf(la, ln) {
+    let best = DIST[0],
+      bd = 1e9;
+    DIST.forEach((d) => {
+      const q = (d.lat - la) * (d.lat - la) + (d.lng - ln) * (d.lng - ln);
+      if (q < bd) {
+        bd = q;
+        best = d;
+      }
+    });
+    return best.id;
+  }
+
   const count = lines.reduce((a, x) => a + x.l.qty, 0),
     subtotal = lines.reduce((a, x) => a + x.l.qty * x.p.price, 0);
   const rateFee = (prov) => {
     const r = s.rates.find((x) => x.en === prov);
     return r ? r.fee : 0;
   };
+
   const isProvCo = s.co.dest === 'prov';
+  // Backend mode: delivery fee of the district where the map pin is (Phnom Penh only)
+  const apiFee = () => {
+    const fees = s.distFees || {};
+    const pinned = typeof s.co.lat === 'number' ? nearDistOf(s.co.lat, s.co.lng) : '';
+    return pinned && fees[pinned] !== undefined ? fees[pinned] : rateFee('Phnom Penh');
+  };
   const shipFee =
     lines.length === 0
       ? 0
-      : isProvCo
+      : store.apiOn
+        ? subtotal >= s.freeThr
+          ? 0
+          : apiFee()
+        : isProvCo
         ? rateFee('Other provinces')
         : subtotal >= s.freeThr
           ? 0
@@ -229,6 +272,7 @@ export function cartVals(store, s, set, shared) {
           [cartKey]: s[cartKey].filter((c) => c.sku !== x.l.sku),
           wish: s.wish.indexOf(x.p.id) >= 0 ? s.wish : s.wish.concat([x.p.id]),
         });
+
         store.flash(A.x.savedLater(vl.name), 'ok');
       },
       removeLabel: D.fn.remL(vl.name),
@@ -238,23 +282,29 @@ export function cartVals(store, s, set, shared) {
         set({
           [cartKey]: s[cartKey].filter((c) => c.sku !== x.l.sku),
         });
+
         store.flash(D.fn.remDone(vl.name), 'ok');
       },
     });
   });
+
   const need = Math.max(0, s.freeThr - subtotal);
+
   const toCheckout = () => {
     if (isGuest) {
       openAuth('login', D.ui.noteCheckout, 'checkout');
       return;
     }
+
     set({
       step: 'form',
       co: coPrefill(s.prof, s.co),
       coErr: '',
     });
   };
-  const payIds = ['khqr', 'aba'].filter((k) => s.payOn[k]);
+
+  // Online payments (KHQR / ABA) are not built yet: with the real backend only cash on delivery is offered
+  const payIds = store.apiOn ? ['cod'] : ['khqr', 'aba'].filter((k) => s.payOn[k]);
   const payId = payIds.indexOf(s.co.pay) >= 0 ? s.co.pay : payIds[0] || 'khqr';
   const payOpts = payIds.map((k) => ({
     label: D.pay[k].t,
@@ -268,13 +318,16 @@ export function cartVals(store, s, set, shared) {
         }),
       }),
   }));
+
   const PPB = {
     la0: 11.45,
     la1: 11.7,
     ln0: 104.76,
     ln1: 105.05,
   };
+
   const inPP = (la, ln) => la >= PPB.la0 && la <= PPB.la1 && ln >= PPB.ln0 && ln <= PPB.ln1;
+
   const nearDist = (la, ln) => {
     let best = DIST[0],
       bd = 1e9;
@@ -285,9 +338,12 @@ export function cartVals(store, s, set, shared) {
         best = d;
       }
     });
+
     return best.id;
   };
+
   const mapUrlOf = (la, ln) => 'https://www.google.com/maps?q=' + la.toFixed(6) + ',' + ln.toFixed(6);
+
   const parseMapLink = (raw) => {
     let t = String(raw || '').trim();
     if (!t) return null;
@@ -301,6 +357,7 @@ export function cartVals(store, s, set, shared) {
       new RegExp('[?&](?:q|ll|query|center|destination|daddr|sll)=' + n + ',\\s*' + n),
       new RegExp('^\\s*' + n + '\\s*[,\\s]\\s*' + n + '\\s*$'),
     ];
+
     for (let i = 0; i < pats.length; i++) {
       const m = pats[i].exec(t);
       if (m)
@@ -309,8 +366,10 @@ export function cartVals(store, s, set, shared) {
           ln: parseFloat(m[2]),
         };
     }
+
     return null;
   };
+
   const updCo = (p) =>
     store.setState((st) => ({
       co: Object.assign({}, st.co, p),
@@ -327,11 +386,14 @@ export function cartVals(store, s, set, shared) {
       upd({
         geo: 'na',
       });
+
       return;
     }
+
     upd({
       geo: 'busy',
     });
+
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const la = pos.coords.latitude,
@@ -363,14 +425,17 @@ export function cartVals(store, s, set, shared) {
       }
     );
   };
+
   const applyLinkLoc = (upd, getLink) => {
     const p = parseMapLink(getLink());
     if (!p) {
       upd({
         geo: 'badlink',
       });
+
       return;
     }
+
     if (!inPP(p.la, p.ln)) {
       upd({
         lat: null,
@@ -378,8 +443,10 @@ export function cartVals(store, s, set, shared) {
         src: '',
         geo: 'out',
       });
+
       return;
     }
+
     upd({
       lat: p.la,
       lng: p.ln,
@@ -387,6 +454,7 @@ export function cartVals(store, s, set, shared) {
       geo: '',
     });
   };
+
   const locVm = (o, upd, getO, withSaved) => {
     const has = typeof o.lat === 'number',
       geo = o.geo || '';
@@ -397,6 +465,7 @@ export function cartVals(store, s, set, shared) {
       na: D.ui.locNA,
       badlink: D.ui.locBadLink,
     };
+
     const msg = msgMap[geo] || (has ? D.ui.locOk : '');
     const x = has ? ((o.lng - PPB.ln0) / (PPB.ln1 - PPB.ln0)) * 300 : 0,
       y = has ? ((PPB.la1 - o.lat) / (PPB.la1 - PPB.la0)) * 150 : 0;
@@ -450,6 +519,7 @@ export function cartVals(store, s, set, shared) {
       },
     };
   };
+
   const cl = locVm(s.co, updCo, () => store.state.co, true);
   const savedChips = s.addrs
     .filter((a) => typeof a.lat === 'number')
@@ -474,6 +544,7 @@ export function cartVals(store, s, set, shared) {
     set({
       coErr: e,
     });
+
     setTimeout(() => {
       try {
         const el = document.querySelector('.drawerbody .err');
@@ -485,17 +556,23 @@ export function cartVals(store, s, set, shared) {
       } catch (x) {}
     }, 80);
   };
+
   const checkReady = (needLoc) => {
     if (lines.length === 0) return 'empty';
     if (lines.some((x) => x.l.qty > x.v.stock)) return 'stock';
     if (!s.prof.name.trim() || ((s.prof.phone || '').trim() && !validPhone(s.prof.phone))) return 'phone';
+    // Backend mode: a phone number is required and delivery is inside Phnom Penh only
+    if (store.apiOn && !validPhone(s.prof.phone)) return 'phone';
+    if (needLoc && store.apiOn && s.co.dest === 'prov') return 'needLoc';
     if (needLoc && s.co.dest === 'prov') {
       if ((s.co.prov || '').trim().length < 2 || (s.co.branch || '').trim().length < 3) return 'needProv';
       return '';
     }
+
     if (needLoc && (typeof s.co.lat !== 'number' || !inPP(s.co.lat, s.co.lng))) return 'needLoc';
     return '';
   };
+
   const toPay = () => {
     const e = checkReady(true);
     if (e === 'empty') return;
@@ -503,15 +580,67 @@ export function cartVals(store, s, set, shared) {
       needFail(e);
       return;
     }
+
     set({
       step: 'pay2',
       coErr: '',
     });
   };
+
   if (s.confettiAt && s.confettiAt !== store._cfAt) {
     store._cfAt = s.confettiAt;
     setTimeout(() => store.confetti(), 60);
   }
+
+  // Backend mode: send the order to the API (cash on delivery)
+  const placeViaApi = () => {
+    if (store._placing) return;
+    const co = s.co,
+      pf = s.prof;
+    // Same key if the customer clicks again or retries, so the order is never made twice
+    store._orderKey = store._orderKey || 'web-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+    store._placing = true;
+    set({ coBusy: true, coErr: '' });
+    placeOrderRequest(
+      lines.map((x) => ({ sku: x.v.sku, quantity: x.l.qty })),
+      {
+        name: pf.name.trim(),
+        phone: pf.phone.trim(),
+        district: nearDist(co.lat, co.lng),
+        lat: co.lat,
+        lng: co.lng,
+        note: co.note,
+      },
+      store._orderKey
+    )
+      .then((order) => {
+        store._orderKey = null;
+        store.setState((st) => ({
+          orders: [order].concat(st.orders.filter((o) => o.id !== order.id)),
+          custCart: [],
+          step: 'done',
+          coBusy: false,
+          confettiAt: Date.now(),
+          payOrderId: order.id,
+          placed: order.id,
+          coErr: '',
+          co: Object.assign({}, st.co, { lat: null, lng: null, src: '', link: '', geo: '', dest: 'pp', prov: '', branch: '' }),
+          notes: [{ id: st.nextNote, k: 'placed', oid: order.id, st: '', read: false, at: store.stamp() }].concat(st.notes),
+          nextNote: st.nextNote + 1,
+        }));
+        // Stock changed: load the latest numbers
+        loadCatalog()
+          .then(({ products }) => store.setState({ products }))
+          .catch(() => {});
+      })
+      .catch((err) => {
+        set({ coBusy: false, coErr: 'server', coErrMsg: err.message });
+      })
+      .finally(() => {
+        store._placing = false;
+      });
+  };
+
   const confirmPay = () => {
     const co = s.co,
       pf = s.prof,
@@ -521,6 +650,11 @@ export function cartVals(store, s, set, shared) {
       needFail(e);
       return;
     }
+    if (store.apiOn) {
+      placeViaApi();
+      return;
+    }
+
     const id = '#' + s.nextOrd,
       prov = co.dest === 'prov',
       la = co.lat,
@@ -579,6 +713,7 @@ export function cartVals(store, s, set, shared) {
       },
       where
     );
+
     const products = s.products.map((p) => {
       const hit = lines.filter((x) => x.p.id === p.id);
       if (!hit.length) return p;
@@ -593,6 +728,7 @@ export function cartVals(store, s, set, shared) {
         }),
       });
     });
+
     set({
       orders: [order].concat(s.orders),
       products,
@@ -634,12 +770,14 @@ export function cartVals(store, s, set, shared) {
       nextNote: s.nextNote + 2,
     });
   };
+
   const po = s.orders.find((o) => o.id === s.payOrderId);
   const poDone = s.orders.find((o) => o.id === s.placed);
   const payActive = !!po && po.status === 'PENDING_PAYMENT',
     payExpired = !!po && po.status === 'CANCELLED';
   if (po && !store._qr) store._qr = {};
   const qrPath = po ? (store._qr[po.id] = store._qr[po.id] || store.qrPath(po.id)) : '';
+
   const simulatePaid = () => {
     if (!po) return;
     set({
@@ -663,6 +801,7 @@ export function cartVals(store, s, set, shared) {
       nextNote: s.nextNote + 1,
     });
   };
+
   Object.assign(shared, {
     ppName,
     distName,
@@ -681,6 +820,7 @@ export function cartVals(store, s, set, shared) {
     updEp,
     locVm,
   });
+
   return {
     doneSteps: poDone ? trackSteps(poDone) : [],
     doneId: s.placed || '',
@@ -734,12 +874,15 @@ export function cartVals(store, s, set, shared) {
         step: 'cart',
         page: 'shop',
       });
+
       scrollShop();
     },
     cl,
-    coErr: ['stock', 'phone', 'needLoc', 'needProv'].indexOf(s.coErr) >= 0,
+    coErr: ['stock', 'phone', 'needLoc', 'needProv', 'server'].indexOf(s.coErr) >= 0,
     coErrText:
-      s.coErr === 'stock'
+      s.coErr === 'server'
+        ? s.coErrMsg || ''
+        : s.coErr === 'stock'
         ? D.ui.stockErr
         : s.coErr === 'needLoc'
           ? D.ui.locNeed
@@ -797,6 +940,8 @@ export function cartVals(store, s, set, shared) {
     payOpts,
     toPay,
     confirmPay,
+    coBusy: !!s.coBusy,
+    apiMode: !!store.apiOn,
     backToLoc: () =>
       set({
         step: 'form',
@@ -823,6 +968,7 @@ export function cartVals(store, s, set, shared) {
         cartOpen: false,
         step: 'cart',
       });
+
       store.flash(D.fn.tLater);
     },
     simulateTimeout: () => {

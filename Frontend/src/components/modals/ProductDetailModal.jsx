@@ -168,6 +168,7 @@ export default function ProductDetailModal() {
                 {app.ui.sizeErr}
               </p>
             )}
+
             <p className="mute" style={{ margin: '8px 0 0', fontSize: '13px' }}>
               {app.pm.variantLine}
             </p>

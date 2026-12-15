@@ -184,6 +184,7 @@ export default function SimpleImageCropper() {
                     </p>
                   </div>
                 )}
+
                 <div>
                   <span className="lbl">{app.ad.x.mx.size}</span>
                   <div className="mxsizes">
@@ -226,6 +227,7 @@ export default function SimpleImageCropper() {
                     <span>{app.ad.x.mx.export}</span>
                   </button>
                 )}
+
                 <p className="mute" style={{ margin: '0', fontSize: '12px', lineHeight: '1.5' }}>
                   {app.ad.x.mx.vidHint}
                 </p>
