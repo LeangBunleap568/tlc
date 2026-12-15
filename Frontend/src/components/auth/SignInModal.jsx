@@ -1,4 +1,5 @@
 import useAuth from '../../hooks/useAuth';
+import FieldError from '../common/FieldError';
 import ForgotPasswordOtp from './ForgotPasswordOtp';
 
 export default function SignInModal() {
@@ -54,53 +55,80 @@ export default function SignInModal() {
           </div>
         )}{' '}
         {app.authLogin && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          <form
+            style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}
+            onSubmit={(e) => {
+              e.preventDefault();
+              app.doLogin();
+            }}
+          >
             <div className="fld">
-              <label className="lbl" htmlFor="a-email">
+              <label className="lbl" htmlFor={app.authF.email.id}>
                 {app.ui.email}
               </label>
               <input
-                id="a-email"
-                className="input"
+                id={app.authF.email.id}
+                className={app.authF.email.cls}
                 type="email"
+                autoComplete="email"
+                aria-invalid={app.authF.email.invalid}
+                aria-describedby={app.authF.email.describedBy}
                 value={app.auth.email}
                 onChange={app.onAuthEmail}
+                onBlur={app.onAuthEmailBlur}
               />
+              <FieldError f={app.authF.email} />
             </div>
             <div className="fld">
-              <label className="lbl" htmlFor="a-pw">
+              <label className="lbl" htmlFor={app.authF.pw.id}>
                 {app.ui.password}
               </label>
               <input
-                id="a-pw"
-                className="input"
+                id={app.authF.pw.id}
+                className={app.authF.pw.cls}
                 type="password"
+                autoComplete="current-password"
+                aria-invalid={app.authF.pw.invalid}
+                aria-describedby={app.authF.pw.describedBy}
                 value={app.auth.pw}
                 onChange={app.onAuthPw}
+                onBlur={app.onAuthPwBlur}
               />
+              <FieldError f={app.authF.pw} />
             </div>
             {app.authErrOn && (
               <p className="err" role="alert" style={{ margin: '0' }}>
                 {app.authErr}
               </p>
             )}{' '}
-            <button className={`btn authbtn ${app.busyCls}`} aria-busy={app.authBusy} onClick={app.doLogin}>
+            <button
+              type="submit"
+              className={`btn authbtn ${app.busyCls}`}
+              aria-busy={app.authBusy}
+              disabled={app.authBusy}
+            >
               <span className="spin" aria-hidden="true" />
               <span>{app.signBtnTxt}</span>
             </button>
             <p className="mute demohint">{app.ad.x.pf.custHint}</p>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
-              <button className="linkbtn" onClick={app.goForgot}>
+              <button type="button" className="linkbtn" onClick={app.goForgot}>
                 {app.ui.forgot}
               </button>{' '}
-              <button className="linkbtn" onClick={app.goRegister}>
+              <button type="button" className="linkbtn" onClick={app.goRegister}>
                 {app.ui.createAcct}
               </button>
             </div>
-          </div>
+          </form>
         )}{' '}
         {app.authAdmin && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          <form
+            style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}
+            onSubmit={(e) => {
+              e.preventDefault();
+              app.doAdminLogin();
+            }}
+          >
             <div className="adminbadge">
               <svg
                 width="16"
@@ -118,30 +146,38 @@ export default function SignInModal() {
               <span>{app.ad.x.pf.adminOnly}</span>
             </div>
             <div className="fld">
-              <label className="lbl" htmlFor="ad-email">
+              <label className="lbl" htmlFor={app.authF.email.id}>
                 {app.ui.email}
               </label>
               <input
-                id="ad-email"
-                className="input"
+                id={app.authF.email.id}
+                className={app.authF.email.cls}
                 type="email"
-                autoComplete="username"
+                autoComplete="email"
+                aria-invalid={app.authF.email.invalid}
+                aria-describedby={app.authF.email.describedBy}
                 value={app.auth.email}
                 onChange={app.onAuthEmail}
+                onBlur={app.onAuthEmailBlur}
               />
+              <FieldError f={app.authF.email} />
             </div>
             <div className="fld">
-              <label className="lbl" htmlFor="ad-pw">
+              <label className="lbl" htmlFor={app.authF.pw.id}>
                 {app.ui.password}
               </label>
               <input
-                id="ad-pw"
-                className="input"
+                id={app.authF.pw.id}
+                className={app.authF.pw.cls}
                 type="password"
                 autoComplete="current-password"
+                aria-invalid={app.authF.pw.invalid}
+                aria-describedby={app.authF.pw.describedBy}
                 value={app.auth.pw}
                 onChange={app.onAuthPw}
+                onBlur={app.onAuthPwBlur}
               />
+              <FieldError f={app.authF.pw} />
             </div>
             {app.authErrOn && (
               <p className="err" role="alert" style={{ margin: '0' }}>
@@ -149,81 +185,117 @@ export default function SignInModal() {
               </p>
             )}{' '}
             <button
+              type="submit"
               className={`btn authbtn ${app.busyCls}`}
               aria-busy={app.authBusy}
-              onClick={app.doAdminLogin}
+              disabled={app.authBusy}
             >
               <span className="spin" aria-hidden="true" />
               <span>{app.adminBtnTxt}</span>
             </button>
             <p className="mute demohint">{app.ad.x.pf.adminHint}</p>
-          </div>
+          </form>
         )}{' '}
         {app.authRegister && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          <form
+            style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}
+            onSubmit={(e) => {
+              e.preventDefault();
+              app.doRegister();
+            }}
+          >
             <div className="fld">
-              <label className="lbl" htmlFor="r-name">
+              <label className="lbl" htmlFor={app.authF.name.id}>
                 {app.ui.fullName}
               </label>
-              <input id="r-name" className="input" value={app.auth.name} onChange={app.onAuthName} />
+              <input
+                id={app.authF.name.id}
+                className={app.authF.name.cls}
+                autoComplete="name"
+                aria-invalid={app.authF.name.invalid}
+                aria-describedby={app.authF.name.describedBy}
+                value={app.auth.name}
+                onChange={app.onAuthName}
+              />
+              <FieldError f={app.authF.name} />
             </div>
             <div className="fld">
-              <label className="lbl" htmlFor="r-email">
+              <label className="lbl" htmlFor={app.authF.email.id}>
                 {app.ui.email}
               </label>
               <input
-                id="r-email"
-                className="input"
+                id={app.authF.email.id}
+                className={app.authF.email.cls}
                 type="email"
+                autoComplete="email"
+                aria-invalid={app.authF.email.invalid}
+                aria-describedby={app.authF.email.describedBy}
                 value={app.auth.email}
                 onChange={app.onAuthEmail}
+                onBlur={app.onAuthEmailBlur}
               />
+              <FieldError f={app.authF.email} />
             </div>
             <div className="fld">
-              <label className="lbl" htmlFor="r-pw">
+              <label className="lbl" htmlFor={app.authF.pw.id}>
                 {app.ui.password}
               </label>
               <input
-                id="r-pw"
-                className="input"
+                id={app.authF.pw.id}
+                className={app.authF.pw.cls}
                 type="password"
+                autoComplete="new-password"
+                aria-invalid={app.authF.pw.invalid}
+                aria-describedby={app.authF.pw.describedBy}
                 value={app.auth.pw}
                 onChange={app.onAuthPw}
+                onBlur={app.onAuthPwBlur}
               />
+              <FieldError f={app.authF.pw} />
             </div>
             {app.authErrOn && (
               <p className="err" role="alert" style={{ margin: '0' }}>
                 {app.authErr}
               </p>
             )}{' '}
-            <button className="btn" onClick={app.doRegister}>
+            <button type="submit" className="btn" disabled={app.authBusy}>
               {app.ui.createAcct}
             </button>{' '}
-            <button className="linkbtn" onClick={app.goLogin}>
+            <button type="button" className="linkbtn" onClick={app.goLogin}>
               {app.ui.haveAcct}
             </button>
-          </div>
+          </form>
         )}{' '}
         {app.authVerify && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          <form
+            style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}
+            onSubmit={(e) => {
+              e.preventDefault();
+              app.doVerify();
+            }}
+          >
             <div className="paybar" style={{ background: '#E4F3EA', color: '#25623F', margin: '0' }}>
               {app.authSentTo}
             </div>
             {app.apiMode && (
               <div className="fld">
-                <label className="lbl" htmlFor="verify-in">
+                <label className="lbl" htmlFor={app.authF.otp.id}>
                   {app.ad.x.otp.lbl}
                 </label>
                 <input
-                  id="verify-in"
-                  className="input otpin"
+                  id={app.authF.otp.id}
+                  className={`${app.authF.otp.cls} otpin`}
                   inputMode="numeric"
                   autoComplete="one-time-code"
                   maxLength="6"
                   placeholder="••••••"
+                  aria-invalid={app.authF.otp.invalid}
+                  aria-describedby={app.authF.otp.describedBy}
                   value={app.otpIn}
                   onChange={app.onOtpIn}
+                  onBlur={app.onOtpBlur}
                 />
+                <FieldError f={app.authF.otp} />
               </div>
             )}
             {app.authErrOn && (
@@ -231,13 +303,13 @@ export default function SignInModal() {
                 {app.authErr}
               </p>
             )}{' '}
-            <button className="btn" onClick={app.doVerify} disabled={app.authBusy}>
+            <button type="submit" className="btn" disabled={app.authBusy}>
               {app.apiMode ? app.ad.x.otp.verify : app.ui.verifySim}
             </button>{' '}
-            <button className="linkbtn" onClick={app.resendVerify}>
+            <button type="button" className="linkbtn" onClick={app.resendVerify}>
               {app.ui.resend}
             </button>
-          </div>
+          </form>
         )}
 
         <ForgotPasswordOtp />

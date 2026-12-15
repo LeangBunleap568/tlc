@@ -1,4 +1,5 @@
 import useApp from '../../hooks/useApp';
+import FieldError from '../common/FieldError';
 
 export default function ReviewModal() {
   const app = useApp();
@@ -31,7 +32,14 @@ export default function ReviewModal() {
           </button>
         </div>
         <p style={{ margin: '8px 0 12px', fontWeight: '600' }}>{app.rv.name}</p>
-        <div className="ratepick" role="group" aria-label={app.ui.rating}>
+        <div
+          className="ratepick"
+          role="group"
+          id={app.rvF.rating.id}
+          aria-label={app.ui.rating}
+          aria-invalid={app.rvF.rating.invalid}
+          aria-describedby={app.rvF.rating.describedBy}
+        >
           {app.rateBtns.map((b, i) => (
             <button
               key={i}
@@ -44,11 +52,20 @@ export default function ReviewModal() {
             </button>
           ))}
         </div>
+        <FieldError f={app.rvF.rating} />
         <div className="fld" style={{ marginTop: '12px' }}>
-          <label className="lbl" htmlFor="rv-text">
+          <label className="lbl" htmlFor={app.rvF.text.id}>
             {app.ui.yourReview}
           </label>
-          <textarea id="rv-text" className="input" value={app.rv.text} onChange={app.onRvText} />
+          <textarea
+            id={app.rvF.text.id}
+            className={app.rvF.text.cls}
+            aria-invalid={app.rvF.text.invalid}
+            aria-describedby={app.rvF.text.describedBy}
+            value={app.rv.text}
+            onChange={app.onRvText}
+          />
+          <FieldError f={app.rvF.text} />
         </div>
         {app.rv.err && (
           <p className="err" role="alert">

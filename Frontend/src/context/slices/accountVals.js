@@ -1,5 +1,6 @@
 import { AUTH_DELAY_MS, OTP_TTL_MS, cleanOtpInput, generateOtp } from '../../services/authService';
 import { clearToken, setToken } from '../../services/apiClient';
+import { fieldsVm, focusFirst, clearField, okEmail, apiField } from '../../utils/formErrors';
 import {
   loginRequest,
   registerRequest,
@@ -118,18 +119,40 @@ export function accountVals(store, s, set, shared) {
     set({
       auth: Object.assign({}, s.auth, patch, {
         err: '',
+        errField: '',
       }),
     });
-  const failAuth = (k) =>
+  // k is a translation key; field says which input it belongs under.
+  const failAuth = (k, field) => {
+    const f = field || AUTH_ERR_FIELD[k] || '';
     set({
       auth: Object.assign({}, s.auth, {
         err: k,
+        errField: f,
       }),
     });
-  const failNow = (err) =>
+
+    const mode = (store.state.auth && store.state.auth.mode) || 'login';
+    if (f) focusFirst(AUTH_IDS[mode] || {}, { [f]: k }, [f]);
+  };
+  const failNow = (err, field) => {
+    const f = field || AUTH_ERR_FIELD[err] || '';
     store.setState((st) => ({
-      auth: st.auth ? Object.assign({}, st.auth, { busy: false, err }) : null,
+      auth: st.auth ? Object.assign({}, st.auth, { busy: false, err, errField: f }) : null,
     }));
+
+    const mode = (store.state.auth && store.state.auth.mode) || 'login';
+    if (f) focusFirst(AUTH_IDS[mode] || {}, { [f]: err }, [f]);
+  };
+
+  // A 400 from the backend is a plain sentence. When it names a field of this
+  // form, show it under that field instead of only above the button.
+  const failApi = (e, mode) => {
+    if (e.status === 401) return failNow('errWrongPw');
+    const ids = AUTH_IDS[mode || (store.state.auth && store.state.auth.mode) || 'login'] || {};
+    const field = e.status === 400 ? apiField(e.message, Object.keys(ids)) : '';
+    failNow(e.message, field);
+  };
   const viaApi = (request, onOk) => {
     store.setState((st) => ({
       auth: Object.assign({}, st.auth, { busy: true, err: '' }),
@@ -141,7 +164,7 @@ export function accountVals(store, s, set, shared) {
         }));
         onOk(res);
       })
-      .catch((e) => failNow(e.status === 401 ? 'errWrongPw' : e.message));
+      .catch((e) => failApi(e));
   };
   const sendOtp = (mode) => {
     const code = generateOtp();
@@ -160,8 +183,40 @@ export function accountVals(store, s, set, shared) {
     });
   };
 
-  const okEmail = (e) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test((e || '').trim());
   const OT = A.x.otp;
+
+  // Error key -> the field it belongs under. Keys not listed here stay a
+  // form-wide message (server problems, "too many tries", and so on).
+  const AUTH_ERR_FIELD = {
+    errEmail: 'email',
+    errNoAcct: 'email',
+    errNotAdmin: 'email',
+    errAdminSusp: 'email',
+    errUseAdmin: 'email',
+    errPw: 'pw',
+    errPw6: 'pw',
+    errWrongPw: 'pw',
+    errName: 'name',
+    errCode: 'otp',
+    errExp: 'otp',
+    errMax: 'otp',
+    errMatch: 'pw2',
+  };
+
+  // The input id of each field, per step of the sign-in modal
+  const AUTH_IDS = {
+    login: { email: 'a-email', pw: 'a-pw' },
+    admin: { email: 'ad-email', pw: 'ad-pw' },
+    register: { name: 'r-name', email: 'r-email', pw: 'r-pw' },
+    verify: { otp: 'verify-in' },
+    forgot: { email: 'f-email' },
+    otp: { otp: 'otp-in' },
+    newpw: { pw: 'np-1', pw2: 'np-2' },
+    sent: {},
+  };
+
+  const authErrText = (key) => (key ? D.ui[key] || OT[key] || A.x.pf[key] || key : '');
+
   const titles = {
     admin: [A.x.pf.adminT, A.x.pf.adminS],
     otp: [OT.tOtp, OT.sOtp],
@@ -171,6 +226,26 @@ export function accountVals(store, s, set, shared) {
     verify: [D.ui.tVerify, D.ui.sVerify],
     forgot: [D.ui.tForgot, D.ui.sForgot],
     sent: [D.ui.tSent, D.ui.sSent],
+  };
+
+  // Every field of the sign-in modal, so a step can be rendered without
+  // checking which keys exist for its mode.
+  const authF = fieldsVm(
+    Object.assign(
+      { email: 'a-email', pw: 'a-pw', pw2: 'np-2', name: 'r-name', otp: 'otp-in' },
+      AUTH_IDS[am] || {}
+    ),
+    auth.errField ? { [auth.errField]: auth.err } : {},
+    authErrText
+  );
+
+  // On blur only the shape of a value is checked, so an untouched empty form
+  // does not turn red before the customer has typed anything. Submit checks
+  // everything.
+  const blurAuth = (test, key) => () => {
+    const a = store.state.auth;
+    if (!a) return;
+    if (test(a)) failAuth(key);
   };
 
   const pageAccount = isCustomer && s.page === 'account',
@@ -415,12 +490,15 @@ export function accountVals(store, s, set, shared) {
       }),
   }));
 
+  const ADDR_IDS = { label: 'ad-label', line: 'ad-line', link: 'ad-link' };
+
   const setNA = (k) => (e) =>
     set({
       newAddr: Object.assign({}, s.newAddr, {
         [k]: e.target.value,
       }),
       addrErr: '',
+      addrErrs: clearField(s.addrErrs, k),
     });
   const ep = s.ep || {
     name: '',
@@ -434,6 +512,8 @@ export function accountVals(store, s, set, shared) {
     err: '',
   };
 
+  const EP_IDS = { name: 'ep-name', phone: 'ep-phone' };
+  const epF = fieldsVm(EP_IDS, ep.errs || {}, (k) => D.ui[k] || k);
   const epErrKey = ep.err;
   const epErrText =
     epErrKey === 'name'
@@ -484,7 +564,24 @@ export function accountVals(store, s, set, shared) {
   const setEp = (k) => (e) =>
     updEp({
       [k]: e.target.value,
+      errs: clearField(store.state.ep && store.state.ep.errs, k),
     });
+
+  // Blur only checks the shape of a value that was typed
+  const blurAddr = (field, test, key) => () => {
+    const a = store.state.newAddr;
+    if (!a || !test(a)) return;
+    store.setState((st) => ({
+      addrErr: '',
+      addrErrs: Object.assign({}, st.addrErrs, { [field]: key }),
+    }));
+  };
+
+  const blurEp = (field, test, key) => () => {
+    const e = store.state.ep;
+    if (!e || !test(e)) return;
+    store.setState({ ep: Object.assign({}, e, { err: '', errs: { [field]: key } }) });
+  };
   const epLeave = (saved) => {
     if (s.epBack === 'checkout')
       set({
@@ -511,13 +608,15 @@ export function accountVals(store, s, set, shared) {
           err,
         }),
       });
-    if (!e.name.trim()) {
-      bad('name');
-      return;
-    }
 
-    if ((e.phone || '').trim() && !validPhone(e.phone)) {
-      bad('phone');
+    // Field problems first, all at once, so the customer sees every red line
+    // in one go instead of fixing them one by one.
+    const errs = {};
+    if (!e.name.trim()) errs.name = 'epName';
+    if ((e.phone || '').trim() && !validPhone(e.phone)) errs.phone = 'epPhone';
+    if (Object.keys(errs).length) {
+      set({ ep: Object.assign({}, e, { err: '', errs }) });
+      focusFirst(EP_IDS, errs, ['name', 'phone']);
       return;
     }
 
@@ -583,18 +682,26 @@ export function accountVals(store, s, set, shared) {
         rv: Object.assign({}, s.rv, {
           rating: n,
           err: false,
+          errs: clearField(s.rv && s.rv.errs, 'rating'),
         }),
       }),
   }));
 
+  const RV_IDS = { rating: 'rv-rating', text: 'rv-text' };
+
   const submitReview = () => {
-    if (!(rv.rating > 0) || rv.text.trim().length < 3) {
+    const errs = {};
+    if (!(rv.rating > 0)) errs.rating = 'reviewNeedStars';
+    if (rv.text.trim().length < 3) errs.text = 'reviewNeedText';
+    if (Object.keys(errs).length) {
       set({
         rv: Object.assign({}, s.rv, {
-          err: true,
+          err: false,
+          errs,
         }),
       });
 
+      focusFirst(RV_IDS, errs, ['rating', 'text']);
       return;
     }
 
@@ -853,8 +960,14 @@ export function accountVals(store, s, set, shared) {
     authSub: titles[am][1],
     authNoteOn: !!auth.note && am === 'login',
     authNote: auth.note,
-    authErrOn: !!auth.err,
-    authErr: auth.err ? D.ui[auth.err] || OT[auth.err] || A.x.pf[auth.err] || auth.err : '',
+    authErrOn: !!auth.err && !auth.errField,
+    authErr: authErrText(auth.err),
+    authF,
+    onAuthEmailBlur: blurAuth((a) => !!(a.email || '').trim() && !okEmail(a.email), 'errEmail'),
+    onAuthPwBlur: blurAuth((a) => a.mode === 'register' && !!a.pw && a.pw.length < 6, 'errPw6'),
+    onPw1Blur: blurAuth((a) => !!a.pw1 && a.pw1.length < 6, 'errPw6'),
+    onPw2Blur: blurAuth((a) => !!a.pw2 && !!a.pw1 && a.pw1 !== a.pw2, 'errMatch'),
+    onOtpBlur: blurAuth((a) => !!(a.otpIn || '').trim() && (a.otpIn || '').trim().length !== 6, 'errCode'),
     authOtp: am === 'otp',
     authNewPw: am === 'newpw',
     otpDemo: OT.demo(auth.email || ''),
@@ -1194,6 +1307,13 @@ export function accountVals(store, s, set, shared) {
         .toUpperCase() || '?',
     epErr: !!epErrKey,
     epErrText,
+    epF,
+    onEpNameBlur: blurEp('name', (e) => !String(e.name || '').trim(), 'epName'),
+    onEpPhoneBlur: blurEp(
+      'phone',
+      (e) => !!String(e.phone || '').trim() && !validPhone(e.phone),
+      'epPhone'
+    ),
     onEpName: setEp('name'),
     onEpPhone: setEp('phone'),
     saveEp,
@@ -1211,33 +1331,31 @@ export function accountVals(store, s, set, shared) {
     addrErr: !!s.addrErr,
     addrErrText:
       s.addrErr === 'outside' ? D.ui.locOut : s.addrErr === 'badlink' ? D.ui.locBadLink : D.ui.addrFields,
+    addrF: fieldsVm(ADDR_IDS, s.addrErrs || {}, (k) => D.ui[k] || k),
     onAddrLabel: setNA('label'),
     onAddrLine: setNA('line'),
     onAddrLink: setNA('link'),
+    onAddrLabelBlur: blurAddr('label', (a) => !String(a.label || '').trim(), 'addrLabelReq'),
+    onAddrLineBlur: blurAddr('line', (a) => !String(a.line || '').trim(), 'addrLineReq'),
+    onAddrLinkBlur: blurAddr(
+      'link',
+      (a) => !!String(a.link || '').trim() && !parseMapLink(a.link),
+      'locBadLink'
+    ),
     saveAddr: () => {
       const a = s.newAddr;
-      if (!a.label.trim() || !a.line.trim()) {
-        set({
-          addrErr: 'fields',
-        });
+      const errs = {};
+      if (!a.label.trim()) errs.label = 'addrLabelReq';
+      if (!a.line.trim()) errs.line = 'addrLineReq';
 
-        return;
-      }
+      const p = a.link.trim() ? parseMapLink(a.link) : null;
+      if (!a.link.trim()) errs.link = 'addrLinkReq';
+      else if (!p) errs.link = 'locBadLink';
+      else if (!inPP(p.la, p.ln)) errs.link = 'locOut';
 
-      const p = parseMapLink(a.link);
-      if (!p) {
-        set({
-          addrErr: 'badlink',
-        });
-
-        return;
-      }
-
-      if (!inPP(p.la, p.ln)) {
-        set({
-          addrErr: 'outside',
-        });
-
+      if (Object.keys(errs).length) {
+        set({ addrErr: '', addrErrs: errs });
+        focusFirst(ADDR_IDS, errs, ['label', 'line', 'link']);
         return;
       }
 
@@ -1260,6 +1378,7 @@ export function accountVals(store, s, set, shared) {
           link: '',
         },
         addrErr: '',
+        addrErrs: {},
       });
 
       store.flash(D.fn.tAddr);
@@ -1275,11 +1394,13 @@ export function accountVals(store, s, set, shared) {
       set({
         rv: null,
       }),
+    rvF: fieldsVm(RV_IDS, rv.errs || {}, (k) => D.ui[k] || k),
     onRvText: (e) =>
       set({
         rv: Object.assign({}, s.rv, {
           text: e.target.value,
           err: false,
+          errs: clearField(s.rv && s.rv.errs, 'text'),
         }),
       }),
     submitReview,

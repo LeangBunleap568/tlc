@@ -13,6 +13,11 @@ import {
   createDeliverer,
   loadDeliverers,
   loadCatalog,
+  loadAdminReels,
+  saveReel,
+  updateReel,
+  deleteReel,
+  saveReelOrder,
 } from '../../services/shopApi';
 
 // Backend order steps: PLACED → CONFIRMED → PACKING → SHIPPED → DELIVERED
@@ -29,6 +34,9 @@ const API_TEXT = {
     addDeliverer: 'Add deliverer',
     name: 'Name',
     phone: 'Phone',
+    needName: 'Enter the deliverer name.',
+    needPhone: 'Enter the deliverer phone number.',
+    badPhone: 'Enter a Cambodian number, for example 012 345 678.',
     failed: 'Delivery failed',
     failedAsk: 'Mark this delivery attempt as failed? The 2nd failed attempt cancels the order.',
     cancelAsk: 'Cancel this order? The stock goes back to the shop.',
@@ -42,6 +50,9 @@ const API_TEXT = {
     addDeliverer: 'បន្ថែមអ្នកដឹក',
     name: 'ឈ្មោះ',
     phone: 'លេខទូរស័ព្ទ',
+    needName: 'សូមបញ្ចូលឈ្មោះអ្នកដឹក។',
+    needPhone: 'សូមបញ្ចូលលេខទូរស័ព្ទអ្នកដឹក។',
+    badPhone: 'សូមបញ្ចូលលេខកម្ពុជា ឧទាហរណ៍ 012 345 678។',
     failed: 'ដឹកមិនជោគជ័យ',
     failedAsk: 'សម្គាល់ថាការដឹកលើកនេះមិនជោគជ័យ? លើកទី២ នឹងលុបចោលការបញ្ជាទិញ។',
     cancelAsk: 'លុបចោលការបញ្ជាទិញនេះ? ស្តុកនឹងត្រឡប់ទៅហាងវិញ។',
@@ -49,7 +60,8 @@ const API_TEXT = {
     attempts: 'ចំនួនដឹកបរាជ័យ',
   },
 };
-import { captureVideoFrame, removeReelVideo, storeReelVideo } from '../../services/mediaService';
+import { fieldsVm, fieldVm, focusFirst, clearField, okPhone } from '../../utils/formErrors';
+import { captureVideoFrame } from '../../services/mediaService';
 import { removeReview } from '../../services/reviewService';
 import { telegramShareUrl } from '../../services/telegramService';
 import { THEME_KEY } from '../../services/userService';
@@ -85,6 +97,7 @@ export function adminVals(store, s, set, shared) {
     wayText,
   } = shared;
   const AT = API_TEXT[isKm ? 'km' : 'en'];
+  const DL_IDS = { name: 'dl-name', phone: 'dl-phone' };
   const apiNextText = API_NEXT_TEXT[isKm ? 'km' : 'en'];
   const short = {
     cod: 'COD',
@@ -712,15 +725,37 @@ export function adminVals(store, s, set, shared) {
       variants: [],
       err: '',
     };
+  // Ids of the product form, used for the red border and for moving the cursor
+  // to the first wrong field.
+  const PF_IDS = { name: 'pf-name', price: 'pf-price' };
+  const varId = (i, k) => 'pf-var-' + k + '-' + i;
+
   const upd = (patch) =>
     set({
       form: Object.assign({}, s.form, patch, {
         err: '',
       }),
     });
-  const updVar = (i, patch) =>
-    upd({
-      variants: s.form.variants.map((x, j) => (j === i ? Object.assign({}, x, patch) : x)),
+
+  // Typing in a field clears that field's error only
+  const updField = (k, patch) =>
+    set({
+      form: Object.assign({}, s.form, patch, {
+        err: '',
+        errs: clearField(s.form && s.form.errs, k),
+      }),
+    });
+  const updVar = (i, patch, field) =>
+    set({
+      form: Object.assign({}, s.form, {
+        err: '',
+        variants: s.form.variants.map((x, j) => (j === i ? Object.assign({}, x, patch) : x)),
+        varErrs: field
+          ? Object.assign({}, s.form.varErrs, {
+              [i]: clearField(s.form.varErrs && s.form.varErrs[i], field),
+            })
+          : s.form.varErrs,
+      }),
     });
   const formCats = catsSorted.map((c) => ({
     label: catName(c),
@@ -732,11 +767,19 @@ export function adminVals(store, s, set, shared) {
       }),
   }));
 
+  const varErrOf = (i, k) => {
+    const row = (fv.varErrs || {})[i];
+    const key = row && row[k];
+    return fieldVm(varId(i, k), key ? A.err[key] || key : '');
+  };
+
   const formVariants = fv.variants.map((v, i) => ({
     size: v.size,
     color: v.color,
     sku: v.sku,
     stock: v.stock,
+    skuF: varErrOf(i, 'sku'),
+    stockF: varErrOf(i, 'stock'),
     onSize: (e) =>
       updVar(i, {
         size: e.target.value,
@@ -746,13 +789,21 @@ export function adminVals(store, s, set, shared) {
         color: e.target.value,
       }),
     onSku: (e) =>
-      updVar(i, {
-        sku: e.target.value,
-      }),
+      updVar(
+        i,
+        {
+          sku: e.target.value,
+        },
+        'sku'
+      ),
     onStock: (e) =>
-      updVar(i, {
-        stock: e.target.value,
-      }),
+      updVar(
+        i,
+        {
+          stock: e.target.value,
+        },
+        'stock'
+      ),
     remove: () =>
       upd({
         variants: s.form.variants.filter((x, j) => j !== i),
@@ -760,24 +811,53 @@ export function adminVals(store, s, set, shared) {
   }));
 
   const saveForm = () => {
-    const price = parseFloat(f.price),
-      err = (m) =>
-        set({
-          form: Object.assign({}, f, {
-            err: m,
-          }),
-        });
-    if (!f.name.trim()) return err('name');
-    if (!(price > 0)) return err('price');
-    if (!f.variants.length) return err('vars');
+    const price = parseFloat(f.price);
     const skus = f.variants.map((v) => v.sku.trim());
-    if (skus.some((x) => !x)) return err('sku');
-    if (new Set(skus).size !== skus.length) return err('skuUniq');
     const others = s.products
       .filter((p) => p.id !== f.id)
       .reduce((a, p) => a.concat(p.variants.map((v) => v.sku)), []);
-    if (skus.some((x) => others.indexOf(x) >= 0)) return err('skuUsed');
-    if (f.variants.some((v) => !/^\d+$/.test(String(v.stock).trim()))) return err('stock');
+
+    // Everything that is wrong, in one pass, so each field gets its own red line
+    const errs = {};
+    const varErrs = {};
+    const varBad = (i, k, key) => {
+      varErrs[i] = Object.assign({}, varErrs[i], { [k]: key });
+    };
+
+    if (!f.name.trim()) errs.name = 'name';
+    if (!(price > 0)) errs.price = 'price';
+    f.variants.forEach((v, i) => {
+      const sku = skus[i];
+      if (!sku) varBad(i, 'sku', 'sku');
+      else if (skus.indexOf(sku) !== i) varBad(i, 'sku', 'skuUniq');
+      else if (others.indexOf(sku) >= 0) varBad(i, 'sku', 'skuUsed');
+      if (!/^\d+$/.test(String(v.stock).trim())) varBad(i, 'stock', 'stock');
+    });
+
+    const firstVar = Object.keys(varErrs).sort((a, b) => a - b)[0];
+    if (Object.keys(errs).length || firstVar !== undefined || !f.variants.length) {
+      set({
+        form: Object.assign({}, f, {
+          err: f.variants.length ? '' : 'vars',
+          errs,
+          varErrs,
+        }),
+      });
+
+      const ids = Object.assign({}, PF_IDS);
+      const order = ['name', 'price'];
+      if (firstVar !== undefined) {
+        Object.keys(varErrs[firstVar]).forEach((k) => {
+          ids['v' + k] = varId(firstVar, k);
+          errs['v' + k] = varErrs[firstVar][k];
+          order.push('v' + k);
+        });
+      }
+
+      focusFirst(ids, errs, order);
+      return;
+    }
+
     const variants = f.variants.map((v) => ({
       sku: v.sku.trim(),
       size: v.size,
@@ -892,6 +972,8 @@ export function adminVals(store, s, set, shared) {
     hex: store.C[c.img] || '#F2C6D4',
     en: c.en,
     km: c.km,
+    // Categories are edited in place, so the check runs on what is on screen
+    enF: fieldVm('cat-en-' + c.id, c.en.trim() ? '' : A.x.catErrName),
     active: c.active,
     swCls: c.active ? 'on' : '',
     swLabel: A.showCat(catName(c)),
@@ -1038,13 +1120,48 @@ export function adminVals(store, s, set, shared) {
     };
   });
 
+  // Settings fields keep what the admin typed in setDraft, so a value that is
+  // out of range stays on screen with a red line under it instead of being
+  // thrown away silently.
+  const SET_IDS = {
+    freeThr: 'st-free',
+    khrRate: 'st-khr',
+    payTimeout: 'st-to',
+  };
+  s.rates.forEach((r, i) => {
+    SET_IDS['fee' + i] = 'st-fee-' + i;
+  });
+
+  const sDraft = s.setDraft || {};
+  const sErrs = s.setErrs || {};
+  const setShown = (key, value) => (sDraft[key] === undefined ? String(value) : sDraft[key]);
+
+  // Writes the typed text, and the number itself only when it is in range
+  const setNum = (key, parse, ok, errKey, apply) => (e) => {
+    const raw = e.target.value;
+    const v = parse(raw);
+    const good = Number.isFinite(v) && ok(v);
+    store.setState((st) => ({
+      setDraft: Object.assign({}, st.setDraft, { [key]: raw }),
+      setErrs: good ? clearField(st.setErrs, key) : Object.assign({}, st.setErrs, { [key]: errKey }),
+    }));
+
+    if (good) apply(v);
+  };
+
+  const setF = fieldsVm(SET_IDS, sErrs, (k) => A.x.setErr[k] || k);
+
   const rateRows = s.rates.map((r, i) => ({
     name: isKm && r.km ? r.km : r.en,
     label: A.feeLbl(isKm && r.km ? r.km : r.en),
-    fee: String(r.fee),
-    onFee: (e) => {
-      const v = parseFloat(e.target.value);
-      if (v >= 0)
+    fee: setShown('fee' + i, r.fee),
+    f: setF['fee' + i],
+    onFee: setNum(
+      'fee' + i,
+      (t) => parseFloat(t),
+      (v) => v >= 0 && v <= 100,
+      'fee',
+      (v) =>
         set({
           rates: s.rates.map((x, j) =>
             j === i
@@ -1053,8 +1170,8 @@ export function adminVals(store, s, set, shared) {
                 })
               : x
           ),
-        });
-    },
+        })
+    ),
   }));
 
   const payRows = ['khqr', 'aba'].map((k) => ({
@@ -1174,10 +1291,27 @@ export function adminVals(store, s, set, shared) {
 
   const X = A.x;
 
-  const upReel = (id, patch) =>
+  // Show the change at once, then tell the backend. If the backend says no,
+  // the reels are read again so the screen matches the database.
+  const refreshReels = () =>
+    loadAdminReels()
+      .then((reels) => store.setState({ reels }))
+      .catch(() => {});
+
+  // patch uses the API field names (visible, name, dur, ...), not the form names
+  const upReel = (id, patch) => {
     set({
       reels: s.reels.map((r) => (r.id === id ? Object.assign({}, r, patch) : r)),
     });
+
+    if (store.apiOn) {
+      updateReel(id, patch).catch((err) => {
+        store.flash(err.message, 'warn');
+        refreshReels();
+      });
+    }
+  };
+
   const mvReel = (i, d) => () => {
     const a = s.reels.slice(),
       j = i + d;
@@ -1188,6 +1322,15 @@ export function adminVals(store, s, set, shared) {
     set({
       reels: a,
     });
+
+    if (store.apiOn) {
+      saveReelOrder(a.map((r) => r.id))
+        .then((reels) => store.setState({ reels }))
+        .catch((err) => {
+          store.flash(err.message, 'warn');
+          refreshReels();
+        });
+    }
   };
 
   const blankRf = {
@@ -1254,12 +1397,19 @@ export function adminVals(store, s, set, shared) {
           visible: r.visible === false,
         }),
       remove: () => {
-        removeReelVideo(r.id);
         set({
           reels: s.reels.filter((x) => x.id !== r.id),
           reel: s.reel && s.reel.id === r.id ? null : s.reel,
           rf: s.rf && s.rf.id === r.id ? null : s.rf,
         });
+
+        if (store.apiOn) {
+          // The backend also deletes the video file
+          deleteReel(r.id).catch((err) => {
+            store.flash(err.message, 'warn');
+            refreshReels();
+          });
+        }
 
         store.flash(A.removed(nm));
       },
@@ -1268,10 +1418,12 @@ export function adminVals(store, s, set, shared) {
 
   const rf = s.rf,
     rfv = Object.assign({}, blankRf, rf || {});
-  const upRf = (p) =>
+  const RF_IDS = { name: 'rf-name', pid: 'rf-prod', dur: 'rf-dur', video: 'rf-video', cover: 'rf-cover' };
+  const upRf = (p, field) =>
     store.setState((st) => ({
       rf: Object.assign({}, st.rf, p, {
         err: '',
+        errs: field ? clearField(st.rf && st.rf.errs, field) : (st.rf && st.rf.errs) || {},
       }),
     }));
   const autoCover = (url) => {
@@ -1343,27 +1495,31 @@ export function adminVals(store, s, set, shared) {
     on: p.id === rfv.pid,
     cls: p.id === rfv.pid ? 'on' : '',
     pick: () =>
-      upRf({
-        pid: p.id,
-      }),
+      upRf(
+        {
+          pid: p.id,
+        },
+        'pid'
+      ),
   }));
 
   const saveRf = () => {
     const f = s.rf;
     if (!f) return;
 
-    const err = (m) =>
-      set({
-        rf: Object.assign({}, f, {
-          err: m,
-        }),
-      });
     const dur = parseInt(f.dur, 10);
-    if (!f.name.trim()) return err('name');
-    if (!s.products.some((p) => p.id === f.pid)) return err('prod');
-    if (!(dur > 0 && dur < 600)) return err('dur');
-    if (f.video && !/^(https?:\/\/\S+|blob:\S+|data:video\/\S+|\/\S+)$/i.test(f.video)) return err('video');
-    if (f.cover && !/^(https?:\/\/\S+|blob:\S+|data:image\/\S+|\/\S+)$/i.test(f.cover)) return err('cover');
+    const errs = {};
+    if (!f.name.trim()) errs.name = 'name';
+    if (!s.products.some((p) => p.id === f.pid)) errs.pid = 'prod';
+    if (!(dur > 0 && dur < 600)) errs.dur = 'dur';
+    if (f.video && !/^(https?:\/\/\S+|blob:\S+|data:video\/\S+|\/\S+)$/i.test(f.video)) errs.video = 'video';
+    if (f.cover && !/^(https?:\/\/\S+|blob:\S+|data:image\/\S+|\/\S+)$/i.test(f.cover)) errs.cover = 'cover';
+    if (Object.keys(errs).length) {
+      set({ rf: Object.assign({}, f, { err: '', errs }) });
+      focusFirst(RF_IDS, errs, ['name', 'pid', 'dur', 'video', 'cover']);
+      return;
+    }
+
     const item = {
       name: f.name.trim(),
       nameKm: f.nameKm.trim(),
@@ -1379,9 +1535,37 @@ export function adminVals(store, s, set, shared) {
       visible: f.visible !== false,
     };
 
-    const reelId = f.id || s.nextReel;
-    if (item.video.indexOf('blob:') === 0) storeReelVideo(reelId, item.video);
-    else removeReelVideo(reelId);
+    // With the backend on, the video is uploaded to the server and the reel is
+    // saved in the database, so every visitor sees it. The form stays open until
+    // that finishes, in case the upload fails.
+    if (store.apiOn) {
+      set({
+        rf: Object.assign({}, f, {
+          err: '',
+          saving: true,
+        }),
+      });
+
+      saveReel(f.id, item)
+        .then((reels) => {
+          set({
+            reels,
+            rf: null,
+          });
+
+          store.flash(f.id ? X.reelUpdated : X.reelAdded, 'ok');
+        })
+        .catch((e) => {
+          store.setState((st) => ({
+            rf: st.rf ? Object.assign({}, st.rf, { saving: false }) : null,
+          }));
+
+          store.flash(e.message, 'warn');
+        });
+      return;
+    }
+
+    // No backend: keep the reel in this browser only (demo mode)
     if (f.id) {
       set({
         reels: s.reels.map((r) => (r.id === f.id ? Object.assign({}, r, item) : r)),
@@ -1989,10 +2173,14 @@ export function adminVals(store, s, set, shared) {
       });
   };
 
-  const upEd = (o) =>
+  // Ids per kind: a slide caption, a way title, a policy page title and body
+  const ED_IDS = { slides: 'ed-cen', ways: 'ed-ten', ten: 'ed-pten', ben: 'ed-ben' };
+
+  const upEd = (o, field) =>
     store.setState((st) => ({
       ed: Object.assign({}, st.ed, o, {
         err: '',
+        errs: field ? clearField(st.ed && st.ed.errs, field) : (st.ed && st.ed.errs) || {},
       }),
     }));
   const saveEd = () => {
@@ -2002,13 +2190,11 @@ export function adminVals(store, s, set, shared) {
     const t = (v) => (v || '').trim();
     if (e.kind === 'slides') {
       if (!t(e.en)) {
-        upEd({});
         store.setState((st) => ({
-          ed: Object.assign({}, st.ed, {
-            err: XC.errCap,
-          }),
+          ed: Object.assign({}, st.ed, { err: '', errs: { slides: XC.errCap } }),
         }));
 
+        focusFirst(ED_IDS, { slides: 1 }, ['slides']);
         return;
       }
 
@@ -2044,11 +2230,10 @@ export function adminVals(store, s, set, shared) {
     } else if (e.kind === 'ways') {
       if (!t(e.en)) {
         store.setState((st) => ({
-          ed: Object.assign({}, st.ed, {
-            err: XC.errTitle,
-          }),
+          ed: Object.assign({}, st.ed, { err: '', errs: { ways: XC.errTitle } }),
         }));
 
+        focusFirst(ED_IDS, { ways: 1 }, ['ways']);
         return;
       }
 
@@ -2083,12 +2268,11 @@ export function adminVals(store, s, set, shared) {
         });
     } else {
       if (!t(e.ten) || !t(e.ben)) {
-        store.setState((st) => ({
-          ed: Object.assign({}, st.ed, {
-            err: XC.errPage,
-          }),
-        }));
-
+        const errs = {};
+        if (!t(e.ten)) errs.ten = XC.errTitle;
+        if (!t(e.ben)) errs.ben = XC.errBody;
+        store.setState((st) => ({ ed: Object.assign({}, st.ed, { err: '', errs }) }));
+        focusFirst(ED_IDS, errs, ['ten', 'ben']);
         return;
       }
 
@@ -2207,10 +2391,14 @@ export function adminVals(store, s, set, shared) {
       upEd({
         visible: !(store.state.ed && store.state.ed.visible !== false),
       }),
+    edF: fieldsVm(ED_IDS, (edv && edv.errs) || {}, (k) => k),
     onEdEn: (e) =>
-      upEd({
-        en: e.target.value,
-      }),
+      upEd(
+        {
+          en: e.target.value,
+        },
+        edv && edv.kind === 'ways' ? 'ways' : 'slides'
+      ),
     onEdKm: (e) =>
       upEd({
         km: e.target.value,
@@ -2224,17 +2412,23 @@ export function adminVals(store, s, set, shared) {
         skm: e.target.value,
       }),
     onEdTen: (e) =>
-      upEd({
-        ten: e.target.value,
-      }),
+      upEd(
+        {
+          ten: e.target.value,
+        },
+        'ten'
+      ),
     onEdTkm: (e) =>
       upEd({
         tkm: e.target.value,
       }),
     onEdBen: (e) =>
-      upEd({
-        ben: e.target.value,
-      }),
+      upEd(
+        {
+          ben: e.target.value,
+        },
+        'ben'
+      ),
     onEdBkm: (e) =>
       upEd({
         bkm: e.target.value,
@@ -2862,6 +3056,7 @@ export function adminVals(store, s, set, shared) {
     rfTitle: rf && rf.id ? X.reelEditTitle : X.reelAddTitle,
     rfCta: rf && rf.id ? A.saveChanges : X.reelAddCta,
     rfErrText: rf && rf.err ? X.reelErr[rf.err] : '',
+    rfF: fieldsVm(RF_IDS, rfv.errs || {}, (k) => X.reelErr[k] || k),
     rfSamples,
     rfProds,
     closeRf: () =>
@@ -2870,9 +3065,12 @@ export function adminVals(store, s, set, shared) {
       }),
     saveRf,
     onRfName: (e) =>
-      upRf({
-        name: e.target.value,
-      }),
+      upRf(
+        {
+          name: e.target.value,
+        },
+        'name'
+      ),
     onRfNameKm: (e) =>
       upRf({
         nameKm: e.target.value,
@@ -2886,17 +3084,26 @@ export function adminVals(store, s, set, shared) {
         km: e.target.value,
       }),
     onRfVideo: (e) =>
-      upRf({
-        video: e.target.value.trim(),
-      }),
+      upRf(
+        {
+          video: e.target.value.trim(),
+        },
+        'video'
+      ),
     onRfCover: (e) =>
-      upRf({
-        cover: e.target.value.trim(),
-      }),
+      upRf(
+        {
+          cover: e.target.value.trim(),
+        },
+        'cover'
+      ),
     onRfDur: (e) =>
-      upRf({
-        dur: e.target.value,
-      }),
+      upRf(
+        {
+          dur: e.target.value,
+        },
+        'dur'
+      ),
     toggleRfVis: () =>
       upRf({
         visible: !(s.rf && s.rf.visible),
@@ -3069,8 +3276,26 @@ export function adminVals(store, s, set, shared) {
     apiText: AT,
     deliverers: (s.deliverers || []).filter((d) => d.is_active !== false),
     newDl: s.newDl || { name: '', phone: '' },
-    onNewDlName: (e) => set({ newDl: Object.assign({}, s.newDl || { phone: '' }, { name: e.target.value }) }),
-    onNewDlPhone: (e) => set({ newDl: Object.assign({}, s.newDl || { name: '' }, { phone: e.target.value }) }),
+    newDlF: fieldsVm(DL_IDS, (s.newDl && s.newDl.errs) || {}, (k) => AT[k] || k),
+    onNewDlName: (e) =>
+      set({
+        newDl: Object.assign({}, s.newDl || { phone: '' }, {
+          name: e.target.value,
+          errs: clearField(s.newDl && s.newDl.errs, 'name'),
+        }),
+      }),
+    onNewDlPhone: (e) =>
+      set({
+        newDl: Object.assign({}, s.newDl || { name: '' }, {
+          phone: e.target.value,
+          errs: clearField(s.newDl && s.newDl.errs, 'phone'),
+        }),
+      }),
+    onNewDlPhoneBlur: () => {
+      const d = store.state.newDl || {};
+      if ((d.phone || '').trim() && !okPhone(d.phone))
+        store.setState({ newDl: Object.assign({}, d, { errs: Object.assign({}, d.errs, { phone: 'badPhone' }) }) });
+    },
     aoPickDeliverer: (e) => {
       if (!aoO || !e.target.value) return;
       adminAssignDeliverer(aoO.id, Number(e.target.value))
@@ -3079,7 +3304,16 @@ export function adminVals(store, s, set, shared) {
     },
     aoAddDeliverer: () => {
       const d = s.newDl || {};
-      if (!(d.name || '').trim() || !(d.phone || '').trim()) return store.flash(AT.name + ' / ' + AT.phone, 'warn');
+      const errs = {};
+      if (!(d.name || '').trim()) errs.name = 'needName';
+      if (!(d.phone || '').trim()) errs.phone = 'needPhone';
+      else if (!okPhone(d.phone)) errs.phone = 'badPhone';
+      if (Object.keys(errs).length) {
+        set({ newDl: Object.assign({}, d, { errs }) });
+        focusFirst(DL_IDS, errs, ['name', 'phone']);
+        return;
+      }
+
       createDeliverer(d.name.trim(), d.phone.trim())
         .then((saved) =>
           loadDeliverers().then((list) => {
@@ -3109,16 +3343,27 @@ export function adminVals(store, s, set, shared) {
       fv
     ),
     formErrText: fv.err ? A.err[fv.err] || fv.err : '',
+    formF: fieldsVm(PF_IDS, fv.errs || {}, (k) => A.err[k] || k),
+    onFNameBlur: () => {
+      const cur = store.state.form;
+      if (cur && !String(cur.name || '').trim())
+        store.setState({ form: Object.assign({}, cur, { errs: Object.assign({}, cur.errs, { name: 'name' }) }) });
+    },
+    onFPriceBlur: () => {
+      const cur = store.state.form;
+      if (cur && String(cur.price || '').trim() && !(parseFloat(cur.price) > 0))
+        store.setState({ form: Object.assign({}, cur, { errs: Object.assign({}, cur.errs, { price: 'price' }) }) });
+    },
     formTitle: f && f.id ? A.editProduct : A.addProduct,
     formCta: f && f.id ? A.saveChanges : A.addProduct,
     formCats,
     formVariants,
     onFName: (e) =>
-      upd({
+      updField('name', {
         name: e.target.value,
       }),
     onFPrice: (e) =>
-      upd({
+      updField('price', {
         price: e.target.value,
       }),
     onFDesc: (e) =>
@@ -3159,31 +3404,32 @@ export function adminVals(store, s, set, shared) {
     reviewRows,
     noReviewRows: reviewRows.length === 0,
     rateRows,
-    freeThr: String(s.freeThr),
-    onFree: (e) => {
-      const v = parseFloat(e.target.value);
-      if (v >= 0)
-        set({
-          freeThr: v,
-        });
-    },
-    khrRateStr: String(s.khrRate),
-    onKhr: (e) => {
-      const v = parseInt(e.target.value, 10);
-      if (v > 0)
-        set({
-          khrRate: v,
-        });
-    },
+    setF,
+    freeThr: setShown('freeThr', s.freeThr),
+    onFree: setNum(
+      'freeThr',
+      (t) => parseFloat(t),
+      (v) => v >= 0 && v <= 100000,
+      'freeThr',
+      (v) => set({ freeThr: v })
+    ),
+    khrRateStr: setShown('khrRate', s.khrRate),
+    onKhr: setNum(
+      'khrRate',
+      (t) => parseInt(t, 10),
+      (v) => v >= 1000 && v <= 10000,
+      'khrRate',
+      (v) => set({ khrRate: v })
+    ),
     payRows,
-    timeoutStr: String(s.payTimeout),
-    onTimeout: (e) => {
-      const v = parseInt(e.target.value, 10);
-      if (v >= 1 && v <= 120)
-        set({
-          payTimeout: v,
-        });
-    },
+    timeoutStr: setShown('payTimeout', s.payTimeout),
+    onTimeout: setNum(
+      'payTimeout',
+      (t) => parseInt(t, 10),
+      (v) => v >= 1 && v <= 120,
+      'payTimeout',
+      (v) => set({ payTimeout: v })
+    ),
     repKpis,
     repStatus,
     repPay,

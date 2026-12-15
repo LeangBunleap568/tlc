@@ -1,4 +1,5 @@
 import { placeOrderRequest, loadCatalog } from '../../services/shopApi';
+import { fieldsVm, focusFirst, clearField } from '../../utils/formErrors';
 
 export function cartVals(store, s, set, shared) {
   const {
@@ -557,12 +558,32 @@ export function cartVals(store, s, set, shared) {
     }, 80);
   };
 
+  // Fields of the checkout form that get their own red line, checked together
+  const CO_IDS = { name: 'co-name', phone: 'co-phone' };
+
+  const coFieldErrs = () => {
+    const errs = {};
+    if (!s.prof.name.trim()) errs.name = 'epName';
+    // Backend mode: a phone number is required, not optional
+    if (store.apiOn && !validPhone(s.prof.phone)) errs.phone = 'epPhone';
+    else if ((s.prof.phone || '').trim() && !validPhone(s.prof.phone)) errs.phone = 'epPhone';
+    return errs;
+  };
+
+  // Shows every wrong field at once and puts the cursor in the first one.
+  // Returns true when the form is not ready to be sent.
+  const coFieldsFail = () => {
+    const errs = coFieldErrs();
+    if (!Object.keys(errs).length) return false;
+    set({ coErr: '', coErrs: errs });
+    focusFirst(CO_IDS, errs, ['name', 'phone']);
+    return true;
+  };
+
   const checkReady = (needLoc) => {
     if (lines.length === 0) return 'empty';
     if (lines.some((x) => x.l.qty > x.v.stock)) return 'stock';
-    if (!s.prof.name.trim() || ((s.prof.phone || '').trim() && !validPhone(s.prof.phone))) return 'phone';
-    // Backend mode: a phone number is required and delivery is inside Phnom Penh only
-    if (store.apiOn && !validPhone(s.prof.phone)) return 'phone';
+    if (Object.keys(coFieldErrs()).length) return 'phone';
     if (needLoc && store.apiOn && s.co.dest === 'prov') return 'needLoc';
     if (needLoc && s.co.dest === 'prov') {
       if ((s.co.prov || '').trim().length < 2 || (s.co.branch || '').trim().length < 3) return 'needProv';
@@ -574,6 +595,7 @@ export function cartVals(store, s, set, shared) {
   };
 
   const toPay = () => {
+    if (coFieldsFail()) return;
     const e = checkReady(true);
     if (e === 'empty') return;
     if (e) {
@@ -642,6 +664,7 @@ export function cartVals(store, s, set, shared) {
   };
 
   const confirmPay = () => {
+    if (coFieldsFail()) return;
     const co = s.co,
       pf = s.prof,
       e = checkReady(true);
@@ -917,12 +940,14 @@ export function cartVals(store, s, set, shared) {
     hasSumNote: isProvCo ? !!(s.co.branch || '').trim() : !!cl.note,
     coName: s.prof.name,
     coPhone: s.prof.phone,
+    coF: fieldsVm(CO_IDS, s.coErrs || {}, (k) => D.ui[k] || k),
     onCoName: (e) =>
       set({
         prof: Object.assign({}, s.prof, {
           name: e.target.value,
         }),
         coErr: '',
+        coErrs: clearField(s.coErrs, 'name'),
       }),
     onCoPhone: (e) =>
       set({
@@ -930,7 +955,17 @@ export function cartVals(store, s, set, shared) {
           phone: e.target.value,
         }),
         coErr: '',
+        coErrs: clearField(s.coErrs, 'phone'),
       }),
+    onCoNameBlur: () => {
+      if (!store.state.prof.name.trim())
+        store.setState((st) => ({ coErrs: Object.assign({}, st.coErrs, { name: 'epName' }) }));
+    },
+    onCoPhoneBlur: () => {
+      const p = store.state.prof.phone || '';
+      if (p.trim() && !validPhone(p))
+        store.setState((st) => ({ coErrs: Object.assign({}, st.coErrs, { phone: 'epPhone' }) }));
+    },
     phoneCls:
       ((s.prof.phone || '').trim() && !validPhone(s.prof.phone)) || !s.prof.name.trim() ? 'warn' : '',
     phoneBad: !!(((s.prof.phone || '').trim() && !validPhone(s.prof.phone)) || !s.prof.name.trim()),

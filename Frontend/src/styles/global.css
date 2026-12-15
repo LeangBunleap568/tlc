@@ -4309,3 +4309,57 @@ body {
     animation: none !important;
   }
 }
+
+/* ── Field errors (PART 1) ───────────────────────────────────────
+   One red line under the field it belongs to, plus a red border on the
+   field itself. .input.bad / [aria-invalid="true"] both work, so a plain
+   <select> or <textarea> only needs the attribute. */
+.tlc .input.bad,
+.tlc select.input.bad,
+.tlc textarea.input.bad,
+.tlc [aria-invalid='true'] {
+  border-color: var(--bad);
+  background: var(--bad-bg);
+}
+.tlc .input.bad:focus,
+.tlc select.input.bad:focus,
+.tlc textarea.input.bad:focus,
+.tlc [aria-invalid='true']:focus {
+  outline: 2px solid var(--bad);
+  outline-offset: 1px;
+}
+.tlc .fielderr {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 2px 0 0;
+  color: var(--bad-ink);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  line-height: 1.45;
+  animation: dsShake 0.4s var(--ds-ease);
+}
+.tlc .fielderr svg {
+  flex: none;
+  margin-top: 2px;
+}
+.kmui .fielderr {
+  font-size: var(--fs-km-sm);
+  line-height: var(--lh-km);
+}
+.tlc.dark .input.bad,
+.tlc.dark select.input.bad,
+.tlc.dark textarea.input.bad,
+.tlc.dark [aria-invalid='true'] {
+  border-color: var(--bad);
+  background: rgba(214, 51, 75, 0.12);
+  color: #f6f2f3;
+}
+.tlc.dark .fielderr {
+  color: #ff9aa8;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tlc .fielderr {
+    animation: none;
+  }
+}

@@ -1,4 +1,5 @@
 import useApp from '../../hooks/useApp';
+import FieldError from '../common/FieldError';
 
 export default function ProductMediaEditor() {
   const app = useApp();
@@ -39,22 +40,35 @@ export default function ProductMediaEditor() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <div className="formgrid">
             <div className="fld">
-              <label className="lbl" htmlFor="pf-name">
+              <label className="lbl" htmlFor={app.formF.name.id}>
                 {app.ad.fName}
               </label>
-              <input id="pf-name" className="input" value={app.form.name} onChange={app.onFName} />
+              <input
+                id={app.formF.name.id}
+                className={app.formF.name.cls}
+                aria-invalid={app.formF.name.invalid}
+                aria-describedby={app.formF.name.describedBy}
+                value={app.form.name}
+                onChange={app.onFName}
+                onBlur={app.onFNameBlur}
+              />
+              <FieldError f={app.formF.name} />
             </div>
             <div className="fld">
-              <label className="lbl" htmlFor="pf-price">
+              <label className="lbl" htmlFor={app.formF.price.id}>
                 {app.ad.fPrice}
               </label>
               <input
-                id="pf-price"
-                className="input"
+                id={app.formF.price.id}
+                className={app.formF.price.cls}
                 inputMode="decimal"
+                aria-invalid={app.formF.price.invalid}
+                aria-describedby={app.formF.price.describedBy}
                 value={app.form.price}
                 onChange={app.onFPrice}
+                onBlur={app.onFPriceBlur}
               />
+              <FieldError f={app.formF.price} />
             </div>
           </div>
           <div className="fld">
@@ -242,10 +256,23 @@ export default function ProductMediaEditor() {
                   <option value="Sky">{app.ad.col.Sky}</option>
                   <option value="Oat">{app.ad.col.Oat}</option>
                 </select>{' '}
-                <input className="input" aria-label={app.ad.fSku} value={v.sku} onChange={v.onSku} />{' '}
                 <input
-                  className="input"
+                  id={v.skuF.id}
+                  className={v.skuF.cls}
+                  aria-label={app.ad.fSku}
+                  aria-invalid={v.skuF.invalid}
+                  aria-describedby={v.skuF.describedBy}
+                  title={v.skuF.msg || undefined}
+                  value={v.sku}
+                  onChange={v.onSku}
+                />{' '}
+                <input
+                  id={v.stockF.id}
+                  className={v.stockF.cls}
                   aria-label={app.ad.fStock}
+                  aria-invalid={v.stockF.invalid}
+                  aria-describedby={v.stockF.describedBy}
+                  title={v.stockF.msg || undefined}
                   inputMode="numeric"
                   value={v.stock}
                   onChange={v.onStock}
@@ -264,6 +291,12 @@ export default function ProductMediaEditor() {
                     <path d="M6 6l12 12M18 6L6 18" />
                   </svg>
                 </button>
+              </div>
+            ))}
+            {app.formVariants.map((v, i) => (
+              <div key={'e' + i}>
+                <FieldError f={v.skuF} />
+                <FieldError f={v.stockF} />
               </div>
             ))}
           </div>
@@ -326,10 +359,18 @@ export function ReelFormModal() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <div className="formgrid">
             <div className="fld">
-              <label className="lbl" htmlFor="rf-name">
+              <label className="lbl" htmlFor={app.rfF.name.id}>
                 {app.ad.x.reelName}
               </label>
-              <input id="rf-name" className="input" value={app.rfv.name} onChange={app.onRfName} />
+              <input
+                id={app.rfF.name.id}
+                className={app.rfF.name.cls}
+                aria-invalid={app.rfF.name.invalid}
+                aria-describedby={app.rfF.name.describedBy}
+                value={app.rfv.name}
+                onChange={app.onRfName}
+              />
+              <FieldError f={app.rfF.name} />
             </div>
             <div className="fld">
               <label className="lbl" htmlFor="rf-namekm">
@@ -359,14 +400,16 @@ export function ReelFormModal() {
             </div>
           </div>
           <div className="fld">
-            <label className="lbl" htmlFor="rf-video">
+            <label className="lbl" htmlFor={app.rfF.video.id}>
               {app.ad.x.videoUrl}
             </label>
             <div className="urlrow">
               <input
-                id="rf-video"
-                className="input"
+                id={app.rfF.video.id}
+                className={app.rfF.video.cls}
                 placeholder="https://.../reel.mp4"
+                aria-invalid={app.rfF.video.invalid}
+                aria-describedby={app.rfF.video.describedBy}
                 value={app.rfv.video}
                 onChange={app.onRfVideo}
               />
@@ -406,6 +449,7 @@ export function ReelFormModal() {
                 {app.ad.x.clear}
               </button>
             </div>
+            <FieldError f={app.rfF.video} />
             <div style={{ marginTop: '8px' }}>
               <span className="mute" style={{ fontSize: '12px' }}>
                 {app.ad.x.samples}
@@ -420,14 +464,16 @@ export function ReelFormModal() {
             </div>
           </div>
           <div className="fld">
-            <label className="lbl" htmlFor="rf-cover">
+            <label className="lbl" htmlFor={app.rfF.cover.id}>
               {app.ad.x.coverUrl}
             </label>
             <div className="urlrow">
               <input
-                id="rf-cover"
-                className="input"
+                id={app.rfF.cover.id}
+                className={app.rfF.cover.cls}
                 placeholder="https://.../cover.jpg"
+                aria-invalid={app.rfF.cover.invalid}
+                aria-describedby={app.rfF.cover.describedBy}
                 value={app.rfv.cover}
                 onChange={app.onRfCover}
               />
@@ -484,6 +530,7 @@ export function ReelFormModal() {
                 {app.ad.x.clear}
               </button>
             </div>
+            <FieldError f={app.rfF.cover} />
             <div style={{ marginTop: '8px' }}>
               <span className="mute" style={{ fontSize: '12px' }}>
                 {app.ad.x.up.presets}
@@ -509,16 +556,19 @@ export function ReelFormModal() {
           </div>
           <div className="formgrid">
             <div className="fld">
-              <label className="lbl" htmlFor="rf-dur">
+              <label className="lbl" htmlFor={app.rfF.dur.id}>
                 {app.ad.x.dur}
               </label>
               <input
-                id="rf-dur"
-                className="input"
+                id={app.rfF.dur.id}
+                className={app.rfF.dur.cls}
                 inputMode="numeric"
+                aria-invalid={app.rfF.dur.invalid}
+                aria-describedby={app.rfF.dur.describedBy}
                 value={app.rfv.dur}
                 onChange={app.onRfDur}
               />
+              <FieldError f={app.rfF.dur} />
             </div>
             <div className="fld">
               <span className="lbl">{app.ad.x.visibleLbl}</span>
@@ -532,14 +582,23 @@ export function ReelFormModal() {
             </div>
           </div>
           <div>
-            <span className="lbl">{app.ad.x.product}</span>
-            <div className="chiprow">
+            <span className="lbl" id={app.rfF.pid.id}>
+              {app.ad.x.product}
+            </span>
+            <div
+              className="chiprow"
+              role="group"
+              aria-labelledby={app.rfF.pid.id}
+              aria-invalid={app.rfF.pid.invalid}
+              aria-describedby={app.rfF.pid.describedBy}
+            >
               {app.rfProds.map((pp, i) => (
                 <button key={i} className={`chip ${pp.cls}`} aria-pressed={pp.on} onClick={pp.pick}>
                   {pp.label}
                 </button>
               ))}
             </div>
+            <FieldError f={app.rfF.pid} />
           </div>
           {app.rfErrText && (
             <p className="err" role="alert" style={{ margin: '0' }}>

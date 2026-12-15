@@ -1,4 +1,5 @@
 import useApp from '../../hooks/useApp';
+import FieldError from '../common/FieldError';
 import PhnomPenhMapPin from '../checkout/PhnomPenhMapPin';
 import MyOrders from './MyOrders';
 
@@ -502,31 +503,40 @@ export function AccountPage() {
                     <h3 className="ad2ft">{app.ui.addAddress}</h3>
                     <p className="ad2fs">{app.ad.x.adx.addSub}</p>
                     <div className="fld">
-                      <label className="lbl" htmlFor="ad-label">
+                      <label className="lbl" htmlFor={app.addrF.label.id}>
                         {app.ui.addrLabel}
                       </label>
                       <input
-                        id="ad-label"
-                        className="input"
+                        id={app.addrF.label.id}
+                        className={app.addrF.label.cls}
                         placeholder={app.ad.x.adx.labelPh}
+                        aria-invalid={app.addrF.label.invalid}
+                        aria-describedby={app.addrF.label.describedBy}
                         value={app.newAddr.label}
                         onChange={app.onAddrLabel}
+                        onBlur={app.onAddrLabelBlur}
                       />
+                      <FieldError f={app.addrF.label} />
                     </div>
                     <div className="fld">
-                      <label className="lbl" htmlFor="ad-line">
+                      <label className="lbl" htmlFor={app.addrF.line.id}>
                         {app.ui.address}
                       </label>
                       <input
-                        id="ad-line"
-                        className="input"
+                        id={app.addrF.line.id}
+                        className={app.addrF.line.cls}
                         placeholder={app.ad.x.adx.linePh}
+                        autoComplete="street-address"
+                        aria-invalid={app.addrF.line.invalid}
+                        aria-describedby={app.addrF.line.describedBy}
                         value={app.newAddr.line}
                         onChange={app.onAddrLine}
+                        onBlur={app.onAddrLineBlur}
                       />
+                      <FieldError f={app.addrF.line} />
                     </div>
                     <div className="fld">
-                      <label className="lbl" htmlFor="ad-link">
+                      <label className="lbl" htmlFor={app.addrF.link.id}>
                         {app.ui.locPaste}
                       </label>
                       <div className="ep2ic">
@@ -544,13 +554,17 @@ export function AccountPage() {
                           <path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1" />
                         </svg>
                         <input
-                          id="ad-link"
-                          className="input"
+                          id={app.addrF.link.id}
+                          className={app.addrF.link.cls}
                           placeholder={app.ui.locPastePh}
+                          aria-invalid={app.addrF.link.invalid}
+                          aria-describedby={app.addrF.link.describedBy}
                           value={app.newAddr.link}
                           onChange={app.onAddrLink}
+                          onBlur={app.onAddrLinkBlur}
                         />
                       </div>
+                      <FieldError f={app.addrF.link} />
                     </div>
                     {app.addrErr && (
                       <p className="err" role="alert" style={{ margin: '0' }}>
@@ -693,14 +707,24 @@ export function EditProfilePage() {
               </div>
             </div>
             <div className="fld">
-              <label className="lbl" htmlFor="ep-name">
+              <label className="lbl" htmlFor={app.epF.name.id}>
                 {app.ui.fullName}
               </label>
-              <input id="ep-name" className="input" value={app.ep.name} onChange={app.onEpName} />
+              <input
+                id={app.epF.name.id}
+                className={app.epF.name.cls}
+                autoComplete="name"
+                aria-invalid={app.epF.name.invalid}
+                aria-describedby={app.epF.name.describedBy}
+                value={app.ep.name}
+                onChange={app.onEpName}
+                onBlur={app.onEpNameBlur}
+              />
+              <FieldError f={app.epF.name} />
               <p className="ep2hint">{app.ad.x.epx.nameHint}</p>
             </div>
             <div className="fld">
-              <label className="lbl" htmlFor="ep-phone">
+              <label className="lbl" htmlFor={app.epF.phone.id}>
                 {app.ui.phone}
               </label>
               <div className="ep2ic">
@@ -718,14 +742,19 @@ export function EditProfilePage() {
                   <path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2" />
                 </svg>
                 <input
-                  id="ep-phone"
-                  className="input"
+                  id={app.epF.phone.id}
+                  className={app.epF.phone.cls}
                   type="tel"
                   inputMode="tel"
+                  autoComplete="tel"
+                  aria-invalid={app.epF.phone.invalid}
+                  aria-describedby={app.epF.phone.describedBy}
                   value={app.ep.phone}
                   onChange={app.onEpPhone}
+                  onBlur={app.onEpPhoneBlur}
                 />
               </div>
+              <FieldError f={app.epF.phone} />
               <p className="ep2hint">{app.ad.x.epx.phoneHint}</p>
             </div>
             <div className="fld">

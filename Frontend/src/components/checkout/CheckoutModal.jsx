@@ -1,4 +1,5 @@
 import useCart from "../../hooks/useCart";
+import FieldError from "../common/FieldError";
 import PhnomPenhMapPin from "./PhnomPenhMapPin";
 
 export default function CheckoutModal() {
@@ -348,34 +349,41 @@ export default function CheckoutModal() {
                 </div>
                 <div className="cfrow">
                   <div className="fld">
-                    <label className="lbl" htmlFor="co-name">
+                    <label className="lbl" htmlFor={app.coF.name.id}>
                       {app.ui.fullName}
                     </label>
                     <input
-                      id="co-name"
-                      className="input"
+                      id={app.coF.name.id}
+                      className={app.coF.name.cls}
                       autoComplete="name"
+                      aria-invalid={app.coF.name.invalid}
+                      aria-describedby={app.coF.name.describedBy}
                       value={app.coName}
                       onChange={app.onCoName}
+                      onBlur={app.onCoNameBlur}
                     />
+                    <FieldError f={app.coF.name} />
                   </div>
                   <div className="fld">
-                    <label className="lbl" htmlFor="co-phone">
+                    <label className="lbl" htmlFor={app.coF.phone.id}>
                       {app.ad.x.phoneLbl}{" "}
                       {!app.apiMode && (
                         <span className="mute optl">{app.ad.x.optional}</span>
                       )}
                     </label>
                     <input
-                      id="co-phone"
-                      className="input"
+                      id={app.coF.phone.id}
+                      className={app.coF.phone.cls}
                       type="tel"
                       inputMode="tel"
                       autoComplete="tel"
-                      aria-invalid={app.phoneBad}
+                      aria-invalid={app.coF.phone.invalid}
+                      aria-describedby={app.coF.phone.describedBy}
                       value={app.coPhone}
                       onChange={app.onCoPhone}
+                      onBlur={app.onCoPhoneBlur}
                     />
+                    <FieldError f={app.coF.phone} />
                   </div>
                 </div>
                 <p className="mute destnote">{app.ad.x.phoneHint}</p>

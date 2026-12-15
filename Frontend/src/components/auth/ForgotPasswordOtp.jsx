@@ -1,4 +1,5 @@
 import useOtp from '../../hooks/useOtp';
+import FieldError from '../common/FieldError';
 
 export default function ForgotPasswordOtp() {
   const app = useOtp();
@@ -6,35 +7,52 @@ export default function ForgotPasswordOtp() {
   return (
     <>
       {app.authForgot && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+        <form
+          style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            app.doForgot();
+          }}
+        >
           <div className="fld">
-            <label className="lbl" htmlFor="f-email">
+            <label className="lbl" htmlFor={app.authF.email.id}>
               {app.ui.email}
             </label>
             <input
-              id="f-email"
-              className="input"
+              id={app.authF.email.id}
+              className={app.authF.email.cls}
               type="email"
+              autoComplete="email"
+              aria-invalid={app.authF.email.invalid}
+              aria-describedby={app.authF.email.describedBy}
               value={app.auth.email}
               onChange={app.onAuthEmail}
+              onBlur={app.onAuthEmailBlur}
             />
+            <FieldError f={app.authF.email} />
           </div>
           {app.authErrOn && (
             <p className="err" role="alert" style={{ margin: '0' }}>
               {app.authErr}
             </p>
           )}{' '}
-          <button className="btn" onClick={app.doForgot}>
+          <button type="submit" className="btn">
             {app.ad.x.otp.sendCode}
           </button>{' '}
-          <button className="linkbtn" onClick={app.goLogin}>
+          <button type="button" className="linkbtn" onClick={app.goLogin}>
             {app.ui.backSignIn}
           </button>
-        </div>
+        </form>
       )}
 
       {app.authOtp && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+        <form
+          style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            app.doOtp();
+          }}
+        >
           {app.apiMode ? (
             <div className="paybar" style={{ background: '#E4F3EA', color: '#25623F', margin: '0' }}>
               {app.authSentTo}
@@ -51,76 +69,95 @@ export default function ForgotPasswordOtp() {
             </div>
           )}
           <div className="fld">
-            <label className="lbl" htmlFor="otp-in">
+            <label className="lbl" htmlFor={app.authF.otp.id}>
               {app.ad.x.otp.lbl}
             </label>
             <input
-              id="otp-in"
-              className="input otpin"
+              id={app.authF.otp.id}
+              className={`${app.authF.otp.cls} otpin`}
               inputMode="numeric"
               autoComplete="one-time-code"
               maxLength="6"
               placeholder="••••••"
+              aria-invalid={app.authF.otp.invalid}
+              aria-describedby={app.authF.otp.describedBy}
               value={app.otpIn}
               onChange={app.onOtpIn}
+              onBlur={app.onOtpBlur}
             />
+            <FieldError f={app.authF.otp} />
+            {app.authF.otp.bad && !app.apiMode && <span className="mute">({app.otpLeft})</span>}
           </div>
           {app.authErrOn && (
             <p className="err" role="alert" style={{ margin: '0' }}>
               {app.authErr} {!app.apiMode && <span className="mute">({app.otpLeft})</span>}
             </p>
           )}{' '}
-          <button className="btn" onClick={app.doOtp}>
+          <button type="submit" className="btn">
             {app.ad.x.otp.verify}
           </button>
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
-            <button className="linkbtn" onClick={app.resendOtp}>
+            <button type="button" className="linkbtn" onClick={app.resendOtp}>
               {app.ad.x.otp.resend}
             </button>
-            <button className="linkbtn" onClick={app.goLogin}>
+            <button type="button" className="linkbtn" onClick={app.goLogin}>
               {app.ui.backSignIn}
             </button>
           </div>
-        </div>
+        </form>
       )}
 
       {app.authNewPw && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+        <form
+          style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            app.doNewPw();
+          }}
+        >
           <div className="fld">
-            <label className="lbl" htmlFor="np-1">
+            <label className="lbl" htmlFor={app.authF.pw.id}>
               {app.ad.x.otp.pw1}
             </label>
             <input
-              id="np-1"
-              className="input"
+              id={app.authF.pw.id}
+              className={app.authF.pw.cls}
               type="password"
               autoComplete="new-password"
+              aria-invalid={app.authF.pw.invalid}
+              aria-describedby={app.authF.pw.describedBy}
               value={app.pw1}
               onChange={app.onPw1}
+              onBlur={app.onPw1Blur}
             />
+            <FieldError f={app.authF.pw} />
           </div>
           <div className="fld">
-            <label className="lbl" htmlFor="np-2">
+            <label className="lbl" htmlFor={app.authF.pw2.id}>
               {app.ad.x.otp.pw2}
             </label>
             <input
-              id="np-2"
-              className="input"
+              id={app.authF.pw2.id}
+              className={app.authF.pw2.cls}
               type="password"
               autoComplete="new-password"
+              aria-invalid={app.authF.pw2.invalid}
+              aria-describedby={app.authF.pw2.describedBy}
               value={app.pw2}
               onChange={app.onPw2}
+              onBlur={app.onPw2Blur}
             />
+            <FieldError f={app.authF.pw2} />
           </div>
           {app.authErrOn && (
             <p className="err" role="alert" style={{ margin: '0' }}>
               {app.authErr}
             </p>
           )}{' '}
-          <button className="btn" onClick={app.doNewPw}>
+          <button type="submit" className="btn">
             {app.ad.x.otp.save}
           </button>
-        </div>
+        </form>
       )}
 
       {app.authSent && (

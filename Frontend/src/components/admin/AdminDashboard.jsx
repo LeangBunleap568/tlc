@@ -2,6 +2,7 @@ import logo from '../../assets/images/logo.png';
 import { Fragment } from 'react';
 import useApp from '../../hooks/useApp';
 import useOrders from '../../hooks/useOrders';
+import FieldError from '../common/FieldError';
 import ReviewModeration from './ReviewModeration';
 import ThemeTemplateSelector from './ThemeTemplateSelector';
 import UserManagement from './UserManagement';
@@ -608,7 +609,8 @@ export default function AdminDashboard() {
                     <span role="columnheader">{app.ad.hActive}</span>
                   </div>
                   {app.catRows.map((c, i) => (
-                    <div key={i} className="r g-cat" role="row">
+                    <Fragment key={i}>
+                    <div className="r g-cat" role="row">
                       <span className="pthumb">
                         <svg viewBox="0 0 200 240" aria-hidden="true">
                           <path
@@ -621,7 +623,16 @@ export default function AdminDashboard() {
                           />
                         </svg>
                       </span>{' '}
-                      <input className="input" aria-label={app.ad.catEnAria} value={c.en} onChange={c.onEn} />{' '}
+                      <input
+                        id={c.enF.id}
+                        className={c.enF.cls}
+                        aria-label={app.ad.catEnAria}
+                        aria-invalid={c.enF.invalid}
+                        aria-describedby={c.enF.describedBy}
+                        title={c.enF.msg || undefined}
+                        value={c.en}
+                        onChange={c.onEn}
+                      />{' '}
                       <input
                         className="input"
                         lang="km"
@@ -704,6 +715,8 @@ export default function AdminDashboard() {
                         </button>
                       </span>
                     </div>
+                    <FieldError f={c.enF} />
+                    </Fragment>
                   ))}
                 </div>
               </div>
@@ -1160,32 +1173,41 @@ export default function AdminDashboard() {
                   <span role="columnheader">{app.ad.hFee}</span>
                 </div>
                 {app.rateRows.map((r, i) => (
-                  <div key={i} className="r g-ship" role="row">
-                    <span role="cell" style={{ fontWeight: '600' }}>
-                      {r.name}
-                    </span>
-                    <input
-                      className="input"
-                      aria-label={r.label}
-                      inputMode="decimal"
-                      value={r.fee}
-                      onChange={r.onFee}
-                    />
-                  </div>
+                  <Fragment key={i}>
+                    <div className="r g-ship" role="row">
+                      <span role="cell" style={{ fontWeight: '600' }}>
+                        {r.name}
+                      </span>
+                      <input
+                        id={r.f.id}
+                        className={r.f.cls}
+                        aria-label={r.label}
+                        aria-invalid={r.f.invalid}
+                        aria-describedby={r.f.describedBy}
+                        inputMode="decimal"
+                        value={r.fee}
+                        onChange={r.onFee}
+                      />
+                    </div>
+                    <FieldError f={r.f} />
+                  </Fragment>
                 ))}
               </div>
               <div className="setbody">
                 <div className="fld">
-                  <label className="lbl" htmlFor="st-free">
+                  <label className="lbl" htmlFor={app.setF.freeThr.id}>
                     {app.ad.freeThr}
                   </label>
                   <input
-                    id="st-free"
-                    className="input"
+                    id={app.setF.freeThr.id}
+                    className={app.setF.freeThr.cls}
                     inputMode="decimal"
+                    aria-invalid={app.setF.freeThr.invalid}
+                    aria-describedby={app.setF.freeThr.describedBy}
                     value={app.freeThr}
                     onChange={app.onFree}
                   />
+                  <FieldError f={app.setF.freeThr} />
                   <p className="mute sethint">{app.ad.x.thrNote}</p>
                 </div>
                 <p className="mute sethint">{app.ad.x.provTip}</p>
@@ -1224,16 +1246,19 @@ export default function AdminDashboard() {
                 ))}
 
                 <div className="fld">
-                  <label className="lbl" htmlFor="st-to">
+                  <label className="lbl" htmlFor={app.setF.payTimeout.id}>
                     {app.ad.timeout}
                   </label>
                   <input
-                    id="st-to"
-                    className="input"
+                    id={app.setF.payTimeout.id}
+                    className={app.setF.payTimeout.cls}
                     inputMode="numeric"
+                    aria-invalid={app.setF.payTimeout.invalid}
+                    aria-describedby={app.setF.payTimeout.describedBy}
                     value={app.timeoutStr}
                     onChange={app.onTimeout}
                   />
+                  <FieldError f={app.setF.payTimeout} />
                 </div>
                 <p className="mute sethint">{app.ad.timeoutNote}</p>
               </div>
@@ -1245,16 +1270,19 @@ export default function AdminDashboard() {
               </header>
               <div className="setbody">
                 <div className="fld">
-                  <label className="lbl" htmlFor="st-khr">
+                  <label className="lbl" htmlFor={app.setF.khrRate.id}>
                     {app.ad.khrRate}
                   </label>
                   <input
-                    id="st-khr"
-                    className="input"
+                    id={app.setF.khrRate.id}
+                    className={app.setF.khrRate.cls}
                     inputMode="numeric"
+                    aria-invalid={app.setF.khrRate.invalid}
+                    aria-describedby={app.setF.khrRate.describedBy}
                     value={app.khrRateStr}
                     onChange={app.onKhr}
                   />
+                  <FieldError f={app.setF.khrRate} />
                 </div>
               </div>
             </section>
@@ -1504,25 +1532,36 @@ export function OrderDetailModal() {
                 </select>
                 <div style={{ display: 'flex', gap: '8px', marginTop: '8px', flexWrap: 'wrap' }}>
                   <input
-                    className="input"
+                    id={app.newDlF.name.id}
+                    className={app.newDlF.name.cls}
                     style={{ flex: '1 1 140px' }}
                     aria-label={app.apiText.name}
+                    aria-invalid={app.newDlF.name.invalid}
+                    aria-describedby={app.newDlF.name.describedBy}
                     placeholder={app.apiText.name}
                     value={app.newDl.name}
                     onChange={app.onNewDlName}
                   />
                   <input
-                    className="input"
+                    id={app.newDlF.phone.id}
+                    className={app.newDlF.phone.cls}
                     style={{ flex: '1 1 120px' }}
+                    type="tel"
+                    inputMode="tel"
                     aria-label={app.apiText.phone}
+                    aria-invalid={app.newDlF.phone.invalid}
+                    aria-describedby={app.newDlF.phone.describedBy}
                     placeholder={app.apiText.phone}
                     value={app.newDl.phone}
                     onChange={app.onNewDlPhone}
+                    onBlur={app.onNewDlPhoneBlur}
                   />
                   <button className="btn btn-ghost btn-sm" onClick={app.aoAddDeliverer}>
                     {app.apiText.addDeliverer}
                   </button>
                 </div>
+                <FieldError f={app.newDlF.name} />
+                <FieldError f={app.newDlF.phone} />
               </>
             ) : (
               <div>{app.ao.delivererName || '—'}</div>
@@ -1796,10 +1835,18 @@ export function ContentEditorModal() {
               >
                 <div className="formgrid">
                   <div className="fld">
-                    <label className="lbl" htmlFor="ed-cen">
+                    <label className="lbl" htmlFor={app.edF.slides.id}>
                       {app.ad.x.cc.capEn}
                     </label>
-                    <input id="ed-cen" className="input" value={app.edv.en} onChange={app.onEdEn} />
+                    <input
+                      id={app.edF.slides.id}
+                      className={app.edF.slides.cls}
+                      aria-invalid={app.edF.slides.invalid}
+                      aria-describedby={app.edF.slides.describedBy}
+                      value={app.edv.en}
+                      onChange={app.onEdEn}
+                    />
+                    <FieldError f={app.edF.slides} />
                   </div>{' '}
                   <div className="fld">
                     <label className="lbl" htmlFor="ed-ckm">
@@ -1853,10 +1900,18 @@ export function ContentEditorModal() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <div className="formgrid">
                 <div className="fld">
-                  <label className="lbl" htmlFor="ed-ten">
+                  <label className="lbl" htmlFor={app.edF.ways.id}>
                     {app.ad.x.cc.titleEn}
                   </label>
-                  <input id="ed-ten" className="input" value={app.edv.en} onChange={app.onEdEn} />
+                  <input
+                    id={app.edF.ways.id}
+                    className={app.edF.ways.cls}
+                    aria-invalid={app.edF.ways.invalid}
+                    aria-describedby={app.edF.ways.describedBy}
+                    value={app.edv.en}
+                    onChange={app.onEdEn}
+                  />
+                  <FieldError f={app.edF.ways} />
                 </div>{' '}
                 <div className="fld">
                   <label className="lbl" htmlFor="ed-tkm">
@@ -1928,10 +1983,18 @@ export function ContentEditorModal() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <div className="formgrid">
                 <div className="fld">
-                  <label className="lbl" htmlFor="ed-pten">
+                  <label className="lbl" htmlFor={app.edF.ten.id}>
                     {app.ad.x.cc.titleEn}
                   </label>
-                  <input id="ed-pten" className="input" value={app.edv.ten} onChange={app.onEdTen} />
+                  <input
+                    id={app.edF.ten.id}
+                    className={app.edF.ten.cls}
+                    aria-invalid={app.edF.ten.invalid}
+                    aria-describedby={app.edF.ten.describedBy}
+                    value={app.edv.ten}
+                    onChange={app.onEdTen}
+                  />
+                  <FieldError f={app.edF.ten} />
                 </div>{' '}
                 <div className="fld">
                   <label className="lbl" htmlFor="ed-ptkm">
@@ -1948,16 +2011,19 @@ export function ContentEditorModal() {
               </div>
               <div className="formgrid">
                 <div className="fld">
-                  <label className="lbl" htmlFor="ed-ben">
+                  <label className="lbl" htmlFor={app.edF.ben.id}>
                     {app.ad.x.cc.bodyEn}
                   </label>
                   <textarea
-                    id="ed-ben"
-                    className="input"
+                    id={app.edF.ben.id}
+                    className={app.edF.ben.cls}
                     style={{ minHeight: '150px' }}
+                    aria-invalid={app.edF.ben.invalid}
+                    aria-describedby={app.edF.ben.describedBy}
                     value={app.edv.ben}
                     onChange={app.onEdBen}
                   />
+                  <FieldError f={app.edF.ben} />
                 </div>{' '}
                 <div className="fld">
                   <label className="lbl" htmlFor="ed-bkm">
