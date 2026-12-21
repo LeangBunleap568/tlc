@@ -7444,3 +7444,2053 @@
 .tlc .shop .empty h3 {
   font-size: var(--fs-2xl);
 }
+
+/* ════════════════════════════════════════════════════════════════
+   Hero lookbook card — carousel redesign
+   Appended to components.css on purpose: this file is imported after
+   hero.css, so these rules land last without specificity games.
+
+   What was wrong, and what this does about it:
+   1. The photo filled only 84% x 88% of a 540x600 stage, so the card
+      had no real edge — the arrows and the caption drifted into the
+      leftover space. The frame now fills the stage.
+   2. The caption was a white pill hanging off the photo's bottom-left
+      corner. It is now a label on the photo, over a soft scrim.
+   3. Prev, dots and next were three unrelated floating things. They
+      are one control row beneath the card.
+   4. The full-bleed dashed squiggle ran across the headline and got
+      sliced off by the viewport. In its place, a blush panel offset
+      behind the card, which frames the photo instead of fighting it.
+   ════════════════════════════════════════════════════════════════ */
+
+/* ── 1. No more full-bleed squiggle behind the whole hero ───────── */
+.tlc .herobg::after {
+  display: none !important;
+}
+.tlc .heroart::before {
+  opacity: 0.4;
+}
+
+/* ── 2. The stage is the card ───────────────────────────────────── */
+.tlc .herobg .carousel {
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+}
+.tlc .herobg .cstage {
+  aspect-ratio: 4 / 5;
+  isolation: isolate;
+}
+
+/* offset mat behind the photo: gives the card weight and a shadow
+   to sit against, instead of floating in empty background */
+.tlc .herobg .cstage::before {
+  content: '';
+  position: absolute;
+  inset: 28px -28px -28px 28px;
+  border-radius: 28px;
+  border: 1.5px dashed rgba(195, 161, 115, 0.7);
+  background: linear-gradient(145deg, rgba(231, 163, 184, 0.3), rgba(195, 161, 115, 0.2));
+  z-index: 0;
+  pointer-events: none;
+}
+.tlc.dark .herobg .cstage::before {
+  border-color: rgba(195, 161, 115, 0.35);
+  background: linear-gradient(145deg, rgba(240, 141, 174, 0.12), rgba(195, 161, 115, 0.08));
+}
+
+/* ── 3. The frame fills the stage; the crown still varies by shape ─ */
+.tlc .herobg .cstage .pframe {
+  left: 0 !important;
+  top: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 24px;
+  box-shadow:
+    0 2px 2px rgba(27, 24, 25, 0.04),
+    0 30px 60px -28px rgba(110, 30, 62, 0.45);
+}
+.tlc .herobg .cstage .pf-rnd {
+  border-radius: 24px;
+}
+.tlc .herobg .cstage .pf-arch {
+  border-radius: 220px 220px 24px 24px;
+}
+.tlc .herobg .cstage .pf-circ {
+  border-radius: 50% 50% 24px 24px / 34% 34% 24px 24px;
+}
+
+/* ── 4. Caption sits on the photo, over a scrim ─────────────────── */
+.tlc .herobg .cstage .pframe::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 46%;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    to top,
+    rgba(24, 17, 20, 0.66) 0%,
+    rgba(24, 17, 20, 0.32) 40%,
+    rgba(24, 17, 20, 0) 100%
+  );
+}
+.tlc .herobg .cstage .ccap {
+  left: 22px !important;
+  right: auto !important;
+  bottom: 20px !important;
+  translate: none !important;
+  z-index: 3;
+  display: block;
+  width: fit-content;
+  max-width: calc(100% - 44px);
+  padding: 0 !important;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: #fff;
+  font-size: var(--fs-xs) !important;
+  font-weight: 600;
+  letter-spacing: 0.16em !important;
+  text-transform: uppercase;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tlc .herobg .cstage .ccap::before {
+  content: '';
+  display: block;
+  width: 26px;
+  height: 2px;
+  margin-bottom: 9px;
+  border-radius: 2px;
+  background: var(--ds-rose2);
+}
+.tlc.kmui .herobg .cstage .ccap {
+  font-size: var(--fs-km-sm) !important;
+  line-height: var(--lh-km) !important;
+  letter-spacing: 0 !important;
+  text-transform: none;
+}
+
+/* ── 5. One control row under the card ──────────────────────────── */
+.tlc .herobg .cnav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-4);
+}
+.tlc .herobg .cnav .cbtn {
+  position: static !important;
+  flex: none;
+  margin: 0 !important;
+  width: 44px !important;
+  height: 44px !important;
+  border: 1px solid var(--c-line);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  box-shadow: 0 1px 2px rgba(27, 24, 25, 0.05);
+  transition:
+    background 0.2s var(--ds-ease),
+    border-color 0.2s var(--ds-ease),
+    box-shadow 0.2s var(--ds-ease);
+}
+.tlc .herobg .cnav .cbtn svg {
+  stroke: currentColor;
+}
+.tlc .herobg .cnav .cbtn:hover {
+  transform: none;
+  background: var(--ds-blush);
+  border-color: var(--ds-rose2);
+  box-shadow: 0 8px 18px -10px rgba(110, 30, 62, 0.55);
+}
+.tlc .herobg .cnav .cdots {
+  margin: 0 !important;
+}
+.tlc .herobg .cnav .cdot.on {
+  background: var(--ds-rose);
+}
+
+/* ── 6. Phones: same card, tighter offsets, no horizontal spill ─── */
+@media (max-width: 767px) {
+  .tlc .herobg .carousel {
+    max-width: min(320px, 100% - 32px) !important;
+  }
+  .tlc .herobg .cstage::before {
+    inset: 14px -14px -14px 14px;
+    border-radius: 22px;
+  }
+  .tlc .herobg .cstage .pframe {
+    border-radius: 20px;
+  }
+  .tlc .herobg .cstage .pf-arch {
+    border-radius: 160px 160px 20px 20px;
+  }
+  .tlc .herobg .cstage .ccap {
+    left: 14px !important;
+    bottom: 14px !important;
+    max-width: calc(100% - 28px);
+  }
+  .tlc .herobg .cstage .ccap::before {
+    width: 20px;
+    margin-bottom: 7px;
+  }
+  .tlc .herobg .cnav {
+    margin-top: var(--sp-3);
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   Avatar colour — the customer's own initial badge
+   One class carries three tokens: --av1/--av2 paint the badge
+   gradient, --avc tints the profile cover behind it. Every place the
+   initial appears (nav, drawer, profile cover, edit form) takes the
+   same class, so one choice changes all of them.
+   Gradients run mid → deep so the white letter keeps its contrast on
+   both ends, in light and dark mode alike.
+   ════════════════════════════════════════════════════════════════ */
+.av-rose {
+  --av1: #d9638a;
+  --av2: #8e2449;
+  --avc: #b0204e;
+}
+.av-plum {
+  --av1: #8a66bd;
+  --av2: #46276f;
+  --avc: #6a35a8;
+}
+.av-gold {
+  --av1: #a8752c;
+  --av2: #6d4817;
+  --avc: #a8752c;
+}
+.av-sage {
+  --av1: #4f9168;
+  --av2: #2b5c3f;
+  --avc: #2f7d52;
+}
+.av-ocean {
+  --av1: #3f86b3;
+  --av2: #1b4a6b;
+  --avc: #1f6b9c;
+}
+.av-slate {
+  --av1: #68727f;
+  --av2: #353c46;
+  --avc: #4a5563;
+}
+
+/* The badge itself, at each of its sizes. These selectors are written
+   long enough to outrank the dark-mode avatar rules in navbar.css, which
+   are .tlc.dark .nav .acctbtn .avatar and friends. */
+.tlc .nav .acctbtn .avatar,
+.tlc .mlink.macct .avatar,
+.tlc.dark .nav .acctbtn .avatar,
+.tlc.dark .acctbtn .avatar,
+.tlc.dark .mlink.macct .avatar,
+.tlc .pcmain .profav,
+.tlc .ep2who .ep2av {
+  background: linear-gradient(135deg, var(--av1, #d9638a), var(--av2, #8e2449));
+  color: #fff;
+}
+.tlc .profav.big {
+  transition:
+    background 0.3s var(--ds-ease),
+    border-color 0.3s var(--ds-ease);
+}
+
+/* the cover behind the big badge picks up the same hue */
+.tlc .pcover.av-rose,
+.tlc .pcover.av-plum,
+.tlc .pcover.av-gold,
+.tlc .pcover.av-sage,
+.tlc .pcover.av-ocean,
+.tlc .pcover.av-slate {
+  background: linear-gradient(120deg, #1c1b1b 0%, #3a2a31 55%, var(--avc) 130%);
+  transition: background 0.35s var(--ds-ease);
+}
+
+/* ── The swatch row on the edit-profile form ───────────────────── */
+.tlc .avpick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-top: var(--sp-1);
+}
+.tlc .avdot {
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.tlc .avdot .avdoti {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--av1), var(--av2));
+  box-shadow: 0 1px 2px rgba(27, 24, 25, 0.18);
+  transition:
+    transform 0.2s var(--ds-ease),
+    box-shadow 0.2s var(--ds-ease);
+}
+.tlc .avdot:hover .avdoti {
+  transform: scale(1.12);
+}
+.tlc .avdot.on .avdoti {
+  transform: scale(1.06);
+  box-shadow:
+    0 0 0 2px var(--c-surface),
+    0 0 0 4px var(--av2);
+}
+.tlc .avdot:focus-visible {
+  outline: 2px solid var(--c-rose);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tlc .avdot .avdoti,
+  .tlc .pcover,
+  .tlc .profav.big {
+    transition: none;
+  }
+  .tlc .avdot:hover .avdoti {
+    transform: none;
+  }
+}
+
+/* ---------- Order placed (receipt screen) ---------- */
+.tlc .okx {
+  --okx-card: #fff;
+  --okx-line: #e9e6e7;
+  --okx-soft: #f7f5f6;
+  --okx-ink: var(--ds-ink, #1b1819);
+  --okx-mute: var(--ds-muted, #6f696b);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 16px;
+  padding-bottom: 16px;
+  color: var(--okx-ink);
+}
+.tlc.dark .okx {
+  --okx-card: #222224;
+  --okx-line: #323235;
+  --okx-soft: #1b1b1c;
+}
+.okx-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 4px 0 2px;
+}
+.okx-mark.okmark {
+  width: 60px;
+  height: 60px;
+  box-shadow:
+    0 10px 24px rgba(14, 159, 110, 0.3),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+}
+.okx-title.serif {
+  margin: 4px 0 0;
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+.okx-sub {
+  margin: 0;
+  font-size: 14px;
+  color: var(--okx-mute);
+}
+.tlc.dark .okx .okchip {
+  background: rgba(14, 159, 110, 0.16);
+  color: #6ee7b7;
+  box-shadow: inset 0 0 0 1px rgba(110, 231, 183, 0.28);
+}
+.tlc.dark .okx .okchip::before {
+  background: #34d399;
+}
+
+/* receipt */
+.okx-receipt {
+  position: relative;
+  background: var(--okx-card);
+  border: 1px solid var(--okx-line);
+  border-radius: 16px;
+  padding: 14px 16px 0;
+  box-shadow: 0 1px 2px rgba(28, 27, 27, 0.04);
+}
+.okx-lbl {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--okx-mute);
+}
+.okx-rhead {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px dashed var(--okx-line);
+}
+.okx-no {
+  font-size: 17px;
+  letter-spacing: 0.02em;
+}
+.okx-date {
+  font-size: 12px;
+  color: var(--okx-mute);
+  white-space: nowrap;
+}
+.okx-items {
+  list-style: none;
+  margin: 0;
+  padding: 6px 0;
+  display: grid;
+  max-height: 168px;
+  overflow-y: auto;
+}
+.okx-items li {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+}
+.okx-thumb {
+  position: relative;
+  width: 40px;
+  height: 48px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--okx-soft);
+  display: grid;
+  place-items: center;
+}
+.okx-thumb svg {
+  width: 28px;
+  height: 34px;
+}
+.okx-thumb img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.okx-iname {
+  display: grid;
+  min-width: 0;
+  line-height: 1.3;
+}
+.okx-iname b {
+  font-size: 14px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.okx-iname small {
+  font-size: 12px;
+  color: var(--okx-mute);
+}
+.okx-iprice {
+  font-size: 14px;
+  font-weight: 600;
+}
+.okx-sums {
+  display: grid;
+  gap: 6px;
+  padding: 12px 0;
+  border-top: 1px dashed var(--okx-line);
+  font-size: 14px;
+}
+.okx-sums > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--okx-mute);
+}
+.okx-total {
+  margin-top: 4px;
+  align-items: baseline;
+  color: var(--okx-ink) !important;
+  font-weight: 600;
+}
+.okx-total > span:last-child {
+  display: grid;
+  justify-items: end;
+}
+.okx-total b {
+  font-size: 22px;
+  font-weight: 700;
+}
+.okx-total small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--okx-mute);
+}
+/* paid strip with a torn-receipt edge */
+.okx-paid {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 -16px;
+  padding: 11px 16px 14px;
+  border-radius: 0 0 15px 15px;
+  background: var(--okx-soft);
+  border-top: 1px solid var(--okx-line);
+  font-size: 13px;
+  color: var(--okx-mute);
+}
+.okx-paid b {
+  margin-left: auto;
+  color: var(--okx-ink);
+  font-weight: 600;
+}
+.okx-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #d9a326;
+  box-shadow: 0 0 0 3px rgba(217, 163, 38, 0.18);
+}
+.okx-paid.on .okx-dot {
+  background: var(--ok, #0e9f6e);
+  box-shadow: 0 0 0 3px rgba(14, 159, 110, 0.18);
+}
+.okx-paid.on {
+  background: var(--ok-bg, #e7f6ef);
+  color: var(--ok-ink, #046c4e);
+  border-top-color: var(--ok-line, #b7e3cf);
+}
+.tlc.dark .okx-paid.on {
+  background: rgba(14, 159, 110, 0.12);
+  color: #6ee7b7;
+  border-top-color: rgba(110, 231, 183, 0.22);
+}
+
+/* next steps: one line instead of a tall list */
+.okx-next {
+  background: var(--okx-card);
+  border: 1px solid var(--okx-line);
+  border-radius: 16px;
+  padding: 14px 16px;
+}
+.okx-track {
+  position: relative;
+  margin: 14px 0 10px;
+}
+.okx-bar {
+  position: absolute;
+  left: 12.5%;
+  right: 12.5%;
+  top: 6px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--okx-line);
+}
+.okx-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--okx-p, 0%);
+  background: var(--okx-ink);
+  border-radius: 2px;
+  transition: width 0.6s var(--ds-ease, ease);
+}
+.okx-track ol {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+.okx-track li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  text-align: center;
+}
+.okx-pt {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--okx-card);
+  border: 2px solid var(--okx-line);
+}
+.okx-track li.done .okx-pt {
+  background: var(--okx-ink);
+  border-color: var(--okx-ink);
+}
+.okx-track li.cur .okx-pt {
+  border-color: var(--ok, #0e9f6e);
+  background: var(--ok, #0e9f6e);
+  box-shadow: 0 0 0 4px rgba(14, 159, 110, 0.18);
+}
+.okx-pl {
+  font-size: 12px;
+  line-height: 1.25;
+  color: var(--okx-mute);
+}
+.okx-track li.done .okx-pl,
+.okx-track li.cur .okx-pl {
+  color: var(--okx-ink);
+  font-weight: 600;
+}
+.okx-now {
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--okx-soft);
+  font-size: 13px;
+  color: var(--okx-mute);
+}
+.okx-now b {
+  color: var(--okx-ink);
+}
+.okx-note {
+  margin: 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--okx-mute);
+}
+.okx-foot.drawerfoot {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.okx-foot .btn {
+  width: 100%;
+  padding-left: 12px;
+  padding-right: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.okx-hero .okring {
+  inset: -4px;
+}
+.kmui .okx-title.serif {
+  font-size: 21px;
+}
+.kmui .okx-pl {
+  font-size: 11.5px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .okx-bar::after {
+    transition: none;
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   Admin login — nicer "Admin only" badge and sign-in button
+   (SignInModal, admin form: .adminbadge + .authbtn.adminsubmit)
+   ════════════════════════════════════════════════════════════════ */
+.tlc .adminbadge {
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #fbeaf0;
+  color: #b93a64;
+  border: 1px dashed #e7a3b8;
+  font-size: 13px;
+  font-weight: 600;
+}
+.tlc.dark .adminbadge {
+  background: #2a1f24;
+  color: #f08dae;
+  border-color: #b95f7e;
+}
+
+.tlc .authbtn.adminsubmit {
+  position: relative;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 18px;
+  gap: 10px;
+  border: 0;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #1b1819 0%, #3a2a31 100%);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  box-shadow: 0 12px 24px -14px rgba(27, 24, 25, 0.7);
+  overflow: hidden;
+  transition:
+    transform 0.25s var(--ds-ease, ease),
+    box-shadow 0.25s,
+    background 0.3s;
+}
+.tlc .authbtn.adminsubmit .aslock {
+  flex: none;
+  color: #f08dae;
+}
+.tlc .authbtn.adminsubmit .asarrow {
+  flex: none;
+  margin-left: auto;
+  opacity: 0.7;
+  transition: transform 0.25s var(--ds-ease, ease);
+}
+/* text in the middle, icons at the ends */
+.tlc .authbtn.adminsubmit .astxt {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+/* soft shine that sweeps across on hover */
+.tlc .authbtn.adminsubmit::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.16) 50%, transparent 65%);
+  transform: translateX(-100%);
+  pointer-events: none;
+}
+.tlc .authbtn.adminsubmit:hover {
+  transform: translateY(-1px);
+  background: linear-gradient(135deg, #b93a64 0%, #8f2a4c 100%);
+  box-shadow: 0 14px 26px -12px rgba(185, 58, 100, 0.6);
+}
+.tlc .authbtn.adminsubmit:hover .aslock {
+  color: #fff;
+}
+.tlc .authbtn.adminsubmit:hover .asarrow {
+  opacity: 1;
+  transform: translateX(3px);
+}
+.tlc .authbtn.adminsubmit:hover::after {
+  transform: translateX(100%);
+  transition: transform 0.7s ease;
+}
+.tlc .authbtn.adminsubmit:active {
+  transform: translateY(0) scale(0.99);
+}
+.tlc .authbtn.adminsubmit:focus-visible {
+  outline: 2px solid #b93a64;
+  outline-offset: 3px;
+}
+/* while signing in: spinner replaces the lock, no arrow */
+.tlc .authbtn.adminsubmit.busy .aslock,
+.tlc .authbtn.adminsubmit.busy .asarrow {
+  display: none;
+}
+.tlc .authbtn.adminsubmit .spin {
+  color: #f08dae;
+}
+.tlc.kmui .authbtn.adminsubmit {
+  font-family: 'Kantumruy Pro', 'Noto Sans Khmer', sans-serif;
+  letter-spacing: 0;
+}
+.tlc.dark .authbtn.adminsubmit {
+  background: linear-gradient(135deg, #f6f2f3 0%, #e9dde2 100%);
+  color: #1b1819;
+}
+.tlc.dark .authbtn.adminsubmit .aslock,
+.tlc.dark .authbtn.adminsubmit .spin {
+  color: #b93a64;
+}
+.tlc.dark .authbtn.adminsubmit:hover {
+  background: linear-gradient(135deg, #f08dae 0%, #e7a3b8 100%);
+  color: #1b1819;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tlc .authbtn.adminsubmit,
+  .tlc .authbtn.adminsubmit:hover {
+    transform: none;
+  }
+  .tlc .authbtn.adminsubmit:hover::after {
+    transition: none;
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   Product card hover — "C · Slide-up Quick add"
+   Mouse/trackpad screens only: Quick add stays hidden so the photo is
+   clean, then slides up from the bottom of the photo on hover or when
+   the card has keyboard focus. Phones keep the small round button.
+   ════════════════════════════════════════════════════════════════ */
+@media (hover: hover) and (min-width: 641px) {
+  .tlc .pcard .qadd {
+    opacity: 0 !important;
+    transform: translateY(18px) scale(0.96) !important;
+    pointer-events: none;
+    transition:
+      opacity 0.3s ease,
+      transform 0.45s cubic-bezier(0.22, 0.8, 0.3, 1),
+      background 0.2s,
+      box-shadow 0.3s !important;
+  }
+  .tlc .pcard:hover .qadd,
+  .tlc .pcard:focus-within .qadd {
+    opacity: 1 !important;
+    transform: none !important;
+    pointer-events: auto;
+  }
+  .tlc .pcard .qadd:active {
+    transform: scale(0.97) !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tlc .pcard .qadd {
+    transform: none !important;
+    transition: opacity 0.2s !important;
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   Product popup — "B · Thumbnail strip + soft blur-in"
+   .pmnav     ‹ [thumbs] ›  1 / 16   (under Add to Cart)
+   .pmslide   photo slides in from the side you moved to (.from-next / .from-prev)
+   .pmword    title words blur in one by one
+   .odo       price digits roll like an odometer when the price changes
+   ════════════════════════════════════════════════════════════════ */
+.pmstage {
+  position: relative;
+}
+.pmstage .pmslide {
+  animation: pmInNext 0.55s cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+.pmstage.from-prev .pmslide {
+  animation-name: pmInPrev;
+}
+@keyframes pmInNext {
+  from {
+    opacity: 0;
+    transform: translateX(40%) scale(0.96);
+  }
+}
+@keyframes pmInPrev {
+  from {
+    opacity: 0;
+    transform: translateX(-40%) scale(0.96);
+  }
+}
+
+/* title */
+.pmword {
+  display: inline-block;
+  animation: pmWord 0.5s ease backwards;
+  animation-delay: var(--wd, 0ms);
+}
+@keyframes pmWord {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateY(6px);
+  }
+}
+
+/* price odometer */
+.pmprice {
+  font-variant-numeric: tabular-nums;
+}
+.odo {
+  display: inline-flex;
+  align-items: flex-end;
+  line-height: 1.2;
+}
+.odod {
+  display: inline-block;
+  height: 1.2em;
+  overflow: hidden;
+}
+.odocol {
+  display: block;
+  text-align: center;
+  transform: translateY(calc(var(--d, 0) * -1.2em));
+  transition: transform 0.7s cubic-bezier(0.22, 0.8, 0.3, 1);
+  transition-delay: var(--dl, 0ms);
+}
+.odoch {
+  display: inline-block;
+}
+
+/* nav strip */
+.pmnav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px dashed #ede8ea;
+}
+.pmnavbtn {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 0;
+  background: #1b1819;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    transform 0.25s;
+}
+.pmnavbtn:hover {
+  background: #b93a64;
+}
+.pmnavbtn:active {
+  transform: scale(0.94);
+}
+.pmnavbtn:focus-visible,
+.pmthumb:focus-visible {
+  outline: 2px solid #b93a64;
+  outline-offset: 3px;
+}
+.pmthumbs {
+  display: flex;
+  gap: 6px;
+  flex: 1;
+  justify-content: center;
+  min-width: 0;
+}
+.pmthumb {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 50px;
+  padding: 0;
+  border-radius: 8px;
+  border: 2px solid transparent;
+  overflow: hidden;
+  cursor: pointer;
+  opacity: 0.5;
+  transition:
+    opacity 0.25s,
+    border-color 0.25s,
+    transform 0.25s;
+}
+.pmthumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.pmthumb:hover {
+  opacity: 0.85;
+  transform: translateY(-2px);
+}
+.pmthumb.on {
+  opacity: 1;
+  border-color: #b93a64;
+  cursor: default;
+}
+.pmcount {
+  flex: none;
+  min-width: 52px;
+  text-align: right;
+  font-size: 13px;
+  color: #6f696b;
+  font-variant-numeric: tabular-nums;
+}
+
+/* dark mode */
+.tlc.dark .pmnav {
+  border-top-color: #33292d;
+}
+.tlc.dark .pmnavbtn {
+  background: #f6f2f3;
+  color: #1b1819;
+}
+.tlc.dark .pmnavbtn:hover {
+  background: #f08dae;
+}
+.tlc.dark .pmthumb.on {
+  border-color: #f08dae;
+}
+.tlc.dark .pmcount {
+  color: #aba4a7;
+}
+
+/* phones: fewer thumbnails */
+@media (max-width: 480px) {
+  .pmthumb:nth-child(n + 4) {
+    display: none;
+  }
+  .pmcount {
+    min-width: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pmstage .pmslide,
+  .pmword {
+    animation: none;
+  }
+  .odocol {
+    transition: none;
+  }
+}
+
+/* Product popup nav: an older rule paints every svg in the popup dark,
+   so the arrows vanished on the black buttons. Force them white here. */
+.tlc .pmnav .pmnavbtn svg,
+.tlc .pmnav .pmnavbtn svg path {
+  stroke: #fff !important;
+  fill: none !important;
+  color: #fff !important;
+}
+.tlc.dark .pmnav .pmnavbtn svg,
+.tlc.dark .pmnav .pmnavbtn svg path {
+  stroke: #1b1819 !important;
+  color: #1b1819 !important;
+}
+
+/* ════════════════════════════════════════════════════════════════
+   Profile page — "3 · Closet rail"  (UserProfile.jsx)
+   Light card header with a gold clothes rail across the top, the last
+   3 pieces you bought hang on the right, one rose tone for the stats,
+   EN/ខ្មែរ switch, password shortcut and a quiet sign-out row.
+   ════════════════════════════════════════════════════════════════ */
+.tlc .prof2 .pcover.pcrail,
+.tlc .prof2 .pcover.pcrail[class*='av-'] {
+  background: #fff !important;
+  color: #1b1819;
+  border: 1px solid #f3dde5;
+  box-shadow: 0 18px 40px -28px rgba(110, 30, 62, 0.45);
+}
+.tlc .prof2 .pcrail .pcbg {
+  display: none;
+}
+/* the gold rail */
+.tlc .prof2 .pcrod {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  top: 16px;
+  height: 5px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #c3a173, #ead9b6 50%, #c3a173);
+  box-shadow: 0 2px 4px rgba(150, 120, 70, 0.25);
+}
+.tlc .prof2 .pcrail .pcmain {
+  padding: 40px 28px 26px;
+}
+.tlc .prof2 .pcrail .profid h2 {
+  color: #1b1819;
+}
+.tlc .prof2 .pcrail .profid p {
+  color: #6f696b;
+}
+.tlc .prof2 .pcrail .profid .pcpieces {
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: #8a6a3b;
+}
+.tlc .prof2 .pcrail .pchip {
+  background: #f7f1ea;
+  border-color: #eadfcf;
+  color: #8a6a3b;
+}
+.tlc .prof2 .pcrail .profav.big {
+  box-shadow: 0 0 0 3px #fff, 0 0 0 5px #c3a173;
+}
+/* pieces hanging from the rail */
+.tlc .prof2 .pchang {
+  display: flex;
+  gap: 10px;
+  margin-left: auto;
+  align-self: flex-start;
+  margin-top: -22px;
+}
+.tlc .prof2 .pchangit {
+  position: relative;
+  width: 54px;
+  height: 70px;
+  border-radius: 10px;
+  overflow: visible;
+  transform-origin: 50% -16px;
+  animation: pcSwing 4s ease-in-out infinite;
+}
+.tlc .prof2 .pchangit:nth-child(2) {
+  animation-delay: -1.3s;
+}
+.tlc .prof2 .pchangit:nth-child(3) {
+  animation-delay: -2.6s;
+}
+.tlc .prof2 .pchangit::before {
+  /* the hanger hook */
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -16px;
+  width: 12px;
+  height: 14px;
+  margin-left: -6px;
+  border: 2px solid #c3a173;
+  border-bottom: 0;
+  border-radius: 7px 7px 0 0;
+}
+.tlc .prof2 .pchangit img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 2px solid #fff;
+  box-shadow: 0 8px 16px -10px rgba(27, 24, 25, 0.6);
+  display: block;
+}
+@keyframes pcSwing {
+  0%,
+  100% {
+    transform: rotate(-2.5deg);
+  }
+  50% {
+    transform: rotate(2.5deg);
+  }
+}
+.tlc .prof2 .pcrail .pcedit {
+  margin-left: 0;
+  background: #b93a64 !important;
+  border-color: #b93a64 !important;
+  color: #fff !important;
+}
+.tlc .prof2 .pcrail .pcedit svg {
+  stroke: #fff !important;
+  color: #fff !important;
+}
+.tlc .prof2 .pcrail .pcedit:hover {
+  background: #9e2f54 !important;
+}
+
+/* stats: one rose tone + a small bar */
+.tlc .prof2 .pstat2 .psic,
+.tlc .prof2 .pstat2.t1 .psic,
+.tlc .prof2 .pstat2.t2 .psic,
+.tlc .prof2 .pstat2.t3 .psic,
+.tlc .prof2 .pstat2.t4 .psic {
+  background: #fbeaf0 !important;
+  color: #b93a64 !important;
+}
+.tlc .prof2 .pstat2 {
+  position: relative;
+  overflow: hidden;
+}
+.tlc .prof2 .pstat2::after {
+  content: '';
+  position: absolute;
+  left: 14px;
+  bottom: 0;
+  width: 36px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: #c3a173;
+  transition: width 0.35s var(--ds-ease, ease);
+}
+.tlc .prof2 .pstat2.t2::after {
+  background: #b93a64;
+}
+.tlc .prof2 .pstat2:hover::after {
+  width: calc(100% - 28px);
+}
+
+/* EN / ខ្មែរ switch */
+.tlc .plangseg {
+  margin-left: auto;
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: #f3eef0;
+}
+.tlc .plangseg button {
+  min-height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #6f696b;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tlc .plangseg button.on {
+  background: #fff;
+  color: #b93a64;
+  box-shadow: 0 1px 3px rgba(27, 24, 25, 0.1);
+}
+.tlc .plangseg button:focus-visible {
+  outline: 2px solid #b93a64;
+  outline-offset: 2px;
+}
+
+/* quiet sign-out row */
+.tlc .prof2 .psignout {
+  padding: 6px 4px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.tlc .prof2 .psoshort {
+  font-size: 12.5px;
+  color: #8a8386;
+}
+.tlc .prof2 .psignout .sobtn {
+  min-width: 0;
+  background: #fff !important;
+  border: 1px solid #f3dde5 !important;
+  color: #b93a64 !important;
+}
+.tlc .prof2 .psignout .sobtn svg {
+  stroke: #b93a64 !important;
+}
+.tlc .prof2 .psignout .sobtn:hover {
+  background: #fbeaf0 !important;
+}
+
+/* dark mode */
+.tlc.dark .prof2 .pcover.pcrail,
+.tlc.dark .prof2 .pcover.pcrail[class*='av-'] {
+  background: #1d1a1b !important;
+  border-color: #33292d;
+  color: #f6f2f3;
+}
+.tlc.dark .prof2 .pcrail .profid h2 {
+  color: #f6f2f3;
+}
+.tlc.dark .prof2 .pcrail .profid p {
+  color: #aba4a7;
+}
+.tlc.dark .prof2 .pcrail .pchip {
+  background: #2a2420;
+  border-color: #3a3128;
+  color: #d6b98a;
+}
+.tlc.dark .prof2 .pchangit img {
+  border-color: #1d1a1b;
+}
+.tlc.dark .prof2 .pstat2 .psic {
+  background: #2a1f24 !important;
+  color: #f08dae !important;
+}
+.tlc.dark .plangseg {
+  background: #241d20;
+}
+.tlc.dark .plangseg button.on {
+  background: #33292d;
+  color: #f08dae;
+}
+.tlc.dark .prof2 .psignout .sobtn {
+  background: transparent !important;
+  border-color: #3a2a31 !important;
+  color: #f08dae !important;
+}
+
+/* phones */
+@media (max-width: 640px) {
+  .tlc .prof2 .pcrail .pcmain {
+    padding: 34px 18px 20px;
+  }
+  .tlc .prof2 .pchang {
+    order: 3;
+    margin: 6px 0 0;
+    width: 100%;
+  }
+  .tlc .prof2 .pchangit {
+    width: 44px;
+    height: 58px;
+  }
+  .tlc .prof2 .pcrail .pcedit {
+    order: 4;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tlc .prof2 .pchangit {
+    animation: none;
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   My orders — "E · Receipt tickets"  (MyOrders.jsx, .ocard.tkt)
+   Each order looks like a paper shop receipt: brand line, monospace
+   order no., dashed tear line with side notches, and the status as a
+   tilted rubber stamp (.badge.ostamp keeps the status colour).
+   ════════════════════════════════════════════════════════════════ */
+.tlc .ocard.tkt {
+  border-radius: 14px !important;
+  border: 1px solid #ece4dc !important;
+  background: #fffdfa !important;
+  box-shadow:
+    0 1px 0 rgba(27, 24, 25, 0.03),
+    0 14px 30px -22px rgba(60, 40, 20, 0.45) !important;
+  overflow: visible;
+}
+/* zig-zag top edge like a torn receipt */
+.tlc .ocard.tkt::before {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: -6px;
+  height: 7px;
+  background:
+    linear-gradient(-45deg, #fffdfa 4px, transparent 0) 0 0 / 10px 7px repeat-x,
+    linear-gradient(45deg, #fffdfa 4px, transparent 0) 0 0 / 10px 7px repeat-x;
+  pointer-events: none;
+}
+.tlc .ocard.tkt {
+  position: relative;
+}
+.tlc .ocard.tkt .ohead {
+  background: transparent !important;
+  border-bottom: 2px dashed #ece4dc !important;
+  align-items: flex-start;
+}
+.tlc .ocard.tkt .obrand {
+  display: block;
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #8a8386;
+  margin-bottom: 2px;
+}
+.tlc .ocard.tkt .oid {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace !important;
+  font-size: 18px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.02em !important;
+}
+.tlc .ocard.tkt .ohead .mute {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+/* the stamp */
+.tlc .ocard.tkt .badge.ostamp {
+  background: transparent !important;
+  box-shadow: none !important;
+  border: 2px solid currentColor;
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  transform: rotate(-7deg);
+  opacity: 0.88;
+  mix-blend-mode: multiply;
+}
+.tlc.kmui .ocard.tkt .badge.ostamp {
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 13px;
+}
+/* item lines read like receipt rows */
+.tlc .ocard.tkt .oline {
+  border-bottom: 1px dotted #e6ddd4;
+}
+.tlc .ocard.tkt .oline:last-child {
+  border-bottom: 0;
+}
+/* tear line with half-circle notches on both sides */
+.tlc .ocard.tkt .operf {
+  position: relative;
+  height: 0;
+  margin: 18px 0 0;
+  border-top: 2px dashed #ece4dc;
+}
+.tlc .ocard.tkt .operf::before,
+.tlc .ocard.tkt .operf::after {
+  content: '';
+  position: absolute;
+  top: -10px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--canvas, #f7f6f6);
+  box-shadow: inset 0 0 0 1px #ece4dc;
+}
+.tlc .ocard.tkt .operf::before {
+  left: -10px;
+  clip-path: inset(0 0 0 50%);
+}
+.tlc .ocard.tkt .operf::after {
+  right: -10px;
+  clip-path: inset(0 50% 0 0);
+}
+.tlc .ocard.tkt .ofoot {
+  margin-top: 0;
+  border-top: 0;
+  background: transparent;
+}
+.tlc .ocard.tkt .ototal > span {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  letter-spacing: 0.2em;
+}
+.tlc .ocard.tkt .ototal b {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace !important;
+  font-size: 22px !important;
+}
+.tlc .ocard.tkt .oactions {
+  background: transparent;
+  border-radius: 0 0 14px 14px;
+}
+.tlc .ocard.tkt .road {
+  background: #fff7f2;
+}
+
+/* dark mode: a dark paper receipt */
+.tlc.dark .ocard.tkt {
+  background: #1d1a1b !important;
+  border-color: #33292d !important;
+}
+.tlc.dark .ocard.tkt::before {
+  background:
+    linear-gradient(-45deg, #1d1a1b 4px, transparent 0) 0 0 / 10px 7px repeat-x,
+    linear-gradient(45deg, #1d1a1b 4px, transparent 0) 0 0 / 10px 7px repeat-x;
+}
+.tlc.dark .ocard.tkt .ohead,
+.tlc.dark .ocard.tkt .operf {
+  border-color: #3a3033 !important;
+}
+.tlc.dark .ocard.tkt .oline {
+  border-bottom-color: #33292d;
+}
+.tlc.dark .ocard.tkt .operf::before,
+.tlc.dark .ocard.tkt .operf::after {
+  background: #121212;
+  box-shadow: inset 0 0 0 1px #3a3033;
+}
+.tlc.dark .ocard.tkt .badge.ostamp {
+  mix-blend-mode: normal;
+}
+.tlc.dark .ocard.tkt .road {
+  background: #241d20;
+}
+
+/* ════════════════════════════════════════════════════════════════
+   Addresses — "5 · Envelope cards"  (UserProfile.jsx AccountPage, .ad2card.env)
+   Striped airmail edge, a stamp (icon + city) top-right, "Send to"
+   label, and a round TLC postmark on the default address.
+   ════════════════════════════════════════════════════════════════ */
+.tlc .ad2card.env {
+  position: relative;
+  padding: 26px 20px 18px !important;
+  border-radius: 14px !important;
+  background: #fff !important;
+  border: 1px solid #efe9ec !important;
+  overflow: hidden;
+  box-shadow: 0 10px 24px -20px rgba(27, 24, 25, 0.5);
+}
+/* airmail stripes */
+.tlc .ad2card.env::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 7px;
+  background: repeating-linear-gradient(
+    135deg,
+    #b93a64 0 12px,
+    #fff 12px 18px,
+    #1b1819 18px 30px,
+    #fff 30px 36px
+  );
+}
+.tlc .ad2card.env.def {
+  border-color: #e7a3b8 !important;
+  box-shadow:
+    0 0 0 3px #fbeaf0,
+    0 10px 24px -20px rgba(185, 58, 100, 0.6);
+}
+/* the stamp (was the round icon) */
+.tlc .ad2card.env .ad2ico {
+  order: 3;
+  position: absolute;
+  right: 16px;
+  top: 20px;
+  width: 54px;
+  height: 64px;
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: #fbeaf0;
+  color: #b93a64;
+  outline: 2px dashed #e7a3b8;
+  outline-offset: -5px;
+}
+.tlc .ad2card.env .ad2ico.def {
+  background: #fbeaf0;
+  color: #b93a64;
+}
+.tlc .ad2card.env:not(.def) .ad2ico {
+  background: #f5f2f3;
+  color: #1b1819;
+  outline-color: #d6ced2;
+}
+.tlc .ad2card.env .envcity {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: center;
+  line-height: 1.1;
+  padding: 0 4px;
+}
+.tlc.kmui .ad2card.env .envcity {
+  font-size: 10px;
+  letter-spacing: 0;
+}
+/* round postmark on the default one */
+.tlc .ad2card.env .envpost {
+  position: absolute;
+  right: 56px;
+  top: 30px;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 1.5px solid #c3a173;
+  color: #c3a173;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1.1;
+  transform: rotate(-14deg);
+  pointer-events: none;
+  z-index: 1;
+}
+.tlc .ad2card.env .envpost small {
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+/* text: leave room for the stamp */
+.tlc .ad2card.env .ad2info {
+  padding-right: 96px;
+}
+.tlc .ad2card.env .envto {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #8a8386;
+  margin-bottom: 2px;
+}
+.tlc.kmui .ad2card.env .envto {
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 12px;
+}
+.tlc .ad2card.env .ad2lbl {
+  font-size: 17px;
+}
+.tlc .ad2card.env .ad2line {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid #f3eef0;
+  color: #4d4648;
+}
+.tlc .ad2card.env .ad2def {
+  display: none; /* the postmark says it now */
+}
+.tlc .ad2card.env .ad2acts {
+  position: relative;
+  z-index: 2;
+  align-self: flex-end;
+}
+
+/* dark mode */
+.tlc.dark .ad2card.env {
+  background: #1d1a1b !important;
+  border-color: #33292d !important;
+}
+.tlc.dark .ad2card.env::before {
+  background: repeating-linear-gradient(
+    135deg,
+    #f08dae 0 12px,
+    #1d1a1b 12px 18px,
+    #f6f2f3 18px 30px,
+    #1d1a1b 30px 36px
+  );
+}
+.tlc.dark .ad2card.env.def {
+  border-color: #b95f7e !important;
+  box-shadow: 0 0 0 3px #2a1f24;
+}
+.tlc.dark .ad2card.env .ad2ico,
+.tlc.dark .ad2card.env .ad2ico.def {
+  background: #2a1f24;
+  color: #f08dae;
+  outline-color: #b95f7e;
+}
+.tlc.dark .ad2card.env:not(.def) .ad2ico {
+  background: #241f21;
+  color: #f6f2f3;
+  outline-color: #4a4043;
+}
+.tlc.dark .ad2card.env .ad2line {
+  border-top-color: #33292d;
+  color: #cfc8cb;
+}
+
+/* phones */
+@media (max-width: 520px) {
+  .tlc .ad2card.env .ad2info {
+    padding-right: 70px;
+  }
+  .tlc .ad2card.env .ad2ico {
+    width: 46px;
+    height: 56px;
+    right: 12px;
+  }
+  .tlc .ad2card.env .envpost {
+    right: 40px;
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* Performance: no backdrop blur on every product card's Quick add */
+.tlc .pcard .qadd {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+/* Performance: every product card's heart / stock tag used a backdrop blur;
+   with 16+ cards that is a lot of blur work per scrolled frame. */
+.tlc .pcard .heart,
+.tlc .pcard .lowtag,
+.tlc .pcard .pimg * {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.tlc .pcard .heart {
+  background: rgba(255, 255, 255, 0.96);
+}
+.tlc.dark .pcard .heart {
+  background: rgba(30, 28, 29, 0.96);
+}
+
+/* ════════════════════════════════════════════════════════════════
+   Order delivery scene — "H · Riding through the city"  (MyOrders.jsx .ride)
+   Layers scroll at different speeds behind the rider (parallax).
+   .r-prep  parked at the shop (still)
+   .r-ship  riding: city scrolls, wheels spin, rider bobs, scarf flaps
+   .r-done  parked at home (still)
+   Animations only run while the order card is on screen ([data-rvi]),
+   so many orders don't slow the page down.
+   ════════════════════════════════════════════════════════════════ */
+.tlc .ride {
+  position: relative;
+  height: 140px;
+  margin: 10px 22px 0;
+  border-radius: 18px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #fbeaf0 0%, #f7ecdf 100%);
+  box-shadow: inset 0 0 0 1px #f3dde5;
+}
+.tlc .ride-sky {
+  position: absolute;
+  left: 0;
+  width: 200%;
+  background-repeat: repeat-x;
+  background-position: 0 100%;
+}
+.tlc .ride-far {
+  bottom: 34px;
+  height: 70px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='70'%3E%3Cg fill='%23ecd3dc'%3E%3Crect x='0' y='30' width='30' height='40'/%3E%3Crect x='36' y='14' width='24' height='56'/%3E%3Crect x='66' y='36' width='40' height='34'/%3E%3Cpath d='M120 70V30l20-22 20 22v40z'/%3E%3Crect x='170' y='22' width='26' height='48'/%3E%3Crect x='204' y='40' width='44' height='30'/%3E%3Crect x='256' y='18' width='30' height='52'/%3E%3C/g%3E%3C/svg%3E");
+}
+.tlc .ride-near {
+  bottom: 34px;
+  height: 46px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='46'%3E%3Cg fill='%23d9b8c4'%3E%3Ccircle cx='20' cy='20' r='14'/%3E%3Crect x='18' y='20' width='4' height='26'/%3E%3Crect x='60' y='16' width='46' height='30' rx='3'/%3E%3Ccircle cx='150' cy='22' r='12'/%3E%3Crect x='148' y='22' width='4' height='24'/%3E%3Crect x='180' y='24' width='40' height='22' rx='3'/%3E%3C/g%3E%3C/svg%3E");
+}
+.tlc .ride-street {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 34px;
+  background: #3a3436;
+  overflow: hidden;
+}
+.tlc .ride-street::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 15px;
+  width: 200%;
+  height: 3px;
+  background: repeating-linear-gradient(90deg, #fff 0 20px, transparent 20px 40px);
+}
+.tlc .ride-place {
+  position: absolute;
+  bottom: 30px;
+  z-index: 1;
+  transition: opacity 0.4s;
+}
+.tlc .ride-shop {
+  left: 16px;
+}
+.tlc .ride-home {
+  right: 16px;
+}
+.tlc .ride-rider {
+  position: absolute;
+  bottom: 18px;
+  left: calc(50% - 52px);
+  z-index: 2;
+  overflow: visible;
+  transition: left 0.8s cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+.tlc .ride .rr-wheel {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.tlc .ride .rr-scarf {
+  transform-box: fill-box;
+  transform-origin: left center;
+}
+.tlc .ride-txt {
+  position: absolute;
+  left: 14px;
+  top: 12px;
+  z-index: 3;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #1b1819;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+/* states */
+.tlc .ride.r-prep .ride-rider {
+  left: 64px;
+}
+.tlc .ride.r-prep .ride-home,
+.tlc .ride.r-done .ride-shop,
+.tlc .ride.r-ship .ride-shop,
+.tlc .ride.r-ship .ride-home {
+  opacity: 0;
+}
+.tlc .ride.r-done .ride-rider {
+  left: calc(100% - 170px);
+}
+
+/* riding — paused until the card is on screen */
+.tlc .ride.r-ship .ride-far {
+  animation: rideScroll 22s linear infinite paused;
+}
+.tlc .ride.r-ship .ride-near {
+  animation: rideScroll 9s linear infinite paused;
+}
+.tlc .ride.r-ship .ride-street::after {
+  animation: rideScroll 1.2s linear infinite paused;
+}
+.tlc .ride.r-ship .rr-wheel {
+  animation: rideSpin 0.5s linear infinite paused;
+}
+.tlc .ride.r-ship .rr-body {
+  animation: rideBob 0.4s ease-in-out infinite alternate paused;
+}
+.tlc .ride.r-ship .rr-scarf {
+  animation: rideFlap 0.3s ease-in-out infinite alternate paused;
+}
+.tlc .ocard[data-rvi] .ride.r-ship *,
+.tlc .ocard[data-rvi] .ride.r-ship .ride-street::after {
+  animation-play-state: running;
+}
+@keyframes rideScroll {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes rideSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes rideBob {
+  to {
+    transform: translateY(-1.5px);
+  }
+}
+@keyframes rideFlap {
+  to {
+    transform: rotate(-14deg) scaleX(1.15);
+  }
+}
+
+/* dark mode */
+.tlc.dark .ride {
+  background: linear-gradient(180deg, #2a1f24 0%, #241f1c 100%);
+  box-shadow: inset 0 0 0 1px #33292d;
+}
+.tlc.dark .ride-far {
+  opacity: 0.35;
+}
+.tlc.dark .ride-near {
+  opacity: 0.5;
+}
+.tlc.dark .ride-street {
+  background: #0f0e0e;
+}
+.tlc.dark .ride-txt {
+  background: rgba(27, 24, 25, 0.9);
+  color: #f6f2f3;
+}
+
+/* phones */
+@media (max-width: 640px) {
+  .tlc .ride {
+    height: 120px;
+    margin: 8px 14px 0;
+  }
+  .tlc .ride-rider {
+    width: 86px;
+    height: 60px;
+    left: calc(50% - 43px);
+  }
+  .tlc .ride.r-prep .ride-rider {
+    left: 56px;
+  }
+  .tlc .ride.r-done .ride-rider {
+    left: calc(100% - 146px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tlc .ride *,
+  .tlc .ride .ride-street::after {
+    animation: none !important;
+  }
+}
+
+/* ── Phnom Penh scene for the delivery ride ─────────────────────
+   Far: Independence Monument, Royal Palace, Wat Phnom, city blocks.
+   Near: sugar palms, street lamps, a tuk-tuk.
+   People on the sidewalk wave hi as the rider passes (.ride-people). */
+.tlc .ride-far {
+  height: 80px;
+  background-size: 600px 80px;
+  background-image: url("data:image/svg+xml,<svg xmlns=%27http://www.w3.org/2000/svg%27 width=%27600%27 height=%2780%27 viewBox=%270 0 600 80%27> <g fill=%27%23e8c6d2%27> <rect x=%2720%27 y=%2770%27 width=%2760%27 height=%2710%27/> <rect x=%2728%27 y=%2760%27 width=%2744%27 height=%2710%27/> <rect x=%2734%27 y=%2748%27 width=%2732%27 height=%2712%27/> <rect x=%2739%27 y=%2736%27 width=%2722%27 height=%2712%27/> <rect x=%2743%27 y=%2726%27 width=%2714%27 height=%2710%27/> <path d=%27M46 26 L50 8 L54 26z%27/> <path d=%27M30 60 l-6 -6 M70 60 l6 -6%27 stroke=%27%23e8c6d2%27 stroke-width=%273%27/> <rect x=%27120%27 y=%2758%27 width=%27110%27 height=%2722%27/> <path d=%27M110 60 L175 40 L240 60z%27/> <path d=%27M125 46 L175 28 L225 46z%27/> <path d=%27M140 34 L175 20 L210 34z%27/> <rect x=%27170%27 y=%278%27 width=%2710%27 height=%2714%27/> <path d=%27M171 8 L175 -6 L179 8z%27/> <path d=%27M110 60 l-6 -6 M240 60 l6 -6 M125 46 l-5 -5 M225 46 l5 -5%27 stroke=%27%23e8c6d2%27 stroke-width=%272.5%27/> <path d=%27M290 80 Q330 52 380 80z%27/> <path d=%27M322 64 Q324 46 335 44 Q346 46 348 64z%27/> <rect x=%27331%27 y=%2730%27 width=%278%27 height=%2714%27/> <path d=%27M332 30 L335 14 L338 30z%27/> <rect x=%27400%27 y=%2740%27 width=%2726%27 height=%2740%27/> <rect x=%27432%27 y=%2722%27 width=%2722%27 height=%2758%27/> <rect x=%27460%27 y=%2748%27 width=%2736%27 height=%2732%27/> <rect x=%27512%27 y=%2730%27 width=%2720%27 height=%2750%27/> <path d=%27M508 30 L522 18 L536 30z%27/> <rect x=%27544%27 y=%2752%27 width=%2744%27 height=%2728%27/> </g> <g fill=%27%23f1dbe3%27> <rect x=%27436%27 y=%2728%27 width=%274%27 height=%274%27/><rect x=%27446%27 y=%2728%27 width=%274%27 height=%274%27/><rect x=%27436%27 y=%2738%27 width=%274%27 height=%274%27/><rect x=%27446%27 y=%2738%27 width=%274%27 height=%274%27/> <rect x=%27404%27 y=%2746%27 width=%274%27 height=%274%27/><rect x=%27414%27 y=%2746%27 width=%274%27 height=%274%27/> </g> </svg>");
+}
+.tlc .ride-near {
+  height: 50px;
+  background-size: 480px 50px;
+  background-image: url("data:image/svg+xml,<svg xmlns=%27http://www.w3.org/2000/svg%27 width=%27480%27 height=%2750%27 viewBox=%270 0 480 50%27> <g fill=%27%23d4aebb%27> <rect x=%2738%27 y=%2714%27 width=%273%27 height=%2736%27/> <path d=%27M39.5 14 l-14 -4 M39.5 14 l-12 4 M39.5 14 l14 -4 M39.5 14 l12 4 M39.5 14 l-6 -10 M39.5 14 l6 -10 M39.5 14 l0 -12%27 stroke=%27%23d4aebb%27 stroke-width=%273%27 stroke-linecap=%27round%27/> <rect x=%27120%27 y=%2710%27 width=%272.5%27 height=%2740%27/><path d=%27M121 10 q6 -4 12 0%27 stroke=%27%23d4aebb%27 stroke-width=%272.5%27 fill=%27none%27/><circle cx=%27133%27 cy=%2712%27 r=%273%27/> <path d=%27M200 44 h46 v-18 h-32 l-14 10z%27/><rect x=%27212%27 y=%2718%27 width=%2736%27 height=%274%27 rx=%272%27/> <circle cx=%27210%27 cy=%2746%27 r=%274%27/><circle cx=%27240%27 cy=%2746%27 r=%274%27/> <rect x=%27318%27 y=%2710%27 width=%273%27 height=%2740%27/> <path d=%27M319.5 10 l-14 -4 M319.5 10 l-12 4 M319.5 10 l14 -4 M319.5 10 l12 4 M319.5 10 l-6 -10 M319.5 10 l6 -10%27 stroke=%27%23d4aebb%27 stroke-width=%273%27 stroke-linecap=%27round%27/> <ellipse cx=%27400%27 cy=%2744%27 rx=%2722%27 ry=%278%27/> <rect x=%27450%27 y=%2710%27 width=%272.5%27 height=%2740%27/><path d=%27M451 10 q6 -4 12 0%27 stroke=%27%23d4aebb%27 stroke-width=%272.5%27 fill=%27none%27/><circle cx=%27463%27 cy=%2712%27 r=%273%27/> </g> </svg>");
+}
+/* seamless loops: move exactly one tile width */
+.tlc .ride-far {
+  width: calc(100% + 600px);
+}
+.tlc .ride-near,
+.tlc .ride-people {
+  width: calc(100% + 480px);
+}
+.tlc .ride.r-ship .ride-far {
+  animation-name: rideFar;
+}
+.tlc .ride.r-ship .ride-near,
+.tlc .ride.r-ship .ride-people {
+  animation-name: rideNear;
+}
+.tlc .ride.r-ship .ride-street::after {
+  animation-name: rideRoad;
+}
+@keyframes rideFar {
+  to {
+    transform: translateX(-600px);
+  }
+}
+@keyframes rideNear {
+  to {
+    transform: translateX(-480px);
+  }
+}
+@keyframes rideRoad {
+  to {
+    transform: translateX(-40px);
+  }
+}
+.tlc .ride-street::after {
+  width: calc(100% + 40px);
+}
+
+/* people on the sidewalk */
+.tlc .ride-people {
+  position: absolute;
+  left: 0;
+  bottom: 32px;
+  height: 46px;
+  z-index: 1;
+}
+.tlc .ride.r-ship .ride-people {
+  animation: rideNear 9s linear infinite paused;
+}
+.tlc .rp {
+  position: absolute;
+  bottom: 0;
+  width: 24px;
+  height: 42px;
+}
+.tlc .rp svg {
+  display: block;
+  overflow: visible;
+}
+.tlc .rp .rp-arm {
+  transform-box: view-box;
+  transform-origin: 16px 14px;
+  animation: rpWave 0.6s ease-in-out infinite alternate paused;
+}
+.tlc .rp:nth-child(2n) .rp-arm {
+  animation-delay: -0.3s;
+}
+@keyframes rpWave {
+  from {
+    transform: rotate(-18deg);
+  }
+  to {
+    transform: rotate(16deg);
+  }
+}
+.tlc .rp-hi {
+  position: absolute;
+  left: 18px;
+  top: -16px;
+  padding: 1px 6px;
+  border-radius: 8px 8px 8px 2px;
+  background: #fff;
+  color: #b93a64;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.4;
+  box-shadow: 0 2px 4px rgba(27, 24, 25, 0.12);
+  white-space: nowrap;
+}
+.tlc .ocard[data-rvi] .ride .rp-arm {
+  animation-play-state: running;
+}
+/* the rider passes them while riding; when parked they still wave hi */
+.tlc .ride.r-prep .rp-hi,
+.tlc .ride.r-done .rp-hi {
+  opacity: 0.9;
+}
+.tlc.dark .ride-people {
+  opacity: 0.85;
+}
+.tlc.dark .rp-hi {
+  background: #2a1f24;
+  color: #f08dae;
+}
+@media (max-width: 640px) {
+  .tlc .ride-people {
+    transform-origin: left bottom;
+  }
+  .tlc .rp {
+    transform: scale(0.85);
+    transform-origin: bottom center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tlc .rp .rp-arm,
+  .tlc .ride-people {
+    animation: none !important;
+  }
+}
+
+/* Delivery scene: people removed; the house now stays visible on the right
+   while riding, so you can see where the rider is heading. */
+.tlc .ride-people {
+  display: none !important;
+}
+.tlc .ride.r-ship .ride-home {
+  opacity: 1;
+}
+.tlc .ride .ride-home {
+  z-index: 3;
+  right: 14px;
+  bottom: 30px;
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 0 3px #fbeaf0,
+    0 8px 16px -8px rgba(110, 30, 62, 0.5);
+}
+.tlc .ride .ride-home svg {
+  width: 30px;
+  height: 30px;
+}
+/* soft pulse on the house while the rider is on the way */
+.tlc .ride.r-ship .ride-home::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 2px solid #e7a3b8;
+  animation: homePing 1.6s ease-out infinite paused;
+}
+.tlc .ocard[data-rvi] .ride.r-ship .ride-home::after {
+  animation-play-state: running;
+}
+@keyframes homePing {
+  from {
+    transform: scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+.tlc .ride.r-done .ride-rider {
+  left: calc(100% - 180px);
+}
+.tlc.dark .ride .ride-home {
+  background: #1d1a1b;
+  box-shadow:
+    0 0 0 3px #2a1f24,
+    0 8px 16px -8px rgba(0, 0, 0, 0.6);
+}
+@media (max-width: 640px) {
+  .tlc .ride .ride-home {
+    width: 40px;
+    height: 40px;
+  }
+  .tlc .ride .ride-home svg {
+    width: 26px;
+    height: 26px;
+  }
+  .tlc .ride.r-done .ride-rider {
+    left: calc(100% - 150px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tlc .ride .ride-home::after {
+    animation: none !important;
+  }
+}

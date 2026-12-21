@@ -1,17 +1,22 @@
+import { useId } from 'react';
 import useTranslation from '../../hooks/useTranslation';
 
 export default function TranslateSwitcher() {
   const app = useTranslation();
+  // Unique ids: the switcher is shown in both the shop navbar and the admin header
+  const uid = useId().replace(/:/g, '');
+  const clipKh = 'flagClipR' + uid;
+  const clipEn = 'flagClipE' + uid;
 
   return (
     <button className="langbtn" aria-label={app.ui.langAria} title={app.ui.langAria} onClick={app.toggleLang}>
       <svg className={`fl ${app.khOn}`} width="28" height="28" viewBox="0 0 32 32" aria-hidden="true">
         <defs>
-          <clipPath id="flagClipR">
+          <clipPath id={clipKh}>
             <circle cx="16" cy="16" r="16" />
           </clipPath>
         </defs>
-        <g clipPath="url(#flagClipR)">
+        <g clipPath={`url(#${clipKh})`}>
           <rect width="32" height="32" fill="#032EA1" />
           <rect y="8" width="32" height="16" fill="#E00025" />
           <path
@@ -33,11 +38,11 @@ export default function TranslateSwitcher() {
       </svg>
       <svg className={`fl ${app.enOn}`} width="28" height="28" viewBox="0 0 32 32" aria-hidden="true">
         <defs>
-          <clipPath id="flagClipE">
+          <clipPath id={clipEn}>
             <circle cx="16" cy="16" r="16" />
           </clipPath>
         </defs>
-        <g clipPath="url(#flagClipE)">
+        <g clipPath={`url(#${clipEn})`}>
           <rect width="32" height="32" fill="#1F3A93" />
           <path d="M0 0L32 32M32 0L0 32" stroke="#fff" strokeWidth="6" />
           <path d="M0 0L32 32M32 0L0 32" stroke="#C8102E" strokeWidth="2.2" />

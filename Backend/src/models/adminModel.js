@@ -66,7 +66,8 @@ async function ordersForCsv(from, to) {
 }
 
 // ---------- Deliverers ----------
-const DELIVERER = 'SELECT id, full_name, phone, telegram, is_active FROM deliverers';
+const DELIVERER =
+  'SELECT id, full_name, phone, telegram, is_active, telegram_chat_id IS NOT NULL AS telegram_connected FROM deliverers';
 
 async function listDeliverers() {
   return (await db.query(DELIVERER + ' ORDER BY is_active DESC, full_name')).rows;
@@ -94,6 +95,11 @@ async function updateDeliverer(id, d) {
   return findDeliverer(id);
 }
 
+async function setDelivererTelegram(id, chatId) {
+  await db.query('UPDATE deliverers SET telegram_chat_id = $2 WHERE id = $1', [id, chatId]);
+  return findDeliverer(id);
+}
+
 async function delivererInUse(id) {
   return (await db.query('SELECT 1 FROM orders WHERE deliverer_id = $1 LIMIT 1', [id])).rows.length > 0;
 }
@@ -111,9 +117,32 @@ async function updateSettings(s) {
        low_stock_threshold   = COALESCE($3, low_stock_threshold),
        telegram_url          = COALESCE($4, telegram_url),
        messenger_url         = COALESCE($5, messenger_url),
-       phone                 = COALESCE($6, phone)
+       phone                 = COALESCE($6, phone),
+       instagram_url         = COALESCE($7, instagram_url),
+       facebook_url          = COALESCE($8, facebook_url),
+       tiktok_url            = COALESCE($9, tiktok_url),
+       youtube_url           = COALESCE($10, youtube_url),
+       x_url                 = COALESCE($11, x_url),
+       pp_fee_usd            = COALESCE($12, pp_fee_usd),
+       pay_timeout_min       = COALESCE($13, pay_timeout_min),
+       pay_methods           = COALESCE($14, pay_methods)
      WHERE id = 1`,
-    [s.free_shipping_min_usd, s.usd_to_khr_rate, s.low_stock_threshold, s.telegram_url, s.messenger_url, s.phone]
+    [
+      s.free_shipping_min_usd,
+      s.usd_to_khr_rate,
+      s.low_stock_threshold,
+      s.telegram_url,
+      s.messenger_url,
+      s.phone,
+      s.instagram_url,
+      s.facebook_url,
+      s.tiktok_url,
+      s.youtube_url,
+      s.x_url,
+      s.pp_fee_usd,
+      s.pay_timeout_min,
+      s.pay_methods,
+    ]
   );
 }
 
@@ -134,7 +163,7 @@ async function updateDistrict(id, d) {
   return rowCount;
 }
 
-const CONTENT = 'SELECT id, type, title_en, title_km, body_en, body_km, image_url, sort_order, is_active FROM contents';
+const CONTENT = 'SELECT id, type, slug, title_en, title_km, body_en, body_km, image_url, sort_order, is_active FROM contents';
 
 async function listContents() {
   return (await db.query(CONTENT + ' ORDER BY type, sort_order, id')).rows;
@@ -146,9 +175,9 @@ async function findContent(id) {
 
 async function createContent(c) {
   const { rows } = await db.query(
-    `INSERT INTO contents (type, title_en, title_km, body_en, body_km, image_url, sort_order, is_active)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
-    [c.type, c.title_en, c.title_km, c.body_en, c.body_km, c.image_url, c.sort_order, c.is_active]
+    `INSERT INTO contents (type, title_en, title_km, body_en, body_km, image_url, sort_order, is_active, slug)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
+    [c.type, c.title_en, c.title_km, c.body_en, c.body_km, c.image_url, c.sort_order, c.is_active, c.slug ?? null]
   );
   return findContent(rows[0].id);
 }
@@ -157,9 +186,10 @@ async function updateContent(id, c) {
   await db.query(
     `UPDATE contents SET title_en = COALESCE($2, title_en), title_km = COALESCE($3, title_km),
             body_en = COALESCE($4, body_en), body_km = COALESCE($5, body_km), image_url = COALESCE($6, image_url),
-            sort_order = COALESCE($7, sort_order), is_active = COALESCE($8, is_active)
+            sort_order = COALESCE($7, sort_order), is_active = COALESCE($8, is_active),
+            slug = CASE WHEN $9::boolean THEN $10 ELSE slug END
      WHERE id = $1`,
-    [id, c.title_en, c.title_km, c.body_en, c.body_km, c.image_url, c.sort_order, c.is_active]
+    [id, c.title_en, c.title_km, c.body_en, c.body_km, c.image_url, c.sort_order, c.is_active, c.slug !== undefined, c.slug ?? null]
   );
   return findContent(id);
 }
@@ -188,6 +218,7 @@ module.exports = {
   createDeliverer,
   updateDeliverer,
   delivererInUse,
+  setDelivererTelegram,
   deleteDeliverer,
   updateSettings,
   listAllDistricts,

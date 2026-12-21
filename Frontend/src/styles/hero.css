@@ -1937,3 +1937,722 @@
     animation: none !important;
   }
 }
+
+/* ════════════════════════════════════════════════════════════════
+   Hero carousel — swipe left/right + card stack
+   .on   current card (front)
+   .nx   next card, peeks out from behind on the right
+   .pv   previous card, hidden on the left (shown behind while dragging right)
+   .swipe     stage can be dragged (only when there are 2+ slides)
+   .dragging  finger is down: --dx/--dr move the front card, --p (0→1)
+              brings the card behind forward
+   .drag-r    dragging to the right → the previous card shows behind
+   ════════════════════════════════════════════════════════════════ */
+.cstage.swipe {
+  touch-action: pan-y; /* page still scrolls up/down; left/right is ours */
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+.cstage.swipe.dragging {
+  cursor: grabbing;
+}
+.cstage.swipe .pho {
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+.cstage .ccap {
+  z-index: 5;
+  transition: opacity 0.25s ease;
+}
+.cstage.dragging .ccap {
+  opacity: 0;
+}
+
+/* front card */
+.cstage .slide.on {
+  z-index: 3;
+  opacity: 1;
+  transform: none;
+}
+/* next card: behind, tilted right, a little smaller and faded */
+.cstage .slide.nx {
+  z-index: 2;
+  opacity: 0.55;
+  transform: translateX(8%) rotate(4deg) scale(0.92);
+  filter: saturate(0.8);
+}
+/* previous card: flies off to the left (this is the "leave" animation) */
+.cstage .slide.pv {
+  z-index: 4;
+  opacity: 0;
+  transform: translateX(-24%) rotate(-6deg) scale(0.94);
+}
+.cstage .slide {
+  transition:
+    opacity 0.6s ease,
+    filter 0.6s ease,
+    transform 0.75s cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+
+/* ── while dragging: no transition, everything follows the finger ── */
+.cstage.dragging .slide {
+  transition: none;
+}
+.cstage.dragging .slide.on {
+  transform: translateX(var(--dx, 0)) rotate(var(--dr, 0deg)) scale(0.98);
+}
+/* dragging left: the next card comes forward */
+.cstage.dragging:not(.drag-r) .slide.nx {
+  opacity: calc(0.55 + 0.45 * var(--p, 0));
+  transform: translateX(calc(8% * (1 - var(--p, 0)))) rotate(calc(4deg * (1 - var(--p, 0))))
+    scale(calc(0.92 + 0.06 * var(--p, 0)));
+  filter: none;
+}
+/* dragging right: the previous card appears behind on the left */
+.cstage.dragging.drag-r .slide.pv {
+  z-index: 2;
+  opacity: calc(0.55 + 0.45 * var(--p, 0));
+  transform: translateX(calc(-8% * (1 - var(--p, 0)))) rotate(calc(-4deg * (1 - var(--p, 0))))
+    scale(calc(0.92 + 0.06 * var(--p, 0)));
+}
+.cstage.dragging.drag-r .slide.nx {
+  opacity: calc(0.55 * (1 - var(--p, 0)));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cstage .slide {
+    transition: opacity 0.2s;
+  }
+  .cstage .slide.nx {
+    transform: translateX(6%) scale(0.94);
+  }
+  .cstage .slide.pv {
+    transform: none;
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   Hero background — "G · Soft circles"
+   Blush + sand circles and one thin rose ring float behind the photo.
+   Drawn as background layers on .heroart::before (no extra HTML).
+   The old blurred blobs on .heroart::before and the dashed lines on
+   .herobg::after are replaced by this.
+   ════════════════════════════════════════════════════════════════ */
+.tlc .herobg::after {
+  display: none !important;
+}
+.tlc .heroart::before {
+  content: '';
+  position: absolute;
+  inset: -6% -8% -4% -8%;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 1;
+  filter: none;
+  background:
+    /* big blush circle, top right */
+    radial-gradient(circle, var(--hc-blush) 69.5%, transparent 70%) right 2% top 0 / 46% auto no-repeat,
+    /* sand circle, bottom left */
+    radial-gradient(circle, var(--hc-sand) 69.5%, transparent 70%) left 4% bottom 2% / 38% auto no-repeat,
+    /* thin rose ring, bottom right */
+    radial-gradient(circle, transparent 64%, var(--hc-ring) 65%, var(--hc-ring) 68%, transparent 69%) right 0
+      bottom 14% / 16% auto no-repeat,
+    /* small blush dot, left middle */
+    radial-gradient(circle, var(--hc-blush) 69.5%, transparent 70%) left 0 top 34% / 9% auto no-repeat;
+  background-origin: border-box;
+  aspect-ratio: auto;
+  animation: hcFloat 12s ease-in-out infinite alternate;
+  --hc-blush: #fbeaf0;
+  --hc-sand: #f7ecdf;
+  --hc-ring: #e7a3b8;
+}
+/* radial-gradient with "auto" height needs a square box per layer → force square tiles */
+.tlc .heroart::before {
+  background-size:
+    min(260px, 46%) min(260px, 46%),
+    min(210px, 38%) min(210px, 38%),
+    92px 92px,
+    52px 52px;
+}
+.tlc.dark .heroart::before {
+  --hc-blush: #2a1f24;
+  --hc-sand: #2a2622;
+  --hc-ring: #b95f7e;
+}
+@keyframes hcFloat {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-10px);
+  }
+}
+@media (max-width: 767px) {
+  .tlc .heroart::before {
+    inset: -4% -6%;
+    background-size:
+      150px 150px,
+      120px 120px,
+      60px 60px,
+      34px 34px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tlc .heroart::before {
+    animation: none !important;
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   Way tiles — "H · Shop tags"
+   Each tile is a soft blush card with a small rose tag hanging from
+   the top edge (like a clothing price tag) and the icon top-right.
+   Many older .wtile rules use !important, so these do too.
+   ════════════════════════════════════════════════════════════════ */
+.tlc .wayrow .wtile.wtag {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 0;
+  min-height: 104px;
+  padding: 34px 16px 14px !important;
+  background: #fdf7f9 !important;
+  border: 1px solid #f3dde5 !important;
+  border-radius: 14px !important;
+  box-shadow: none !important;
+  overflow: visible;
+  transition:
+    transform 0.35s var(--ds-ease, ease),
+    border-color 0.25s,
+    background-color 0.25s;
+}
+.tlc .wayrow .wtile.wtag:hover {
+  transform: translateY(-3px);
+  background: #fbeaf0 !important;
+  border-color: #e7a3b8 !important;
+  box-shadow: none !important;
+}
+.tlc .wayrow .wtile.wtag:focus-visible {
+  outline: 2px solid #b93a64;
+  outline-offset: 3px;
+}
+
+/* the tag */
+.tlc .wtag .wtg {
+  position: absolute;
+  top: -1px;
+  left: 16px;
+  padding: 3px 10px 4px;
+  background: #b93a64;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1.3;
+  border-radius: 0 0 7px 7px;
+  transform-origin: top center;
+  transition: transform 0.4s var(--ds-ease, ease);
+}
+.tlc .wtag .wtg::before {
+  /* the little punched hole */
+  content: '';
+  display: inline-block;
+  width: 4px;
+  height: 4px;
+  margin-right: 6px;
+  vertical-align: 2px;
+  border-radius: 50%;
+  background: #fbeaf0;
+}
+.tlc.kmui .wtag .wtg {
+  font-family: 'Kantumruy Pro', 'Noto Sans Khmer', sans-serif;
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+  line-height: 1.5;
+}
+.tlc .wayrow .wtile.wtag:hover .wtg {
+  animation: tagSwing 0.8s ease-in-out;
+}
+
+/* icon: plain, top-right, rose */
+.tlc .wtag .wshape {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 28px !important;
+  height: 28px !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: #e7a3b8 !important;
+}
+.tlc .wtag .wshape svg.wico {
+  width: 24px;
+  height: 24px;
+  background: transparent !important;
+  transform: none !important;
+}
+.tlc .wayrow .wtile.wtag:hover .wshape {
+  color: #b93a64 !important;
+}
+
+.tlc .wtag .wtext {
+  width: 100%;
+}
+.tlc .wtag .wlabel {
+  color: #1b1819;
+}
+.tlc .wtag .wsub {
+  color: #6f696b;
+}
+
+@keyframes tagSwing {
+  30% {
+    transform: rotate(6deg);
+  }
+  60% {
+    transform: rotate(-4deg);
+  }
+  85% {
+    transform: rotate(2deg);
+  }
+}
+
+/* dark mode */
+.tlc.dark .wayrow .wtile.wtag {
+  background: #221a1e !important;
+  border-color: #3a2a31 !important;
+}
+.tlc.dark .wayrow .wtile.wtag:hover {
+  background: #2a1f24 !important;
+  border-color: #b95f7e !important;
+}
+.tlc.dark .wtag .wtg {
+  background: #f08dae;
+  color: #1b1819;
+}
+.tlc.dark .wtag .wtg::before {
+  background: #1b1819;
+}
+.tlc.dark .wtag .wshape {
+  color: #b95f7e !important;
+}
+.tlc.dark .wtag .wlabel {
+  color: #f6f2f3;
+}
+.tlc.dark .wtag .wsub {
+  color: #aba4a7;
+}
+
+/* phones: 2 columns, a bit tighter */
+@media (max-width: 640px) {
+  .tlc .wayrow .wtile.wtag {
+    min-height: 96px;
+    padding: 30px 12px 12px !important;
+  }
+  .tlc .wtag .wshape {
+    top: 10px;
+    right: 10px;
+  }
+  .tlc .wtag .wshape svg.wico {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tlc .wayrow .wtile.wtag:hover {
+    transform: none;
+  }
+  .tlc .wayrow .wtile.wtag:hover .wtg {
+    animation: none;
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   Sewing rail — idea "8 · Sewing thread" (components/home/SewingRail.jsx)
+   Left edge, fixed, wide screens only. A dashed gold thread with round
+   "sewn-on buttons". The right edge is kept for .sidectl.
+   ════════════════════════════════════════════════════════════════ */
+.sewrail {
+  display: none;
+  position: fixed;
+  left: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 70;
+  flex-direction: column;
+  align-items: center;
+  gap: 34px;
+  padding: 22px 0;
+}
+@media (min-width: 1280px) {
+  .sewrail {
+    display: flex;
+  }
+}
+.sewthread {
+  position: absolute;
+  left: 50%;
+  top: -30px;
+  bottom: -30px;
+  width: 40px;
+  height: calc(100% + 60px);
+  transform: translateX(-50%);
+  overflow: visible;
+  pointer-events: none;
+}
+.sewthread path {
+  fill: none;
+  stroke: #c3a173;
+  stroke-width: 1.6;
+  stroke-dasharray: 6 6;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  animation: sewRun 2.4s linear infinite;
+}
+
+/* the sewn-on button */
+.sewbtn {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1.5px solid #c3a173;
+  background: #fff;
+  color: #a8845a;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    inset 0 0 0 3px #fff,
+    inset 0 0 0 4px #efe3d2;
+  transition:
+    transform 0.35s var(--ds-ease, ease),
+    background 0.25s,
+    color 0.25s,
+    border-color 0.25s;
+}
+.sewbtn svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* small cross stitch holding the button on */
+.sewbtn::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -9px;
+  width: 1.5px;
+  height: 9px;
+  background: #c3a173;
+  transform: translateX(-50%);
+}
+.sewbtn:hover {
+  transform: rotate(-12deg) scale(1.08);
+  background: #b93a64;
+  border-color: #b93a64;
+  color: #fff;
+  box-shadow:
+    inset 0 0 0 3px #b93a64,
+    inset 0 0 0 4px rgba(255, 255, 255, 0.45);
+}
+.sewbtn:focus-visible {
+  outline: 2px solid #b93a64;
+  outline-offset: 4px;
+}
+
+/* label slides out to the right */
+.sewbtn::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: calc(100% + 12px);
+  top: 50%;
+  transform: translate(-6px, -50%);
+  white-space: nowrap;
+  padding: 5px 12px 6px;
+  border-radius: 0 8px 8px 0;
+  border-left: 2px dashed #c3a173;
+  background: #1b1819;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.2s,
+    transform 0.25s;
+}
+.sewbtn:hover::after,
+.sewbtn:focus-visible::after {
+  opacity: 1;
+  transform: translate(0, -50%);
+}
+.kmui .sewbtn::after {
+  font-family: 'Kantumruy Pro', 'Noto Sans Khmer', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+@keyframes sewRun {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+/* dark mode */
+.tlc.dark .sewbtn {
+  background: #1b1819;
+  border-color: #8a7354;
+  color: #c3a173;
+  box-shadow:
+    inset 0 0 0 3px #1b1819,
+    inset 0 0 0 4px #3a3128;
+}
+.tlc.dark .sewbtn:hover {
+  background: #f08dae;
+  border-color: #f08dae;
+  color: #1b1819;
+}
+.tlc.dark .sewthread path {
+  stroke: #8a7354;
+}
+.tlc.dark .sewbtn::after {
+  background: #f6f2f3;
+  color: #1b1819;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sewthread path {
+    animation: none;
+  }
+  .sewbtn:hover {
+    transform: none;
+  }
+}
+@media print {
+  .sewrail {
+    display: none !important;
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   Category tiles — "B · Fanned photos"  (ShopGrid .ctile.cfan)
+   Up to 3 real product photos fanned like cards above the name.
+   .cfanbox.n1 / .n2 / .n3 = how many photos the category has.
+   A category with no photos still shows the old icon (.ctimg).
+   ════════════════════════════════════════════════════════════════ */
+.tlc .ctiles {
+  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  gap: 14px;
+}
+.tlc .ctiles .ctile.cfan {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 10px;
+  min-height: 0;
+  padding: 14px 14px 14px !important;
+  text-align: left;
+  background: #fff !important;
+  border: 1px solid #ede8ea !important;
+  border-radius: 16px !important;
+  box-shadow: none !important;
+  overflow: hidden;
+  transition:
+    transform 0.35s var(--ds-ease, ease),
+    border-color 0.25s,
+    background-color 0.25s;
+}
+.tlc .ctiles .ctile.cfan::before {
+  display: none;
+}
+.tlc .ctiles .ctile.cfan:hover {
+  transform: translateY(-4px);
+  border-color: #e7a3b8 !important;
+}
+.tlc .ctiles .ctile.cfan.on {
+  background: #fdf7f9 !important;
+  border-color: #b93a64 !important;
+  box-shadow: inset 0 0 0 1px #b93a64 !important;
+}
+.tlc .ctiles .ctile.cfan:focus-visible {
+  outline: 2px solid #b93a64;
+  outline-offset: 3px;
+}
+
+/* the fan */
+.cfanbox {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 128px;
+  border-radius: 12px;
+  background: #faf6f7;
+}
+.cfanbox .fp {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  width: 74px;
+  height: 100px;
+  margin-left: -37px;
+  object-fit: cover;
+  border-radius: 9px;
+  border: 3px solid #fff;
+  background: #efe9ea;
+  box-shadow: 0 8px 16px -10px rgba(27, 24, 25, 0.55);
+  transform-origin: 50% 100%;
+  transition: transform 0.45s var(--ds-ease, ease);
+}
+/* fp0 = main photo in the middle, fp1 left, fp2 right */
+.cfanbox .fp0 {
+  z-index: 3;
+}
+.cfanbox .fp1 {
+  z-index: 2;
+  transform: translateX(-30px) rotate(-12deg) scale(0.92);
+}
+.cfanbox .fp2 {
+  z-index: 1;
+  transform: translateX(30px) rotate(12deg) scale(0.92);
+}
+/* two photos: put them side by side, slightly tilted */
+.cfanbox.n2 .fp0 {
+  transform: translateX(14px) rotate(5deg);
+}
+.cfanbox.n2 .fp1 {
+  transform: translateX(-20px) rotate(-8deg) scale(0.94);
+}
+/* hover: the fan opens a little wider */
+.tlc .ctile.cfan:hover .fp0 {
+  transform: translateY(-4px);
+}
+.tlc .ctile.cfan:hover .fp1 {
+  transform: translateX(-44px) rotate(-18deg) scale(0.92);
+}
+.tlc .ctile.cfan:hover .fp2 {
+  transform: translateX(44px) rotate(18deg) scale(0.92);
+}
+.tlc .ctile.cfan:hover .cfanbox.n2 .fp0 {
+  transform: translateX(22px) rotate(9deg) translateY(-3px);
+}
+.tlc .ctile.cfan:hover .cfanbox.n2 .fp1 {
+  transform: translateX(-28px) rotate(-12deg) scale(0.94);
+}
+.tlc .ctile.cfan.on .cfanbox {
+  background: #fbeaf0;
+}
+
+/* icon fallback (no photos yet) keeps the same box size */
+.tlc .ctile.cfan .ctimg {
+  width: 100% !important;
+  height: 128px !important;
+  border-radius: 12px;
+  background: #faf6f7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.tlc .ctile.cfan .ctimg svg {
+  width: 64px;
+  height: 76px;
+}
+
+.tlc .ctile.cfan .ctname {
+  display: block;
+  font-weight: 600;
+  color: #1b1819;
+}
+.tlc .ctile.cfan .ctcount {
+  display: block;
+  color: #6f696b;
+}
+.tlc .ctile.cfan .trendtag {
+  top: 10px;
+  right: 10px;
+  z-index: 5;
+}
+
+/* dark mode */
+.tlc.dark .ctiles .ctile.cfan {
+  background: #1b1819 !important;
+  border-color: #33292d !important;
+}
+.tlc.dark .ctiles .ctile.cfan.on {
+  background: #2a1f24 !important;
+  border-color: #f08dae !important;
+  box-shadow: inset 0 0 0 1px #f08dae !important;
+}
+.tlc.dark .cfanbox,
+.tlc.dark .ctile.cfan .ctimg {
+  background: #241d20;
+}
+.tlc.dark .cfanbox .fp {
+  border-color: #1b1819;
+}
+.tlc.dark .ctile.cfan .ctname {
+  color: #f6f2f3;
+}
+.tlc.dark .ctile.cfan .ctcount {
+  color: #aba4a7;
+}
+
+/* phones: 2 per row, smaller fan */
+@media (max-width: 640px) {
+  .tlc .ctiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px;
+  }
+  .cfanbox,
+  .tlc .ctile.cfan .ctimg {
+    height: 104px !important;
+  }
+  .cfanbox .fp {
+    width: 58px;
+    height: 80px;
+    margin-left: -29px;
+  }
+  .cfanbox .fp1 {
+    transform: translateX(-22px) rotate(-12deg) scale(0.92);
+  }
+  .cfanbox .fp2 {
+    transform: translateX(22px) rotate(12deg) scale(0.92);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cfanbox .fp,
+  .tlc .ctiles .ctile.cfan {
+    transition: none;
+  }
+  .tlc .ctiles .ctile.cfan:hover {
+    transform: none;
+  }
+}
+
+/* Performance: stop the never-ending background animations */
+.tlc .heroart::before {
+  animation: none !important;
+}
+.sewthread path {
+  animation: none !important;
+}
+.sewrail:hover .sewthread path {
+  animation: sewRun 2.4s linear infinite !important;
+}
+.tlc .prof2 .pchangit {
+  will-change: transform;
+}

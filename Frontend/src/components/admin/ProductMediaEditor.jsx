@@ -255,6 +255,12 @@ export default function ProductMediaEditor() {
                   <option value="Charcoal">{app.ad.col.Charcoal}</option>
                   <option value="Sky">{app.ad.col.Sky}</option>
                   <option value="Oat">{app.ad.col.Oat}</option>
+                  <option value="Mint">{app.ad.col.Mint}</option>
+                  <option value="Black">{app.ad.col.Black}</option>
+                  <option value="White">{app.ad.col.White}</option>
+                  <option value="Brown">{app.ad.col.Brown}</option>
+                  <option value="Navy">{app.ad.col.Navy}</option>
+                  <option value="Denim">{app.ad.col.Denim}</option>
                 </select>{' '}
                 <input
                   id={v.skuF.id}

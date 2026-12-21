@@ -6,7 +6,10 @@ const { httpError } = require('../utils/httpError');
 
 // Photos are saved here and served at /api/uploads/products/<name>
 // Reel videos are saved here and served at /api/uploads/reels/<name>
-const UPLOAD_DIR = path.join(__dirname, '..', '..', 'uploads');
+// UPLOAD_DIR in .env lets production keep uploads on a disk that survives redeploys
+const UPLOAD_DIR = process.env.UPLOAD_DIR
+  ? path.resolve(process.env.UPLOAD_DIR)
+  : path.join(__dirname, '..', '..', 'uploads');
 const PRODUCT_DIR = path.join(UPLOAD_DIR, 'products');
 const REEL_DIR = path.join(UPLOAD_DIR, 'reels');
 

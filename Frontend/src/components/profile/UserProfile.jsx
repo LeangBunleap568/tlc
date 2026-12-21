@@ -2,6 +2,7 @@ import useApp from '../../hooks/useApp';
 import FieldError from '../common/FieldError';
 import PhnomPenhMapPin from '../checkout/PhnomPenhMapPin';
 import MyOrders from './MyOrders';
+import AutoLocate from '../common/AutoLocate';
 
 export default function UserProfile() {
   const app = useApp();
@@ -11,13 +12,14 @@ export default function UserProfile() {
   return (
     <section className="shop prof2" style={{ minHeight: '70vh' }}>
       <div className="wrap profwrap">
-        <div className="pcover">
+        <div className={`pcover pcrail ${app.avCls}`}>
+          <span className="pcrod" aria-hidden="true" />
           <div className="pcbg" aria-hidden="true">
             <span className="pcb1" />
             <span className="pcb2" />
           </div>
           <div className="pcmain">
-            <span className="profav big" aria-hidden="true">
+            <span className={`profav big ${app.avCls}`} aria-hidden="true">
               {app.initial}
             </span>
             <div className="profid">
@@ -27,7 +29,17 @@ export default function UserProfile() {
               </span>
               <h2 className="serif">{app.prof.name}</h2>
               <p>{app.prof.email}</p>
+              <p className="pcpieces">{app.profPiecesText}</p>
             </div>
+            {app.profPieces.length > 0 && (
+              <div className="pchang" aria-hidden="true">
+                {app.profPieces.map((pc) => (
+                  <span key={pc.key} className="pchangit" title={pc.label}>
+                    <img src={pc.img} alt="" loading="lazy" draggable={false} />
+                  </span>
+                ))}
+              </div>
+            )}
             <button className="btn pcedit" onClick={app.openEp}>
               <svg
                 width="16"
@@ -129,14 +141,20 @@ export default function UserProfile() {
                   strokeLinejoin="round"
                   aria-hidden="true"
                 >
-                  <path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z" />
+                  <path d="M4 5h9M8.5 3v2M6 5c.5 3 2.5 5.5 5 6.5M11 5c-.6 3.4-3 6.3-6 7.5M13 21l4-9 4 9M14.5 18h5" />
                 </svg>
               </span>
               <div>
-                <span className="prl">
-                  {app.ad.x.phoneLbl} <span className="optl">{app.ad.x.optional}</span>
-                </span>
-                <span className="prv">{app.profPhone}</span>
+                <span className="prl">{app.ad.x.pf.langT}</span>
+                <span className="prv">{app.langName}</span>
+              </div>
+              <div className="plangseg" role="group" aria-label={app.ad.x.pf.langT}>
+                <button className={app.langEnCls} aria-pressed={app.langEnCls === 'on'} onClick={app.setLangEn}>
+                  EN
+                </button>
+                <button className={app.langKmCls} aria-pressed={app.langKmCls === 'on'} onClick={app.setLangKm}>
+                  ខ្មែរ
+                </button>
               </div>
             </div>
             <div className="prow">
@@ -273,12 +291,47 @@ export default function UserProfile() {
                 <path d="M9 6l6 6-6 6" />
               </svg>
             </button>
+            <button className="plink" onClick={app.openEp}>
+              <span className="pri">
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <rect x="5" y="11" width="14" height="10" rx="2.5" />
+                  <path d="M8 11V8a4 4 0 018 0v3" />
+                </svg>
+              </span>
+              <span className="plt">
+                <strong>{app.ad.x.pf.pwT}</strong>
+                <small>{app.ad.x.pf.pwSub}</small>
+              </span>
+              <svg
+                className="chev"
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M9 6l6 6-6 6" />
+              </svg>
+            </button>
           </div>
         </div>
         <div className="psignout">
           <div>
-            <strong>{app.ad.x.pf.soT}</strong>
-            <p>{app.ad.x.pf.soS}</p>
+            <span className="psoshort">{app.ad.x.pf.soShort}</span>
           </div>
           <button className={`btn sobtn ${app.soCls}`} aria-busy={app.soBusy} onClick={app.signOutP}>
             <span className="spin" aria-hidden="true" />
@@ -444,7 +497,13 @@ export function AccountPage() {
                 <div className="ad2grid">
                   <div className="ad2list">
                     {app.addrs.map((a, i) => (
-                      <div key={i} className={`card ad2card ${a.defCls}`}>
+                      <div key={i} className={`card ad2card env ${a.defCls}`}>
+                        {a.isDef && (
+                          <span className="envpost" aria-hidden="true">
+                            TLC
+                            <small>{app.ui.defaultTag}</small>
+                          </span>
+                        )}
                         <span className={`ad2ico ${a.defCls}`}>
                           {a.isHome && (
                             <svg
@@ -477,8 +536,10 @@ export function AccountPage() {
                               <path d="M5 21V4h10v17M15 9h4v12M9 8h2M9 12h2M9 16h2M3 21h18" />
                             </svg>
                           )}
+                          <span className="envcity">{app.ui.envCity}</span>
                         </span>
                         <div className="ad2info">
+                          <div className="envto">{app.ui.envTo}</div>
                           <div className="ad2lbl">
                             {a.label}
                             {a.isDef && <span className="ad2def">{app.ui.defaultTag}</span>}
@@ -696,7 +757,7 @@ export function EditProfilePage() {
         <div className="ep2">
           <div className="card ep2card ep2me">
             <div className="ep2who">
-              <span className="ep2av" aria-hidden="true">
+              <span className={`ep2av ${app.epAvCls}`} aria-hidden="true">
                 {app.epInit}
               </span>
               <div style={{ minWidth: '0' }}>
@@ -705,6 +766,27 @@ export function EditProfilePage() {
                   {app.ad.x.pf.member} · {app.ad.x.epx.city}
                 </div>
               </div>
+            </div>
+            <div className="fld">
+              <span className="lbl" id="ep-av-lbl">
+                {app.ui.avColor}
+              </span>
+              <div className="avpick" role="group" aria-labelledby="ep-av-lbl">
+                {app.avatarPicks.map((c) => (
+                  <button
+                    key={c.key}
+                    type="button"
+                    className={`avdot ${c.cls} ${c.on ? 'on' : ''}`}
+                    aria-pressed={c.on}
+                    aria-label={c.label}
+                    title={c.label}
+                    onClick={c.pick}
+                  >
+                    <span className="avdoti" aria-hidden="true" />
+                  </button>
+                ))}
+              </div>
+              <p className="ep2hint">{app.ad.x.epx.avHint}</p>
             </div>
             <div className="fld">
               <label className="lbl" htmlFor={app.epF.name.id}>
@@ -849,6 +931,7 @@ export function EditProfilePage() {
               <span className="lbl" style={{ margin: '0' }}>
                 {app.ui.locTitle}
               </span>
+              <AutoLocate loc={app.el} />
               <button
                 className="btn btn-ghost btn-sm locbtn ep2share"
                 aria-busy={app.el.busy}

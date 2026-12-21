@@ -8,16 +8,19 @@ import AdminDashboard, {
 
 import ProductMediaEditor, { ReelFormModal } from './components/admin/ProductMediaEditor';
 import SimpleImageCropper from './components/admin/SimpleImageCropper';
+import AdminIntro from './components/admin/AdminIntro';
 import { UserDetailModal } from './components/admin/UserManagement';
 import SignInModal from './components/auth/SignInModal';
 import CheckoutModal from './components/checkout/CheckoutModal';
+import ConfirmModal from './components/common/ConfirmModal';
 import Footer, { PolicyModal } from './components/common/Footer';
-import Navbar, { PreviewBar } from './components/common/Navbar';
+import Navbar from './components/common/Navbar';
 import RightStickyControls, { SocialRail } from './components/button/RightStickyControls';
 import StyleReelsSection from './components/home/StyleReelsSection';
 import ShopGrid from './components/home/ShopGrid';
 import ReelModal from './components/modals/ReelModal';
 import HeroSplit from './components/home/HeroSplit';
+import SewingRail from './components/home/SewingRail';
 import ProductDetailModal from './components/modals/ProductDetailModal';
 import ReviewModal from './components/modals/ReviewModal';
 import { NotificationsPanel } from './components/profile/MyOrders';
@@ -33,7 +36,6 @@ export default function App() {
       data-theme={app.theme}
       style={{ minHeight: '100vh', background: '#F7F6F6' }}
     >
-      <PreviewBar />
       <div className={`storeroot ${app.storeCls}`}>
         <SocialRail />
         <Navbar />
@@ -43,6 +45,7 @@ export default function App() {
             <HeroSplit />
             <StyleReelsSection />
             <ShopGrid />
+            <SewingRail />
           </div>
         )}
 
@@ -52,11 +55,13 @@ export default function App() {
         <Footer />
       </div>
       <AdminDashboard />
+      <AdminIntro />
       <ProductDetailModal />
       <CheckoutModal />
       <SignInModal />
       <ReelModal />
-      <ReviewModal />
+      {/* Reviews are out of scope for the MVP: demo mode only */}
+      {!app.apiMode && <ReviewModal />}
       <PolicyModal />
       <NotificationsPanel />
       <OrderDetailModal />
@@ -67,6 +72,7 @@ export default function App() {
       <UserDetailModal />
       <RightStickyControls />
       <SimpleImageCropper />
+      <ConfirmModal />
       {app.booting && (
         <div className="bootscreen" role="status" aria-label={app.ad.x.cr.loading}>
           <div className="bootin">

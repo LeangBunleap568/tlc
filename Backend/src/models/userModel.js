@@ -15,7 +15,8 @@ async function findById(id) {
 async function findSecretByEmail(email) {
   const { rows } = await db.query(
     `SELECT id::int AS id, full_name AS name, email, role, is_verified, language,
-            password_hash, verify_token, reset_token, reset_expires_at
+            password_hash, verify_token, verify_expires_at, verify_attempts,
+            reset_token, reset_expires_at, reset_attempts
      FROM users WHERE lower(email) = lower($1)`,
     [email]
   );
@@ -37,22 +38,47 @@ async function create({ name, email, passwordHash, role = 'CUSTOMER', isVerified
   return findById(rows[0].id);
 }
 
-async function setVerifyToken(id, tokenHash) {
-  await db.query('UPDATE users SET verify_token = $2 WHERE id = $1', [id, tokenHash]);
+// New verify code: wrong-try counter starts again
+async function setVerifyToken(id, tokenHash, expiresAt) {
+  await db.query(
+    'UPDATE users SET verify_token = $2, verify_expires_at = $3, verify_attempts = 0 WHERE id = $1',
+    [id, tokenHash, expiresAt]
+  );
 }
 
 async function markVerified(id) {
-  await db.query('UPDATE users SET is_verified = TRUE, verify_token = NULL WHERE id = $1', [id]);
+  await db.query(
+    'UPDATE users SET is_verified = TRUE, verify_token = NULL, verify_expires_at = NULL, verify_attempts = 0 WHERE id = $1',
+    [id]
+  );
 }
 
 async function setResetToken(id, tokenHash, expiresAt) {
-  await db.query('UPDATE users SET reset_token = $2, reset_expires_at = $3 WHERE id = $1', [id, tokenHash, expiresAt]);
+  await db.query(
+    'UPDATE users SET reset_token = $2, reset_expires_at = $3, reset_attempts = 0 WHERE id = $1',
+    [id, tokenHash, expiresAt]
+  );
+}
+
+// One wrong code. Counts in one statement (safe when many tries arrive at once) and voids the
+// code when the limit is reached, so it can no longer be guessed. Returns the new count.
+async function addWrongCode(id, kind, maxTries) {
+  const sql =
+    kind === 'reset'
+      ? `UPDATE users SET reset_attempts = reset_attempts + 1,
+                reset_token = CASE WHEN reset_attempts + 1 >= $2 THEN NULL ELSE reset_token END
+         WHERE id = $1 RETURNING reset_attempts AS n`
+      : `UPDATE users SET verify_attempts = verify_attempts + 1,
+                verify_token = CASE WHEN verify_attempts + 1 >= $2 THEN NULL ELSE verify_token END
+         WHERE id = $1 RETURNING verify_attempts AS n`;
+  const { rows } = await db.query(sql, [id, maxTries]);
+  return rows[0] ? rows[0].n : maxTries;
 }
 
 // New password also removes any reset code
 async function setPassword(id, passwordHash) {
   await db.query(
-    'UPDATE users SET password_hash = $2, reset_token = NULL, reset_expires_at = NULL WHERE id = $1',
+    'UPDATE users SET password_hash = $2, reset_token = NULL, reset_expires_at = NULL, reset_attempts = 0 WHERE id = $1',
     [id, passwordHash]
   );
 }
@@ -103,6 +129,7 @@ module.exports = {
   setVerifyToken,
   markVerified,
   setResetToken,
+  addWrongCode,
   setPassword,
   updateProfile,
   setTelegramChat,

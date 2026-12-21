@@ -43,7 +43,16 @@ CREATE TABLE settings (
     low_stock_threshold    INTEGER       NOT NULL DEFAULT 5,
     telegram_url           TEXT,
     messenger_url          TEXT,
-    phone                  VARCHAR(32)
+    phone                  VARCHAR(32),
+    instagram_url          TEXT,
+    facebook_url           TEXT,
+    tiktok_url             TEXT,
+    youtube_url            TEXT,
+    x_url                  TEXT,
+    pp_fee_usd             NUMERIC(10,2) NOT NULL DEFAULT 1.50,  -- Phnom Penh fee before the map pin is set
+    province_fee_usd       NUMERIC(10,2) NOT NULL DEFAULT 3.00,  -- flat courier fee to other provinces
+    pay_timeout_min        INTEGER       NOT NULL DEFAULT 15,    -- minutes to pay before an order expires
+    pay_methods            TEXT          NOT NULL DEFAULT 'khqr,aba'
 );
 
 -- =====================================================================
@@ -286,6 +295,23 @@ CREATE TABLE IF NOT EXISTS reels (
 CREATE INDEX IF NOT EXISTS ix_reels_product ON reels (product_id);
 -- <<< reels
 
+-- >>> social
+-- Social media links the admin sets (empty = the icon is hidden in the shop)
+ALTER TABLE settings ADD COLUMN IF NOT EXISTS instagram_url TEXT;
+ALTER TABLE settings ADD COLUMN IF NOT EXISTS facebook_url  TEXT;
+ALTER TABLE settings ADD COLUMN IF NOT EXISTS tiktok_url    TEXT;
+ALTER TABLE settings ADD COLUMN IF NOT EXISTS youtube_url   TEXT;
+ALTER TABLE settings ADD COLUMN IF NOT EXISTS x_url         TEXT;
+-- <<< social
+
+-- >>> shopsettings
+-- Settings page values that used to live only in the browser
+ALTER TABLE settings ADD COLUMN IF NOT EXISTS pp_fee_usd       NUMERIC(10,2) NOT NULL DEFAULT 1.50;
+ALTER TABLE settings ADD COLUMN IF NOT EXISTS province_fee_usd NUMERIC(10,2) NOT NULL DEFAULT 3.00;
+ALTER TABLE settings ADD COLUMN IF NOT EXISTS pay_timeout_min  INTEGER       NOT NULL DEFAULT 15;
+ALTER TABLE settings ADD COLUMN IF NOT EXISTS pay_methods      TEXT          NOT NULL DEFAULT 'khqr,aba';
+-- <<< shopsettings
+
 -- =====================================================================
 -- Seed data
 -- =====================================================================
@@ -312,3 +338,91 @@ INSERT INTO districts (name_en, name_km, delivery_fee_usd) VALUES
   ('Prek Pnov',       'ព្រែកព្នៅ',     2.50),
   ('Dangkao',         'ដង្កោ',       2.50),
   ('Kamboul',         'កំបូល',       3.00);
+-- >>> telegrambot
+-- Order card in the admin Telegram group, deliverer chat and delivery reports (Telegram buttons)
+ALTER TABLE deliverers ADD COLUMN IF NOT EXISTS telegram_chat_id     BIGINT UNIQUE;  -- set by /start link
+ALTER TABLE orders     ADD COLUMN IF NOT EXISTS tg_admin_msg_id      BIGINT;         -- the order card in the admin group
+ALTER TABLE orders     ADD COLUMN IF NOT EXISTS tg_admin_is_photo    BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE orders     ADD COLUMN IF NOT EXISTS tg_deliverer_msg_id  BIGINT;         -- the job message in the deliverer's chat
+ALTER TABLE orders     ADD COLUMN IF NOT EXISTS delivery_report      VARCHAR(10);    -- DELIVERED / FAILED, waiting for an admin
+ALTER TABLE orders     ADD COLUMN IF NOT EXISTS delivery_reported_at TIMESTAMPTZ;
+ALTER TABLE orders     ADD COLUMN IF NOT EXISTS tg_proof_file_id     TEXT;           -- Telegram photo sent by the deliverer
+-- <<< telegrambot
+
+-- >>> khqr
+-- KHQR / Bakong payments (docs/bakong-api-notes.md). One QR per try; md5 is what Bakong is asked about.
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS md5        VARCHAR(32) UNIQUE;  -- md5 of the KHQR string
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS qr         TEXT;                -- the KHQR string shown as a QR code
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS expires_at TIMESTAMPTZ;         -- same as orders.payment_expires_at
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS checked_at TIMESTAMPTZ;         -- last time Bakong was asked about it
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS note       TEXT;                -- why it failed, late payment, manual confirm…
+CREATE INDEX IF NOT EXISTS ix_payments_order  ON payments (order_id);
+CREATE INDEX IF NOT EXISTS ix_payments_status ON payments (status);
+-- Bakong Open API allows 100 requests a day: calls are counted here (day in Phnom Penh time)
+CREATE TABLE IF NOT EXISTS bakong_usage (
+    day    DATE    PRIMARY KEY,
+    calls  INTEGER NOT NULL DEFAULT 0
+);
+-- <<< khqr
+
+-- >>> otp
+-- Verification and reset codes: expiry for the verify code and a per-account wrong-try counter
+-- (after 5 wrong tries the code is voided and the customer must ask for a new one).
+ALTER TABLE users ADD COLUMN IF NOT EXISTS verify_expires_at TIMESTAMPTZ;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS verify_attempts   INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS reset_attempts    INTEGER NOT NULL DEFAULT 0;
+-- <<< otp
+
+-- >>> emailci
+-- Emails are case-insensitive: Dara@Gmail.com and dara@gmail.com are the same account.
+-- The app already saves them in lower case; this cleans older rows and lets the database refuse
+-- a second account that differs only by case. (The server checks for such pairs first.)
+UPDATE users SET email = lower(trim(email)) WHERE email <> lower(trim(email));
+CREATE UNIQUE INDEX IF NOT EXISTS ux_users_email_lower ON users (lower(email));
+-- <<< emailci
+
+-- >>> perf
+-- Indexes for the product list and orders. product_variants(product_id), cart_items(user_id) and
+-- wishlists(user_id) are already covered by their UNIQUE / PRIMARY KEY indexes.
+CREATE INDEX IF NOT EXISTS ix_products_category    ON products (category_id);
+CREATE INDEX IF NOT EXISTS ix_order_items_order    ON order_items (order_id);
+CREATE INDEX IF NOT EXISTS ix_order_items_variant  ON order_items (variant_id);
+-- <<< perf
+
+-- >>> contentkey
+-- Policy pages get a fixed name (slug) so the shop links to them: shipping, returns, privacy, store.
+ALTER TABLE contents ADD COLUMN IF NOT EXISTS slug VARCHAR(40);
+-- A slug is unique within its type (a banner can never block a policy page's name)
+DROP INDEX IF EXISTS ux_contents_slug;
+CREATE UNIQUE INDEX IF NOT EXISTS ux_contents_type_slug ON contents (type, slug) WHERE slug IS NOT NULL;
+-- One-time starter data is remembered here, so it is added once and never again
+CREATE TABLE IF NOT EXISTS schema_seeds (
+    name      VARCHAR(60) PRIMARY KEY,
+    added_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+-- Starter policy pages: each missing slug is added once (a page the admin already has keeps its text;
+-- a page the admin deletes later does not come back). Admins edit them in the dashboard.
+INSERT INTO contents (type, slug, title_en, title_km, body_en, body_km, sort_order, is_active)
+SELECT v.type, v.slug, v.title_en, v.title_km, v.body_en, v.body_km, v.sort_order, TRUE
+FROM (VALUES
+  ('POLICY', 'shipping', 'Shipping policy', 'គោលការណ៍ដឹកជញ្ជូន',
+   'We deliver only within Phnom Penh, to all 14 khans, with our own deliverers. The delivery fee for your khan is shown at checkout, and delivery is free when your order reaches the free-delivery amount.',
+   'យើងដឹកជញ្ជូនតែក្នុងរាជធានីភ្នំពេញប៉ុណ្ណោះ ទៅគ្រប់ខណ្ឌទាំង ១៤ ដោយអ្នកដឹករបស់ហាងផ្ទាល់។ ថ្លៃដឹកជញ្ជូនសម្រាប់ខណ្ឌរបស់អ្នកបង្ហាញនៅពេលទូទាត់ ហើយការដឹកជញ្ជូនឥតគិតថ្លៃ នៅពេលការបញ្ជាទិញរបស់អ្នកដល់ចំនួនទឹកប្រាក់ដែលបានកំណត់។',
+   1),
+  ('POLICY', 'returns', 'Exchange policy', 'គោលការណ៍ប្តូរទំនិញ',
+   'We exchange an item free of charge only if we sent the wrong item (wrong size or colour) or the item arrived damaged. Please contact us on Telegram, Messenger or by phone within 2 days of delivery, with your order number and a photo of the item and its tags. Keep the item unworn, with its tags and packaging. Once we confirm the problem, our deliverer brings the correct item and collects the original one, at no cost to you. We cannot accept returns or exchanges for any other reason, including a change of mind or a size you chose that does not fit. If the item is out of stock, we will contact you to agree on a solution.',
+   'យើងប្តូរទំនិញជូនដោយឥតគិតថ្លៃ តែក្នុងករណីដែលយើងផ្ញើទំនិញខុស (ខុសទំហំ ឬពណ៌) ឬទំនិញមកដល់ក្នុងស្ថានភាពខូចប៉ុណ្ណោះ។ សូមទាក់ទងមកយើងតាម Telegram, Messenger ឬទូរស័ព្ទ ក្នុងរយៈពេល ២ ថ្ងៃបន្ទាប់ពីទទួលបានទំនិញ ដោយភ្ជាប់លេខបញ្ជាទិញ និងរូបថតទំនិញ និងស្លាក។ សូមរក្សាទំនិញឲ្យនៅថ្មី មិនទាន់ពាក់ ហើយនៅមានស្លាក និងកញ្ចប់។ បន្ទាប់ពីយើងបញ្ជាក់បញ្ហារួច អ្នកដឹករបស់យើងនឹងយកទំនិញត្រឹមត្រូវមកជូន ហើយយកទំនិញដើមត្រឡប់វិញ ដោយអ្នកមិនចាំបាច់បង់ថ្លៃអ្វីទេ។ យើងមិនទទួលការប្តូរ ឬប្រគល់ទំនិញវិញដោយហេតុផលផ្សេងទៀតទេ រួមទាំងការប្តូរចិត្ត ឬទំហំដែលអ្នកបានជ្រើសរើសហើយមិនត្រូវ។ ប្រសិនបើទំនិញនោះអស់ពីស្តុក យើងនឹងទាក់ទងអ្នកដើម្បីរកដំណោះស្រាយជាមួយគ្នា។',
+   2),
+  ('POLICY', 'privacy', 'Privacy policy', 'គោលការណ៍ឯកជនភាព',
+   'We only collect the details needed to process your order, such as your name, phone number, email and delivery address. We never sell your data. You can update or remove your saved details at any time from your account.',
+   'យើងប្រមូលតែព័ត៌មានចាំបាច់សម្រាប់ដំណើរការការបញ្ជាទិញរបស់អ្នក ដូចជាឈ្មោះ លេខទូរស័ព្ទ អ៊ីមែល និងអាសយដ្ឋានដឹកជញ្ជូន។ យើងមិនលក់ទិន្នន័យរបស់អ្នកទេ។ អ្នកអាចកែប្រែ ឬលុបព័ត៌មានដែលបានរក្សាទុកបានគ្រប់ពេលពីគណនីរបស់អ្នក។',
+   3),
+  ('POLICY', 'store', 'Store info', 'ព័ត៌មានហាង',
+   E'The Little Closet is an online boutique in Phnom Penh. We deliver across all 14 khans of Phnom Penh to your shared live location. We do not deliver outside Phnom Penh.\n\nOpening hours: 9:00 to 20:00, every day.\nContact: message us on Telegram or Facebook.',
+   E'The Little Closet ជាហាងអនឡាញនៅភ្នំពេញ។ យើងដឹកជញ្ជូនទាំង ១៤ ខណ្ឌក្នុងភ្នំពេញ ទៅទីតាំងដែលអ្នកចែករំលែក។ យើងមិនដឹកជញ្ជូនទៅក្រៅភ្នំពេញទេ។\n\nម៉ោងបើក៖ ៩:០០ ដល់ ២០:០០ រៀងរាល់ថ្ងៃ។\nទំនាក់ទំនង៖ ផ្ញើសារមកយើងតាម Telegram ឬ Facebook។',
+   4)
+) AS v(type, slug, title_en, title_km, body_en, body_km, sort_order)
+WHERE NOT EXISTS (SELECT 1 FROM schema_seeds WHERE name = 'policy-pages-v1')
+ON CONFLICT (type, slug) WHERE slug IS NOT NULL DO NOTHING;
+INSERT INTO schema_seeds (name) VALUES ('policy-pages-v1') ON CONFLICT (name) DO NOTHING;
+-- <<< contentkey

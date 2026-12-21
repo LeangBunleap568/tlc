@@ -1,5 +1,6 @@
 import { AUTH_DELAY_MS, OTP_TTL_MS, cleanOtpInput, generateOtp } from '../../services/authService';
-import { clearToken, setToken } from '../../services/apiClient';
+import { clearToken, setToken, storage } from '../../services/apiClient';
+import { AVATAR_KEY, AVATAR_COLORS, avatarClass, avatarColor } from '../../services/userService';
 import { fieldsVm, focusFirst, clearField, okEmail, apiField } from '../../utils/formErrors';
 import {
   loginRequest,
@@ -253,8 +254,8 @@ export function accountVals(store, s, set, shared) {
     pageEditP = isCustomer && s.page === 'editprofile' && !!s.ep,
     pageShop = isStore && !pageAccount && !pageEditP && !pageProfile;
   const hidOrd = s.hiddenOrders || [];
-  // Backend orders are cash on delivery, so they show before they are paid
-  const myPaid = s.orders.filter((o) => o.mine && (o.paid || o.api) && o.status !== 'PENDING_PAYMENT');
+  // Backend orders always show: COD before it is paid, KHQR while it waits for the money (with "Pay now")
+  const myPaid = s.orders.filter((o) => o.mine && (o.api || (o.paid && o.status !== 'PENDING_PAYMENT')));
   const myOrdersRaw = s.showHidden ? myPaid : myPaid.filter((o) => hidOrd.indexOf(o.id) < 0);
   const nHidden = myPaid.filter((o) => hidOrd.indexOf(o.id) >= 0).length;
   const ckey = isCustomer ? 'custCart' : 'guestCart';
@@ -372,7 +373,8 @@ export function accountVals(store, s, set, shared) {
           name: pn,
           meta: D.fn.meta(l.size, D.col[l.color] || l.color) + ' · ×' + l.qty,
           priceText: fmt(l.price * l.qty),
-          canReview: o.status === 'DELIVERED' && !s.reviews.some((r) => r.by === 'me' && r.pid === l.pid),
+          // Reviews are demo-only (out of scope for the MVP)
+          canReview: !store.apiOn && o.status === 'DELIVERED' && !s.reviews.some((r) => r.by === 'me' && r.pid === l.pid),
           review: () =>
             set({
               rv: {
@@ -399,8 +401,6 @@ export function accountVals(store, s, set, shared) {
       })),
       note: !!stNote[o.status],
       noteText: stNote[o.status] || '',
-      hasTracking: !!o.tracking,
-      tracking: o.tracking,
       saveCart: () => saveToCart(o),
       canHide: ['DELIVERED', 'CANCELLED', 'REFUNDED'].indexOf(o.status) >= 0 && hidOrd.indexOf(o.id) < 0,
       hideLabel: A.x.hideOrd(o.id),
@@ -417,17 +417,30 @@ export function accountVals(store, s, set, shared) {
       canReturn: !o.api && o.status === 'DELIVERED',
       // The customer can cancel only before the shop starts packing
       canCancel: !!o.api && (o.status === 'PLACED' || o.status === 'CONFIRMED'),
+      // KHQR order still waiting for the money: open the pay screen again
+      canPay: !!o.api && o.status === 'PENDING_PAYMENT' && o.pay === 'khqr',
+      payNow: () => {
+        set({ cartOpen: true, step: 'pay', payOrderId: o.id, payInfo: null });
+        store.payAction('load');
+      },
       cancel: () => {
-        if (!window.confirm(D.ui.cancelOrder + ' ' + o.id + '?')) return;
-        cancelMyOrder(o.id)
-          .then((upd) => {
-            store.setState((st) => ({ orders: st.orders.map((x) => (x.id === upd.id ? upd : x)) }));
-            store.flash(D.ui.cancelOrder + ' ' + o.id, 'ok');
-            loadCatalog()
-              .then(({ products }) => store.setState({ products }))
-              .catch(() => {});
-          })
-          .catch((err) => store.flash(err.message, 'warn'));
+        store.ask({
+          title: A.x.cf.cancelT,
+          message: A.x.cf.cancelM(o.id),
+          danger: true,
+          okLabel: A.x.cf.cancelOk,
+          cancelLabel: A.x.cf.keepOrder,
+          onOk: () =>
+            cancelMyOrder(o.id)
+              .then((upd) => {
+                store.setState((st) => ({ orders: st.orders.map((x) => (x.id === upd.id ? upd : x)) }));
+                store.flash(D.ui.cancelOrder + ' ' + o.id, 'ok');
+                loadCatalog()
+                  .then(({ products }) => store.setState({ products }))
+                  .catch(() => {});
+              })
+              .catch((err) => store.flash(err.message, 'warn')),
+        });
       },
       requestReturn: () => {
         set({
@@ -502,6 +515,7 @@ export function accountVals(store, s, set, shared) {
     });
   const ep = s.ep || {
     name: '',
+    avatar: '',
     phone: '',
     lat: null,
     lng: null,
@@ -541,6 +555,7 @@ export function accountVals(store, s, set, shared) {
     set({
       ep: {
         name: s.prof.name,
+        avatar: avatarColor(s.prof.avatar),
         phone: s.prof.phone,
         lat: s.prof.loc ? s.prof.loc.lat : null,
         lng: s.prof.loc ? s.prof.loc.lng : null,
@@ -644,6 +659,7 @@ export function accountVals(store, s, set, shared) {
           }
         : null;
     const prof = Object.assign({}, s.prof, {
+      avatar: avatarColor(e.avatar),
       name: e.name.trim(),
       phone: e.phone.trim(),
       note: (e.note || '').trim(),
@@ -658,6 +674,7 @@ export function accountVals(store, s, set, shared) {
       coErr: '',
     });
 
+    storage.write(AVATAR_KEY, prof.avatar);
     store.flash(D.fn.tProfile, 'ok');
     epLeave(true);
   };
@@ -820,6 +837,7 @@ export function accountVals(store, s, set, shared) {
 
           store.setState({
             role: 'guest',
+            adminAuthed: false,
             page: 'shop',
             notesOpen: false,
             cartOpen: false,
@@ -891,6 +909,25 @@ export function accountVals(store, s, set, shared) {
       })
     ),
     profPhone: (s.prof.phone || '').trim() || A.x.noPhone,
+    // Profile "closet rail": the last 3 different pieces this customer bought
+    profPieces: (() => {
+      const seen = {};
+      const out = [];
+      myPaid
+        .slice()
+        .sort((a, b) => String(b.date || b.id).localeCompare(String(a.date || a.id)))
+        .forEach((o) =>
+          o.lines.forEach((l) => {
+            if (out.length >= 3 || seen[l.pid]) return;
+            const p = s.products.find((x) => x.id === l.pid);
+            if (!p || !p.images || !p.images[0]) return;
+            seen[l.pid] = true;
+            out.push({ key: l.pid, img: p.images[0], label: pnOf(p) });
+          })
+        );
+      return out;
+    })(),
+    profPiecesText: A.x.pf.pieces(myPaid.reduce((n, o) => n + o.lines.reduce((m, l) => m + (l.qty || 1), 0), 0)),
     profStats: [
       {
         n: myPaid.length,
@@ -1012,8 +1049,14 @@ export function accountVals(store, s, set, shared) {
       if (!auth.pw) return failAuth('errPw');
       if (store.apiOn) {
         viaApi(loginRequest(auth.email.trim(), auth.pw), ({ token, user }) => {
-          if (user.role === 'ADMIN') return failNow('errUseAdmin');
           setToken(token);
+          if (user.role === 'ADMIN') {
+            // Admin accounts can shop too: sign in as a customer, Admin stays one click away
+            store.setState({ adminAuthed: true, adminName: user.name });
+            signIn(auth.after, { name: user.name, email: user.email });
+            store.loadUserData(user, true);
+            return;
+          }
           if (!user.is_verified) {
             // Must confirm the email first: ask for the code that was emailed
             resendVerifyRequest(user.email).catch(() => {});
@@ -1039,6 +1082,9 @@ export function accountVals(store, s, set, shared) {
         })
       );
     },
+    adminIntroOn: !!s.adminIntro,
+    adminIntroName: s.adminName || '',
+    skipAdminIntro: () => store.skipAdminIntro(),
     doAdminLogin: () => {
       if (auth.busy) return;
       if (!okEmail(auth.email)) return failAuth('errEmail');
@@ -1062,6 +1108,7 @@ export function accountVals(store, s, set, shared) {
           });
 
           store.flash(A.x.pf.adminIn(user.name), 'ok');
+          store.playAdminIntro();
         });
         return;
       }
@@ -1085,6 +1132,7 @@ export function accountVals(store, s, set, shared) {
         });
 
         store.flash(A.x.pf.adminIn(u.name), 'ok');
+        store.playAdminIntro();
       });
     },
     doRegister: () => {
@@ -1276,17 +1324,26 @@ export function accountVals(store, s, set, shared) {
     tabWish: s.acctTab === 'wish',
     tabOrders: s.acctTab === 'orders',
     signOut: () => {
-      clearToken();
-      store.forgetUserData();
-      set({
-        role: 'guest',
-        page: 'shop',
-        notesOpen: false,
-        cartOpen: false,
-      });
+      store.ask({
+        title: A.x.cf.outT,
+        message: A.x.cf.outM,
+        okLabel: A.x.cf.signOutOk,
+        onOk: () => {
+          clearToken();
+          store.forgetUserData();
+          set({
+            role: 'guest',
+            adminAuthed: false,
+            page: 'shop',
+            notesOpen: false,
+            cartOpen: false,
+            auth: null,
+          });
 
-      store.flash(D.fn.tOut);
-      store.startTyping();
+          store.flash(D.fn.tOut);
+          store.startTyping();
+        },
+      });
     },
     prof: s.prof,
     profLocText,
@@ -1305,6 +1362,14 @@ export function accountVals(store, s, set, shared) {
         .map((w) => w.charAt(0))
         .join('')
         .toUpperCase() || '?',
+    epAvCls: avatarClass(ep.avatar),
+    avatarPicks: AVATAR_COLORS.map((key) => ({
+      key,
+      cls: avatarClass(key),
+      label: (A.x.epx.avNames || {})[key] || key,
+      on: avatarColor(ep.avatar) === key,
+      pick: () => updEp({ avatar: key }),
+    })),
     epErr: !!epErrKey,
     epErrText,
     epF,

@@ -66,6 +66,42 @@ export function shopVals(store, s, set, shared) {
       })
     );
   const topCat = Object.keys(soldBy).sort((a, b) => soldBy[b] - soldBy[a])[0];
+  // Product photos for the category tiles (design "B · Fanned photos").
+  // Newest products first; only products that have a photo and an active category.
+  const withPic = s.products
+    .filter((p) => p.active !== false && p.images && p.images[0])
+    .filter((p) => {
+      const c = catById(p.cat);
+      return c && c.active;
+    })
+    .slice()
+    .sort((a, b) => b.id - a.id);
+  const catPics = (catId) =>
+    withPic
+      .filter((p) => p.cat === catId)
+      .slice(0, 3)
+      .map((p) => p.images[0]);
+  // "All pieces": one photo from each category first, so the fan looks mixed
+  const allPics = () => {
+    const out = [];
+    const seen = {};
+    withPic.forEach((p) => {
+      if (out.length < 3 && !seen[p.cat]) {
+        seen[p.cat] = true;
+        out.push(p.images[0]);
+      }
+    });
+    withPic.forEach((p) => {
+      if (out.length < 3 && out.indexOf(p.images[0]) < 0) out.push(p.images[0]);
+    });
+    return out;
+  };
+  const fanOf = (pics) => ({
+    pics,
+    hasPics: pics.length > 0,
+    fanCls: 'cfanbox n' + pics.length,
+  });
+
   const tiles = [
     {
       trend: false,
@@ -81,6 +117,7 @@ export function shopVals(store, s, set, shared) {
       go: goCat('All'),
       path: store.SH.all.p,
       hex: '#F2C6D4',
+      ...fanOf(allPics()),
     },
   ].concat(
     activeCats.map((c) => ({
@@ -92,6 +129,7 @@ export function shopVals(store, s, set, shared) {
       go: goCat(c.id),
       path: (store.SH[c.id] || store.SH.tops).p,
       hex: store.C[c.img] || '#F2C6D4',
+      ...fanOf(catPics(c.id)),
     }))
   );
 
@@ -150,6 +188,12 @@ export function shopVals(store, s, set, shared) {
     return l.length ? Math.round((l.reduce((a, r) => a + r.rating, 0) / l.length) * 10) / 10 : 0;
   };
 
+  // True when the sizes/colours of a product do not all cost the same
+  const hasPriceRange = (p) => {
+    const ps = (p.variants || []).map((v) => (v.price != null ? v.price : p.price));
+    return ps.length > 1 && Math.min(...ps) !== Math.max(...ps);
+  };
+
   const vmP = (p, cname) => {
     const sh = store.SH[p.cat] || store.SH.tops,
       cols = colorsOf(p),
@@ -160,7 +204,7 @@ export function shopVals(store, s, set, shared) {
       hasImg: !!(p.images && p.images.length),
       name: pnOf(p),
       cat: c ? catName(c) : '',
-      price: fmt(p.price),
+      price: (hasPriceRange(p) ? (isKm ? 'ចាប់ពី ' : 'From ') : '') + fmt(p.price),
       hex: store.C[cname || cols[0]] || '#F2C6D4',
       path: sh.p,
       detail: sh.d,
@@ -305,6 +349,53 @@ export function shopVals(store, s, set, shared) {
     selColorName = '';
   let selVar = null,
     selColor = '';
+
+  // Previous / next product inside the popup, in the same order as the grid
+  // (current category, search, filters and sort). Falls back to all products.
+  let pmNav = { has: false, count: '', prev: () => {}, next: () => {}, thumbs: [] };
+  if (sel) {
+    const navList = list.some((p) => p.id === sel.id) ? list : s.products.filter((p) => p.active !== false);
+    const N = navList.length;
+    const at = navList.findIndex((p) => p.id === sel.id);
+    if (N > 1 && at >= 0) {
+      const go = (p, dir) => () => {
+        openProduct(p)();
+        set({ pmDir: dir });
+      };
+      const prevP = navList[(at - 1 + N) % N];
+      const nextP = navList[(at + 1) % N];
+      // up to 5 thumbnails, current one in the middle
+      const span = Math.min(5, N);
+      const start = Math.max(0, Math.min(at - Math.floor(span / 2), N - span));
+      pmNav = {
+        has: true,
+        count: at + 1 + ' / ' + N,
+        prev: go(prevP, 'prev'),
+        next: go(nextP, 'next'),
+        thumbs: navList.slice(start, start + span).map((p) => {
+          const v = vmP(p);
+          const on = p.id === sel.id;
+          return {
+            key: p.id,
+            img: v.img,
+            hasImg: v.hasImg,
+            st: 'background: ' + v.hex,
+            on,
+            cls: on ? 'on' : '',
+            label: v.name,
+            go: on ? () => {} : go(p, navList.indexOf(p) > at ? 'next' : 'prev'),
+          };
+        }),
+      };
+      // ← → keys in AppContext call these
+      store._pmPrev = pmNav.prev;
+      store._pmNext = pmNav.next;
+    }
+  }
+  if (!pmNav.has) {
+    store._pmPrev = null;
+    store._pmNext = null;
+  }
   if (sel) {
     const cols = colorsOf(sel);
     selColor = cols.indexOf(s.selColor) >= 0 ? s.selColor : cols[0];
@@ -333,6 +424,13 @@ export function shopVals(store, s, set, shared) {
       toggleWish: toggleWish(sel.id),
       variantLine: selVar ? D.fn.variantLine(selVar.sku, selVar.stock) : D.ui.pickSize,
     });
+    // Show the price of the chosen size (sale shown with the old price crossed out)
+    if (selVar && selVar.price != null) {
+      pm.price = fmt(selVar.price);
+      pm.wasPrice = selVar.sale != null && selVar.base != null ? fmt(selVar.base) : '';
+    } else {
+      pm.wasPrice = '';
+    }
 
     const names = isKm ? ['ផ្នែកខាងមុខ', 'ផ្នែកខាងក្រោយ', 'លម្អិត'] : ['Front', 'Back', 'Detail'];
     const views = [
@@ -384,6 +482,18 @@ export function shopVals(store, s, set, shared) {
     );
 
     gal = gthumbs[gvI];
+
+    // Title split into words so each word can blur in (key changes with the product → replays)
+    pm.nameWords = String(pm.name || '')
+      .split(' ')
+      .map((t, i) => ({ key: sel.id + '-' + i, t, st: '--wd: ' + i * 70 + 'ms' }));
+    // Price as single characters: digits roll like an odometer (CSS moves each 0–9 column)
+    pm.priceChars = String(pm.price || '')
+      .split('')
+      .map((ch, i) => {
+        const d = '0123456789'.indexOf(ch);
+        return { key: i, ch, isNum: d >= 0, st: d >= 0 ? '--d: ' + d + '; --dl: ' + i * 40 + 'ms' : '' };
+      });
     pmColors = cols.map((c) => ({
       name: c,
       label: D.col[c] || c,
@@ -601,6 +711,14 @@ export function shopVals(store, s, set, shared) {
     return goTopSec;
   };
 
+  // Small rose tag on each way tile (design "H · Shop tags"), picked by where the tile goes
+  const wayTag = (t) => {
+    if (t === 'reels') return D.ui.wayTagWatch;
+    if (t === 'shop' || t.indexOf('cat:') === 0) return D.ui.wayTagShop;
+    if (t === 'top') return D.ui.wayTagNew;
+    return D.ui.wayTagInfo;
+  };
+
   const wayFor = (hasR) =>
     s.ways
       .filter((w) => w.visible && (hasR || w.target !== 'reels'))
@@ -612,6 +730,7 @@ export function shopVals(store, s, set, shared) {
             label: lb,
             sub: wayText(w, s.lang, true) || wayText(w, 'en', true),
             aria: lb,
+            tag: wayTag(w.target || ''),
             go: wayGo(w.target),
           },
           SHPOF[w.target] || SHP.sq,
@@ -842,6 +961,8 @@ export function shopVals(store, s, set, shared) {
       ),
     hot: (() => {
       const p = s.products.find((x) => x.id === 1) || s.products[0];
+      // The live (production) shop starts with no products until the API answers
+      if (!p) return null;
       return {
         name: pnOf(p),
         price: fmt(p.price),
@@ -850,7 +971,13 @@ export function shopVals(store, s, set, shared) {
       };
     })(),
     shopNow: goCat('All'),
-    shopDresses: goCat(activeCats.some((c) => c.id === 'skirts') ? 'skirts' : 'All'),
+    shopDresses: goCat(
+      activeCats.some((c) => c.id === 'dresses')
+        ? 'dresses'
+        : activeCats.some((c) => c.id === 'skirts')
+          ? 'skirts'
+          : 'All'
+    ),
     tiles,
     sizeChips,
     shown,
@@ -882,6 +1009,9 @@ export function shopVals(store, s, set, shared) {
       }),
     pmOpen,
     pm,
+    pmNav,
+    pmKey: sel ? 'p' + sel.id : '',
+    pmDirCls: s.pmDir === 'prev' ? 'from-prev' : 'from-next',
     gal,
     gthumbs,
     pmColors,

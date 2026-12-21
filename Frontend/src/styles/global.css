@@ -4363,3 +4363,240 @@ body {
     animation: none;
   }
 }
+
+/* ── Confirm box (PART 2) ────────────────────────────────────────
+   One "are you sure?" box for the whole app. .danger paints the
+   confirm button red for anything that removes or cancels. */
+.tlc .cfoverlay {
+  z-index: 120;
+}
+.tlc .cfbox {
+  width: min(460px, 100%);
+  padding: 26px;
+}
+.tlc .cfhd {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.tlc .cficon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--info-bg);
+  color: var(--info-ink);
+}
+.tlc .cfbox.danger .cficon {
+  background: var(--bad-bg);
+  color: var(--bad-ink);
+}
+.tlc .cftitle {
+  margin: 0;
+  font-size: var(--fs-xl);
+  font-weight: 500;
+}
+.kmui .cftitle {
+  font-size: var(--fs-km-lg);
+  line-height: var(--lh-km);
+}
+.tlc .cfmsg {
+  white-space: pre-line;
+  margin: var(--sp-3) 0 var(--sp-5);
+  color: var(--c-muted);
+  font-size: var(--fs-sm);
+  line-height: 1.55;
+}
+.kmui .cfmsg {
+  font-size: var(--fs-km-base);
+  line-height: var(--lh-km);
+}
+.tlc .cfacts {
+  display: flex;
+  gap: var(--sp-2);
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.tlc .cfok {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+}
+.tlc .cfok .spin {
+  display: none;
+}
+.tlc .cfok.busy .spin {
+  display: inline-block;
+}
+.tlc .cfbox.danger .cfok {
+  background: var(--bad);
+  border-color: var(--bad);
+  color: #fff;
+}
+.tlc .cfbox.danger .cfok:hover:not(:disabled) {
+  background: var(--bad-ink);
+  border-color: var(--bad-ink);
+}
+.tlc .cfacts .btn:disabled {
+  cursor: default;
+}
+@media (max-width: 480px) {
+  .tlc .cfacts .btn {
+    flex: 1 1 100%;
+  }
+}
+
+/* Save bar of the admin settings page (PART 2) */
+.tlc .setsavecard {
+  grid-column: 1 / -1;
+}
+.tlc .setsaverow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+}
+
+/* ════════════════════════════════════════════════════════════════
+   Scroll reveal — "F · Gather to centre" (two-way, see setupReveal() in AppContext.jsx)
+   [data-rvh]    waiting (hidden)
+   [data-rvi]    in view: slides in from its side and comes into focus
+   [data-rvo]    scrolled past: spreads back out to its side and blurs
+   [data-rvside] l = left part of the screen, r = right, c = middle / full width
+   ════════════════════════════════════════════════════════════════ */
+[data-rvh]:not([data-rvi]) {
+  opacity: 0;
+}
+[data-rv][data-rvi] {
+  animation: rvGatherC 0.85s cubic-bezier(0.22, 0.8, 0.3, 1) backwards;
+  animation-delay: var(--rvd, 0ms);
+}
+[data-rv][data-rvi][data-rvside='l'] {
+  animation-name: rvGatherL;
+}
+[data-rv][data-rvi][data-rvside='r'] {
+  animation-name: rvGatherR;
+}
+@keyframes rvGatherL {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translate3d(-70px, 0, 0);
+  }
+}
+@keyframes rvGatherR {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translate3d(70px, 0, 0);
+  }
+}
+@keyframes rvGatherC {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translate3d(0, 40px, 0);
+  }
+}
+
+/* leaving: spread out to the same side and blur (!important so card hover
+   transitions elsewhere don't cancel it) */
+[data-rv][data-rvo] {
+  opacity: 0;
+  filter: blur(10px);
+  transform: translate3d(0, -24px, 0) !important;
+  transition:
+    opacity 0.55s ease,
+    filter 0.55s ease,
+    transform 0.6s cubic-bezier(0.22, 0.8, 0.3, 1) !important;
+}
+[data-rv][data-rvo][data-rvside='l'] {
+  transform: translate3d(-44px, 0, 0) !important;
+}
+[data-rv][data-rvo][data-rvside='r'] {
+  transform: translate3d(44px, 0, 0) !important;
+}
+
+/* phones: smaller distances so nothing pushes the page sideways */
+@media (max-width: 640px) {
+  @keyframes rvGatherL {
+    from {
+      opacity: 0;
+      filter: blur(6px);
+      transform: translate3d(-28px, 0, 0);
+    }
+  }
+  @keyframes rvGatherR {
+    from {
+      opacity: 0;
+      filter: blur(6px);
+      transform: translate3d(28px, 0, 0);
+    }
+  }
+  [data-rv][data-rvo][data-rvside='l'] {
+    transform: translate3d(-20px, 0, 0) !important;
+  }
+  [data-rv][data-rvo][data-rvside='r'] {
+    transform: translate3d(20px, 0, 0) !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-rv],
+  [data-rv][data-rvo] {
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  [data-rv][data-rvi] {
+    animation: none !important;
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   Performance pass — smoother scrolling
+   Blur filters, backdrop blur and never-ending animations were
+   repainting big parts of the page on every frame while scrolling.
+   ════════════════════════════════════════════════════════════════ */
+
+/* 1. Scroll reveal: cards only slide + fade (no blur). Section blocks keep
+      a light blur so the effect is still there. */
+[data-rv='sc'][data-rvi] {
+  animation-name: rvGatherCLite;
+}
+[data-rv='sc'][data-rvi][data-rvside='l'] {
+  animation-name: rvGatherLLite;
+}
+[data-rv='sc'][data-rvi][data-rvside='r'] {
+  animation-name: rvGatherRLite;
+}
+@keyframes rvGatherCLite {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 32px, 0);
+  }
+}
+@keyframes rvGatherLLite {
+  from {
+    opacity: 0;
+    transform: translate3d(-48px, 0, 0);
+  }
+}
+@keyframes rvGatherRLite {
+  from {
+    opacity: 0;
+    transform: translate3d(48px, 0, 0);
+  }
+}
+[data-rv='sc'][data-rvo] {
+  filter: none !important;
+}
+[data-rv=''][data-rvo] {
+  filter: blur(4px);
+}

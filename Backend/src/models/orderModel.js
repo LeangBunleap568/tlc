@@ -4,7 +4,7 @@ const db = require('../config/db');
 const SELECT_ORDER = `
   SELECT o.id::int AS id, o.order_no, o.user_id::int AS user_id,
          u.full_name AS customer_name, u.email AS customer_email,
-         o.status, o.payment_method, o.payment_status,
+         o.status, o.payment_method, o.payment_status, o.payment_expires_at,
          o.subtotal::float AS subtotal, o.shipping_fee::float AS shipping_fee,
          o.total::float AS total, o.khr_rate::float AS khr_rate,
          o.recipient_name, o.phone, o.phone2,
@@ -84,6 +84,12 @@ async function addLog(client, orderId, { type = 'ORDER', from = null, to, by = n
 
 // Puts the items of an order back into stock (variants that were deleted are skipped)
 async function restock(client, orderId) {
+  // Lock the rows in id order first (same order as checkout) so they cannot deadlock
+  await client.query(
+    `SELECT v.id FROM product_variants v JOIN order_items i ON i.variant_id = v.id
+     WHERE i.order_id = $1 ORDER BY v.id FOR UPDATE OF v`,
+    [orderId]
+  );
   await client.query(
     `UPDATE product_variants v SET stock = v.stock + i.quantity
      FROM order_items i WHERE i.order_id = $1 AND i.variant_id = v.id`,

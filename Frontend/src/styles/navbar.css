@@ -3495,3 +3495,299 @@
 .tlc:not(.dark) .marquee .mqsep {
   color: var(--ds-rose) !important;
 }
+
+/* Navbar sticks to the very top. The old .rolebar (48px) is no longer
+   rendered, but .nav still had top: 48px / 52px, so page content showed
+   in the gap above the sticky navbar while scrolling. */
+.tlc header.nav {
+  top: 0;
+}
+
+/* ════════════════════════════════════════════════════════════════
+   Navbar — "A · Pill menu"
+   1. category links sit inside one soft pill (.navpill)
+   2. language + currency + theme (+ Admin) move into one dropdown
+      (.navset → .navsetbtn shows "EN · $", .navsetp is the panel)
+   3. rose count badges
+   ════════════════════════════════════════════════════════════════ */
+
+/* 1. pill */
+.tlc .navlinks.navpill {
+  gap: 2px;
+  padding: 4px;
+  border-radius: 999px;
+  background: #f4eff1;
+  justify-self: center;
+}
+.tlc .navpill .navlink {
+  min-height: 34px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: #6f696b;
+  background: transparent;
+  box-shadow: none;
+  transition:
+    background-color 0.25s,
+    color 0.25s,
+    box-shadow 0.25s;
+}
+.tlc .navpill .navlink::after {
+  display: none !important;
+}
+.tlc .navpill .navlink:hover {
+  color: #1b1819;
+  background: rgba(255, 255, 255, 0.6);
+}
+.tlc .navpill .navlink.on {
+  color: #b93a64;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(27, 24, 25, 0.1);
+}
+.tlc.kmui .navpill .navlink {
+  font-size: 14px;
+  letter-spacing: 0;
+}
+
+/* 2. settings dropdown */
+.navset {
+  position: relative;
+}
+.navsetbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid #ede8ea;
+  background: #fff;
+  color: #6f696b;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    border-color 0.2s,
+    color 0.2s;
+}
+.navsetbtn:hover,
+.navsetbtn[aria-expanded='true'] {
+  border-color: #e7a3b8;
+  color: #b93a64;
+}
+.navsetbtn:focus-visible {
+  outline: 2px solid #b93a64;
+  outline-offset: 2px;
+}
+.navsetbg {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: default;
+}
+.navsetp {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  z-index: 91;
+  width: 250px;
+  display: flex !important;
+  flex-direction: column;
+  align-items: stretch !important;
+  gap: 4px !important;
+  padding: 8px;
+  border-radius: 16px;
+  background: #fff;
+  border: 1px solid #ede8ea;
+  box-shadow: 0 18px 40px -12px rgba(27, 24, 25, 0.25);
+  animation: nsIn 0.22s ease;
+}
+.nsrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 48px;
+  padding: 4px 8px 4px 12px;
+  border-radius: 10px;
+}
+.nsrow:hover {
+  background: #faf6f7;
+}
+.nslbl {
+  font-size: 13px;
+  color: #1b1819;
+}
+/* inside the panel, always show the full controls (some were hidden on phones) */
+.navsetp .curtog {
+  display: none !important;
+}
+.navsetp .curpill,
+.navsetp .themebtn {
+  display: inline-flex !important;
+}
+.nsadmin {
+  margin-top: 4px;
+  min-height: 42px;
+  border: 0;
+  border-radius: 10px;
+  background: #1b1819;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.nsadmin:hover {
+  background: #b93a64;
+}
+@keyframes nsIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+/* 3. rose count badges */
+.tlc .navr .cbadge {
+  background: #b93a64;
+  color: #fff;
+  border: 2px solid #fff;
+}
+
+/* dark mode */
+.tlc.dark .navlinks.navpill {
+  background: #241d20;
+}
+.tlc.dark .navpill .navlink {
+  color: #aba4a7;
+}
+.tlc.dark .navpill .navlink:hover {
+  color: #f6f2f3;
+  background: rgba(255, 255, 255, 0.06);
+}
+.tlc.dark .navpill .navlink.on {
+  color: #f08dae;
+  background: #33292d;
+  box-shadow: none;
+}
+.tlc.dark .navsetbtn {
+  background: #1b1819;
+  border-color: #33292d;
+  color: #aba4a7;
+}
+.tlc.dark .navsetbtn:hover,
+.tlc.dark .navsetbtn[aria-expanded='true'] {
+  border-color: #b95f7e;
+  color: #f08dae;
+}
+.tlc.dark .navsetp {
+  background: #1b1819;
+  border-color: #33292d;
+}
+.tlc.dark .nsrow:hover {
+  background: #241d20;
+}
+.tlc.dark .nslbl {
+  color: #f6f2f3;
+}
+.tlc.dark .nsadmin {
+  background: #f6f2f3;
+  color: #1b1819;
+}
+.tlc.dark .navr .cbadge {
+  background: #f08dae;
+  color: #1b1819;
+  border-color: #1b1819;
+}
+
+/* phones: keep only the globe + short label, panel full width under the bar */
+@media (max-width: 767px) {
+  .navsetbtn {
+    height: 36px;
+    padding: 0 10px;
+  }
+  .navsetp {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    top: 64px;
+    width: auto;
+  }
+}
+@media (max-width: 400px) {
+  .navsetbtn span {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .navsetp {
+    animation: none;
+  }
+}
+
+/* Admin button in the settings panel: the label was invisible (another rule
+   won on color/size), so lock its look down here. */
+.tlc .nav .navsetp .nsadmin {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 42px;
+  padding: 0 14px;
+  margin-top: 4px;
+  border: 0;
+  border-radius: 10px;
+  background: #1b1819 !important;
+  color: #fff !important;
+  font-size: 13.5px !important;
+  font-weight: 600;
+  line-height: 1;
+  text-indent: 0;
+  opacity: 1;
+}
+.tlc .nav .navsetp .nsadmin svg {
+  color: #f08dae;
+  flex: none;
+}
+.tlc .nav .navsetp .nsadmintxt {
+  display: inline !important;
+  color: inherit !important;
+  font-size: inherit !important;
+  visibility: visible !important;
+}
+.tlc .nav .navsetp .nsadmin:hover {
+  background: #b93a64 !important;
+}
+.tlc .nav .navsetp .nsadmin:hover svg {
+  color: #fff;
+}
+.tlc.dark .nav .navsetp .nsadmin {
+  background: #f6f2f3 !important;
+  color: #1b1819 !important;
+}
+.tlc.dark .nav .navsetp .nsadmin svg {
+  color: #b93a64;
+}
+/* the panel reuses .hctl, so drop the navbar spacing that comes with it */
+.tlc .nav .navsetp.hctl {
+  margin: 0 !important;
+  order: 0;
+}
+
+/* Performance: the sticky navbar's backdrop blur re-blurred everything
+   scrolling under it each frame. A near-solid background looks the same. */
+.tlc header.nav {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background: rgba(255, 255, 255, 0.97) !important;
+}
+.tlc.dark header.nav {
+  background: rgba(18, 18, 18, 0.97) !important;
+}

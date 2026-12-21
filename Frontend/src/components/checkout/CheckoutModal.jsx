@@ -1,6 +1,7 @@
 import useCart from "../../hooks/useCart";
 import FieldError from "../common/FieldError";
 import PhnomPenhMapPin from "./PhnomPenhMapPin";
+import AutoLocate from "../common/AutoLocate";
 
 export default function CheckoutModal() {
   const app = useCart();
@@ -388,33 +389,7 @@ export default function CheckoutModal() {
                 </div>
                 <p className="mute destnote">{app.ad.x.phoneHint}</p>
               </div>
-              {/* With the real backend the shop delivers inside Phnom Penh only (business rules) */}
-              {!app.apiMode && (
-                <div className="destbox">
-                  <div
-                    className="chiprow"
-                    role="group"
-                    aria-label={app.ui.destLbl}
-                  >
-                    <button
-                      className={`chip ${app.destPPCls}`}
-                      aria-pressed={app.isPP}
-                      onClick={app.setPP}
-                    >
-                      {app.ui.destPP}
-                    </button>
-                    <button
-                      className={`chip ${app.destProvCls}`}
-                      aria-pressed={app.isProv}
-                      onClick={app.setProv}
-                    >
-                      {app.ui.destProv}
-                    </button>
-                  </div>
-                  <p className="mute destnote">{app.ui.provNote}</p>
-                </div>
-              )}
-              {app.isPP && (
+              {/* The shop delivers inside Phnom Penh only (business rules) */}
                 <div>
                   {app.hasSaved && (
                     <div style={{ marginBottom: "12px" }}>
@@ -435,6 +410,7 @@ export default function CheckoutModal() {
                   )}
 
                   <div className="locw">
+                    <AutoLocate loc={app.cl} />
                     <div className="lochead">
                       <span className="lbl" style={{ margin: "0" }}>
                         {app.ui.locTitle}
@@ -521,6 +497,42 @@ export default function CheckoutModal() {
                         </div>
                       </div>
                     )}
+                    <div className="cfrow" style={{ marginTop: "12px" }}>
+                      <div className="fld">
+                        <label className="lbl" htmlFor={app.coF.sangkat.id}>
+                          {app.ui.coSangkat}
+                        </label>
+                        <input
+                          id={app.coF.sangkat.id}
+                          className={app.coF.sangkat.cls}
+                          autoComplete="address-level3"
+                          placeholder={app.ui.coSangkatPh}
+                          aria-invalid={app.coF.sangkat.invalid}
+                          aria-describedby={app.coF.sangkat.describedBy}
+                          value={app.coSangkat}
+                          onChange={app.onCoSangkat}
+                          onBlur={app.onCoSangkatBlur}
+                        />
+                        <FieldError f={app.coF.sangkat} />
+                      </div>
+                      <div className="fld">
+                        <label className="lbl" htmlFor={app.coF.street.id}>
+                          {app.ui.coStreet}
+                        </label>
+                        <input
+                          id={app.coF.street.id}
+                          className={app.coF.street.cls}
+                          autoComplete="street-address"
+                          placeholder={app.ui.coStreetPh}
+                          aria-invalid={app.coF.street.invalid}
+                          aria-describedby={app.coF.street.describedBy}
+                          value={app.coStreet}
+                          onChange={app.onCoStreet}
+                          onBlur={app.onCoStreetBlur}
+                        />
+                        <FieldError f={app.coF.street} />
+                      </div>
+                    </div>
                     <div className="fld" style={{ marginTop: "12px" }}>
                       <label className="lbl" htmlFor="cl-note">
                         {app.ui.locLandmark}
@@ -535,35 +547,6 @@ export default function CheckoutModal() {
                     </div>
                   </div>
                 </div>
-              )}{" "}
-              {app.isProv && (
-                <div className="locw provbox">
-                  <div className="fld">
-                    <label className="lbl" htmlFor="co-prov">
-                      {app.ui.provLbl}
-                    </label>
-                    <input
-                      id="co-prov"
-                      className="input"
-                      placeholder={app.ui.provPh}
-                      value={app.provVal}
-                      onChange={app.onProv}
-                    />
-                  </div>
-                  <div className="fld" style={{ marginTop: "12px" }}>
-                    <label className="lbl" htmlFor="co-branch">
-                      {app.ui.branchLbl}
-                    </label>
-                    <input
-                      id="co-branch"
-                      className="input"
-                      placeholder={app.ui.branchPh}
-                      value={app.branchVal}
-                      onChange={app.onBranch}
-                    />
-                  </div>
-                </div>
-              )}
               <div className="card sumcard" style={{ padding: "16px" }}>
                 <div style={{ fontWeight: "700", marginBottom: "8px" }}>
                   {app.ui.summary}
@@ -629,9 +612,11 @@ export default function CheckoutModal() {
                   {app.coErrText}
                 </p>
               )}
-              <p className="mute" style={{ margin: "0", fontSize: "12px" }}>
-                {app.ui.protoNote}
-              </p>
+              {import.meta.env.DEV && (
+                <p className="mute" style={{ margin: "0", fontSize: "12px" }}>
+                  {app.ui.protoNote}
+                </p>
+              )}
             </div>
             <div className="drawerfoot">
               <button
@@ -821,6 +806,17 @@ export default function CheckoutModal() {
                   </div>
                 </div>
               )}{" "}
+              {app.pay2KhqrApi && (
+                <div className="qrbox">
+                  <div style={{ fontWeight: "700" }}>KHQR / Bakong</div>
+                  <div
+                    className="mute"
+                    style={{ fontSize: "13px", textAlign: "center" }}
+                  >
+                    {app.ui.qrAfter}
+                  </div>
+                </div>
+              )}{" "}
               {app.pay2Aba && (
                 <div className="qrbox">
                   <div
@@ -980,6 +976,42 @@ export default function CheckoutModal() {
                       </div>
                     </div>
                   )}{" "}
+                  {app.payApi && (
+                    <div className="qrbox">
+                      {app.payQrImg && (
+                        <img
+                          src={app.payQrImg}
+                          alt={app.ui.qrAltLive}
+                          width="220"
+                          height="220"
+                          style={{
+                            background: "#fff",
+                            borderRadius: "8px",
+                            imageRendering: "pixelated",
+                          }}
+                        />
+                      )}
+                      {app.payQrLoading && (
+                        <div
+                          style={{
+                            width: "220px",
+                            height: "220px",
+                            borderRadius: "8px",
+                            background: "#F4EFEA",
+                          }}
+                          aria-hidden="true"
+                        />
+                      )}
+                      <div style={{ fontWeight: "700" }}>KHQR / Bakong</div>
+                      <div
+                        className="mute"
+                        role={app.payFailed ? "alert" : undefined}
+                        style={{ fontSize: "13px", textAlign: "center" }}
+                      >
+                        {app.payFailed ? app.ui.payFailedNote : app.ui.qrHelpLive}
+                      </div>
+                    </div>
+                  )}{" "}
                   {app.payIsAba && (
                     <div className="qrbox">
                       <div
@@ -1013,15 +1045,70 @@ export default function CheckoutModal() {
                       </button>
                     </div>
                   )}{" "}
-                  <button className="btn" onClick={app.simulatePaid}>
-                    {app.ui.simPaid}
-                  </button>{" "}
+                  {app.payCanCheck && (
+                    <>
+                      <button
+                        className="btn"
+                        onClick={app.payCheck}
+                        disabled={app.payCheckOff}
+                      >
+                        {app.payCheckOff && !app.payBusy
+                          ? app.ui.payCheckWait
+                          : app.ui.payCheck}
+                      </button>
+                      <p
+                        className="mute"
+                        style={{ margin: "0", fontSize: "13px", textAlign: "center" }}
+                      >
+                        {app.ui.payWaitAuto}
+                      </p>
+                    </>
+                  )}
+                  {app.payCanNewQr && (
+                    <button
+                      className="btn"
+                      onClick={app.payNewQr}
+                      disabled={app.payBusy}
+                    >
+                      {app.ui.payNewQr}
+                    </button>
+                  )}
+                  {app.payCanSim && (
+                    <>
+                      {app.payApi && (
+                        <p
+                          className="mute"
+                          style={{ margin: "0", fontSize: "12px", textAlign: "center" }}
+                        >
+                          {app.ui.payDevNote}
+                        </p>
+                      )}
+                      <button
+                        className={app.payApi ? "btn btn-ghost" : "btn"}
+                        onClick={app.simulatePaid}
+                        disabled={app.payBusy}
+                      >
+                        {app.ui.simPaid}
+                      </button>
+                      {app.payApi && (
+                        <button
+                          className="btn btn-ghost"
+                          onClick={app.simWrong}
+                          disabled={app.payBusy}
+                        >
+                          {app.ui.simWrong}
+                        </button>
+                      )}
+                    </>
+                  )}{" "}
                   <button className="btn btn-ghost" onClick={app.payLater}>
                     {app.ui.payLater}
                   </button>{" "}
-                  <button className="linkbtn" onClick={app.simulateTimeout}>
-                    {app.ui.simTimeout}
-                  </button>
+                  {app.payCanSim && (
+                    <button className="linkbtn" onClick={app.simulateTimeout}>
+                      {app.ui.simTimeout}
+                    </button>
+                  )}
                 </div>
               )}{" "}
               {app.payExpired && (
@@ -1082,72 +1169,112 @@ export default function CheckoutModal() {
                 </svg>
               </button>
             </div>
-            <div className="drawerbody okbody">
-              <div className="okmark" aria-hidden="true">
-                <span className="okring" />
-                <span className="okring r2" />
-                <svg
-                  width="38"
-                  height="38"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="#fff"
-                  strokeWidth="2.4"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path className="okpath" d="M5 12.5l4.5 4.5L19 7.5" />
-                </svg>
-              </div>
-              <span className="okchip">{app.ui.okChip}</span>
-              <h3
-                className="serif"
-                style={{ margin: "0", fontSize: "24px", fontWeight: "500" }}
-              >
-                {app.ui.thanks}
-              </h3>
-              <p className="okline">{app.ui.confirmed}</p>
-              <div className="okcard">
-                <div>
-                  <span className="lbl">{app.ui.okOrder}</span>
-                  <b>{app.doneId}</b>
+            <div className="drawerbody okx">
+              <div className="okx-hero">
+                <div className="okmark okx-mark" aria-hidden="true">
+                  <span className="okring" />
+                  <svg
+                    width="30"
+                    height="30"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="#fff"
+                    strokeWidth="2.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path className="okpath" d="M5 12.5l4.5 4.5L19 7.5" />
+                  </svg>
                 </div>
-                <div>
-                  <span className="lbl">{app.ui.payment}</span>
+                <span className="okchip">{app.ui.okChip}</span>
+                <h3 className="serif okx-title">{app.ui.thanks}</h3>
+                <p className="okx-sub">{app.ui.confirmed}</p>
+              </div>
+
+              <section className="okx-receipt" aria-label={app.ui.okReceipt}>
+                <div className="okx-rhead">
+                  <div>
+                    <span className="okx-lbl">{app.ui.okOrder}</span>
+                    <b className="okx-no">{app.doneId}</b>
+                  </div>
+                  <span className="okx-date">{app.doneDate}</span>
+                </div>
+                <ul className="okx-items">
+                  {app.doneLines.map((l, i) => (
+                    <li key={i}>
+                      <span className="okx-thumb" aria-hidden="true">
+                        <svg viewBox="0 0 200 240">
+                          <path
+                            d={l.path}
+                            fill={l.hex}
+                            stroke="#2D2628"
+                            strokeOpacity=".35"
+                            strokeWidth="3"
+                            strokeLinejoin="round"
+                          />
+                        </svg>
+                        {l.hasImg && <img src={l.img} alt="" />}
+                      </span>
+                      <span className="okx-iname">
+                        <b>{l.name}</b>
+                        <small>{l.meta}</small>
+                      </span>
+                      <span className="okx-iprice">{l.priceText}</span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="okx-sums">
+                  <div>
+                    <span>{app.ui.subtotal}</span>
+                    <span>{app.doneSubText}</span>
+                  </div>
+                  <div>
+                    <span>{app.ui.okDelivery}</span>
+                    <span>{app.doneShipText}</span>
+                  </div>
+                  <div className="okx-total">
+                    <span>{app.ui.total}</span>
+                    <span>
+                      <b>{app.doneTotal}</b>
+                      <small>{app.doneTotalAlt}</small>
+                    </span>
+                  </div>
+                </div>
+                <div className={`okx-paid ${app.donePaid ? "on" : ""}`}>
+                  <span className="okx-dot" aria-hidden="true" />
+                  <span>
+                    {app.donePaid ? app.ui.okPaidVia : app.ui.okPayOnArrival}
+                  </span>
                   <b>{app.doneMethod}</b>
                 </div>
-                <div>
-                  <span className="lbl">{app.ui.total}</span>
-                  <b className="okamt">{app.doneTotal}</b>
+              </section>
+
+              <section className="okx-next" aria-label={app.ui.tracking}>
+                <span className="okx-lbl">{app.ui.trk.next}</span>
+                <div className="okx-track" style={{ "--okx-p": app.doneProgress }}>
+                  <span className="okx-bar" aria-hidden="true" />
+                  <ol>
+                    {app.doneSteps.map((t, i) => (
+                      <li key={i} className={t.cls} aria-current={t.cur}>
+                        <span className="okx-pt" aria-hidden="true" />
+                        <span className="okx-pl">{t.title}</span>
+                      </li>
+                    ))}
+                  </ol>
                 </div>
-              </div>
-              <div className="oknext">
-                <span className="lbl">{app.ui.trk.next}</span>
-                <div className="vstep" role="list" aria-label={app.ui.tracking}>
-                  {app.doneSteps.map((t, i) => (
-                    <div
-                      key={i}
-                      className={`vs ${t.cls}`}
-                      role="listitem"
-                      aria-current={t.cur}
-                    >
-                      <span className="vsn" aria-hidden="true" />
-                      <div className="vst">
-                        <div className="vsh">{t.title}</div>
-                        <div className="vss">{t.sub}</div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <p className="mute" style={{ margin: "0", maxWidth: "320px" }}>
-                {app.ui.doneNote}
-              </p>
-              <button className="btn" onClick={app.viewMyOrders}>
-                {app.ui.viewOrders}
-              </button>{" "}
+                <p className="okx-now">
+                  <b>{app.doneCurTitle}</b> · {app.doneCurSub}
+                </p>
+              </section>
+
+              <p className="okx-note">{app.ui.doneNote}</p>
+            </div>
+            <div className="drawerfoot okx-foot">
               <button className="btn btn-ghost" onClick={app.keepShopping}>
                 {app.ui.continueShop}
+              </button>
+              <button className="btn" onClick={app.viewMyOrders}>
+                {app.ui.viewOrders}
               </button>
             </div>
           </div>

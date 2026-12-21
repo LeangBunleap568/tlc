@@ -28,9 +28,15 @@ export const COLORS = {
   Charcoal: '#4A4244',
   Sky: '#BCD3E4',
   Oat: '#D9C9B2',
+  Mint: '#BFE3DC',
+  Black: '#1F1B1C',
+  White: '#FAFAF8',
+  Brown: '#6B4A3A',
+  Navy: '#1F2A44',
+  Denim: '#5B86B8',
 };
 
-export const COLOR_NAMES = ['Blush', 'Ivory', 'Sage', 'Charcoal', 'Sky', 'Oat'];
+export const COLOR_NAMES = ['Blush', 'Ivory', 'Sage', 'Charcoal', 'Sky', 'Oat', 'Mint', 'Black', 'White', 'Brown', 'Navy', 'Denim'];
 
 export const SIZES = ['S', 'M', 'L', 'XL'];
 

@@ -6,6 +6,9 @@ const PHONE_PATTERN = /^(\+?855|0)\d{8,9}$/;
 
 const text = (value) => (typeof value === 'string' ? value.trim() : '');
 
+// Emails are stored and compared trimmed and in lower case (Dara@Gmail.com = dara@gmail.com)
+const normalizeEmail = (value) => text(value).toLowerCase();
+
 const isEmail = (value) => EMAIL_PATTERN.test(text(value)) && text(value).length <= 255;
 
 const isPhone = (value) => PHONE_PATTERN.test(text(value).replace(/[\s\-.()]/g, ''));
@@ -27,7 +30,16 @@ function toId(value, name = 'id') {
   return n;
 }
 
+// A picture link: http(s) URL, or a file from our own upload endpoint (/api/uploads/...).
+// No "..", so a path cannot point outside the uploads folder.
+const isMediaLink = (value) => {
+  const v = text(value);
+  if (!v || v.length > 2000 || v.includes('..')) return false;
+  // Upload path: folder/file names joined by single slashes (no "//" anywhere, no trailing slash)
+  return /^https?:\/\/\S+$/i.test(v) || /^\/api\/uploads(?:\/[A-Za-z0-9._-]+)+$/.test(v);
+};
+
 // Cuts text to a maximum length so it always fits the database column
 const limit = (value, max) => text(value).slice(0, max);
 
-module.exports = { text, isEmail, isPhone, requireFields, toId, limit };
+module.exports = { text, normalizeEmail, isEmail, isMediaLink, isPhone, requireFields, toId, limit };

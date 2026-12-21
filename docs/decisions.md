@@ -34,3 +34,33 @@ given. No validation logic was added to components.
 Messages reuse the keys already in `data/translations.js` (`errEmail`, `errPw6`,
 `epPhone`, …) so both languages stay in one place. New keys were added to the
 same `ui`/`a.x` blocks rather than to a new file.
+
+## D4 — Approved business rules (P1, 2026-12-21)
+
+Approved by the owner. The full rulebook is `docs/business-logic.md` in the
+project; these are the parts the P1 code follows.
+
+- **Phnom Penh only.** No province delivery or province fee. The backend checks
+  the district and the map pin; the checkout (demo mode too), the admin
+  settings page and all texts (EN + KM) no longer offer or promise delivery to
+  other provinces. `settings.province_fee_usd` stays in the database untouched
+  (no schema change) but is no longer read or saved.
+- **KHQR and COD only.** ABA PayWay is hidden: not offered at checkout (demo
+  mode too), no admin switch, `pay_methods` refuses `aba`, an old `aba` value in
+  the database is ignored, and an ABA order is refused (400).
+- **No address change after a verified KHQR payment.** `PUT
+  /api/orders/:orderNo/address` returns 409 when `payment_status` is `PAID`,
+  checked again on the locked order row. The old "keep the paid delivery fee"
+  rule is removed: an unpaid order that changes its address pays the fee of the
+  new district.
+- **Demo mode follows the same rules.** A new demo order starts as PLACED; only
+  a KHQR demo order is marked paid. Mock (simulated) Bakong payments are
+  refused when `NODE_ENV=production`.
+
+## D5 — Stock is put back only once (P1)
+
+Status changes check the status they started from inside the transaction
+(`... WHERE id = $1 AND status = $2`). If another admin, Telegram or the
+customer changed the order first, the second request gets 409 and changes
+nothing, so a cancelled order never puts its stock back twice. Tests:
+`Backend/dev/tests/p1-rules.test.js`.

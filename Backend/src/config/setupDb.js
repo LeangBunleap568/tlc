@@ -17,12 +17,17 @@ const connection = {
 //   -- >>> reels   ...   -- <<< reels
 // in tlc01_schema.sql. They use CREATE TABLE IF NOT EXISTS, so running them on a
 // database that already has them changes nothing.
-const LATER_TABLES = ['reels'];
+const { UPDATES: LATER_TABLES, checkEmailDuplicates } = require('./schemaUpdates');
 
 async function addLaterTables() {
   const schema = fs.readFileSync(SCHEMA_FILE, 'utf8');
   const client = new Client({ ...connection, database: DB_NAME });
   await client.connect();
+  // Same check as on server start: stop with a clear message if two emails differ only by case
+  await checkEmailDuplicates(client).catch(async (err) => {
+    await client.end();
+    throw err;
+  });
 
   for (const name of LATER_TABLES) {
     const start = schema.indexOf('-- >>> ' + name);
@@ -76,6 +81,8 @@ createDatabaseIfMissing()
   .then(() => console.log('Database is ready. Start the API with: npm run dev'))
   .catch((err) => {
     console.error('Database setup failed: ' + err.message);
-    console.error('Check that PostgreSQL is running and DB_HOST, DB_PORT, DB_USER and DB_PASSWORD in Backend/.env are correct.');
+    if (/connect|password|authentication|ECONNREFUSED|database/i.test(err.message)) {
+      console.error('Check that PostgreSQL is running and DB_HOST, DB_PORT, DB_USER and DB_PASSWORD in Backend/.env are correct.');
+    }
     process.exit(1);
   });

@@ -32,6 +32,9 @@ function readProduct(body, creating) {
       if (v.stock !== undefined && !(Number.isInteger(Number(v.stock)) && Number(v.stock) >= 0)) {
         throw httpError(400, 'stock must be a whole number 0 or more');
       }
+      if (v.stock_was != null && !(Number.isInteger(Number(v.stock_was)) && Number(v.stock_was) >= 0)) {
+        throw httpError(400, 'stock_was must be a whole number 0 or more');
+      }
     }
   }
   return {
@@ -52,6 +55,9 @@ function readProduct(body, creating) {
           price: v.price === undefined ? undefined : Number(v.price),
           sale_price: v.sale_price === undefined || v.sale_price === null ? undefined : Number(v.sale_price),
           stock: v.stock === undefined ? 0 : Number(v.stock),
+          // The stock the admin form showed when it was opened. With it, the server adds only the
+          // admin's change, so orders placed while the form was open are not overwritten.
+          stock_was: v.stock_was == null ? undefined : Number(v.stock_was),
         }))
       : undefined,
   };
@@ -60,7 +66,19 @@ function readProduct(body, creating) {
 // GET /api/products?cat=&size=&color=&min=&max=&q=  (admins with ?all=1 also see hidden products)
 async function getAllProducts(req, res) {
   const num = (v) => (v === undefined || v === '' || Number.isNaN(Number(v)) ? undefined : Number(v));
-  const products = await ProductModel.findAll({
+
+  // Optional paging: ?limit=1..100&offset=0.. → the total is sent in the X-Total-Count header.
+  // Without limit the whole list comes back, as before.
+  let page = { limit: null, offset: 0 };
+  if (req.query.limit !== undefined) {
+    const lim = Number(req.query.limit);
+    const off = req.query.offset === undefined ? 0 : Number(req.query.offset);
+    if (!Number.isInteger(lim) || lim < 1 || lim > 100) throw httpError(400, 'limit must be 1 to 100');
+    if (!Number.isInteger(off) || off < 0) throw httpError(400, 'offset must be 0 or more');
+    page = { limit: lim, offset: off };
+  }
+
+  const { rows, total } = await ProductModel.findAll({
     publicOnly: !(isAdmin(req) && req.query.all === '1'),
     cat: limit(req.query.cat, 100) || undefined,
     size: limit(req.query.size, 20) || undefined,
@@ -68,8 +86,10 @@ async function getAllProducts(req, res) {
     min: num(req.query.min),
     max: num(req.query.max),
     q: limit(req.query.q, 100) || undefined,
+    ...page,
   });
-  res.json(products);
+  res.set('X-Total-Count', String(total));
+  res.json(rows);
 }
 
 // GET /api/products/:id

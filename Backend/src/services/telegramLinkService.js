@@ -1,72 +1,217 @@
 const crypto = require('node:crypto');
+const db = require('../config/db');
 const UserModel = require('../models/userModel');
-const { sendTelegram } = require('../utils/telegram');
+const tg = require('../utils/telegram');
+const OrderTelegram = require('./orderTelegram');
 
-// Codes waiting for "/start <code>" in the bot: code -> { userId, expires }
+// Codes waiting for "/start <code>" in the bot: code -> { userId } or { delivererId }
 const pending = new Map();
 let cachedUsername = null;
 let lastUpdateId = 0;
-let timer = null;
+let running = false;
 
-function createLinkCode(userId) {
+function newCode(target) {
   const code = crypto.randomBytes(12).toString('hex');
-  pending.set(code, { userId, expires: Date.now() + 15 * 60 * 1000 });
+  pending.set(code, Object.assign({ expires: Date.now() + 15 * 60 * 1000 }, target));
   return code;
 }
 
-async function telegramApi(method, params = {}) {
-  const res = await fetch('https://api.telegram.org/bot' + process.env.TELEGRAM_BOT_TOKEN + '/' + method, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(params),
-  });
-  return res.json();
-}
+// Customer or admin account (Profile → Connect Telegram)
+const createLinkCode = (userId) => newCode({ userId });
+// Deliverer (admin makes the link and sends it to the deliverer)
+const createDelivererLinkCode = (delivererId) => newCode({ delivererId });
 
 async function botUsername() {
   if (!process.env.TELEGRAM_BOT_TOKEN) return null;
   if (cachedUsername) return cachedUsername;
-  try {
-    const data = await telegramApi('getMe');
-    cachedUsername = data.ok ? data.result.username : null;
-  } catch (err) {
-    cachedUsername = null;
-  }
+  const me = await tg.call('getMe');
+  cachedUsername = me ? me.username : null;
   return cachedUsername;
 }
 
-// Reads new bot messages. "/start <code>" saves that chat id on the user who asked for the link.
-async function checkUpdates() {
-  try {
-    const data = await telegramApi('getUpdates', { offset: lastUpdateId + 1, timeout: 0 });
-    if (!data.ok) return;
+// ---------------------------------------------------------------- link by phone number
+// A deliverer opens the bot, presses Start, then "Share my phone number".
+// If that number is an active deliverer in Admin → Deliverers, the chat is linked.
+// (Admins still link with the link from POST /api/profile/telegram: the users table has no phone.)
 
-    for (const update of data.result) {
-      lastUpdateId = update.update_id;
-      const msg = update.message;
-      const match = msg && msg.text && msg.text.match(/^\/start\s+([a-f0-9]{24})$/);
-      if (!match) continue;
+const SHARE_PHONE = 'ចែករំលែកលេខទូរស័ព្ទ';
+const askPhoneKeyboard = {
+  keyboard: [[{ text: '📱 ' + SHARE_PHONE, request_contact: true }]],
+  resize_keyboard: true,
+  one_time_keyboard: true,
+};
+const removeKeyboard = { remove_keyboard: true };
 
-      const item = pending.get(match[1]);
-      pending.delete(match[1]);
-      if (!item || item.expires < Date.now()) {
-        await sendTelegram(msg.chat.id, 'This link has expired. Please press "Connect Telegram" on the website again.');
-        continue;
-      }
+// +855 69 543 828, 85569543828 and 069543828 all become 069543828
+function normPhone(phone) {
+  const d = String(phone || '').replace(/\D/g, '');
+  if (!d) return '';
+  if (d.startsWith('855')) return '0' + d.slice(3);
+  return d.startsWith('0') ? d : '0' + d;
+}
+// The same rule in SQL, for the phone column of a table
+const NORM_SQL = (col) =>
+  `(CASE WHEN regexp_replace(${col}, '\\D', '', 'g') LIKE '855%' THEN '0' || substr(regexp_replace(${col}, '\\D', '', 'g'), 4)
+         WHEN regexp_replace(${col}, '\\D', '', 'g') LIKE '0%' THEN regexp_replace(${col}, '\\D', '', 'g')
+         ELSE '0' || regexp_replace(${col}, '\\D', '', 'g') END)`;
 
-      await UserModel.setTelegramChat(item.userId, msg.chat.id);
-      await sendTelegram(msg.chat.id, '✅ Connected! You will get order updates from The Little Closet here.');
+// Who this Telegram chat is already linked to (deliverer and/or admin)
+async function linkedNames(chatId) {
+  const d = await db.query('SELECT full_name FROM deliverers WHERE telegram_chat_id = $1 AND is_active', [chatId]);
+  const a = await db.query("SELECT full_name FROM users WHERE role = 'ADMIN' AND telegram_chat_id = $1", [chatId]);
+  return [...d.rows.map((r) => r.full_name + ' (អ្នកដឹក)'), ...a.rows.map((r) => r.full_name + ' (Admin)')];
+}
+
+async function askPhone(chatId) {
+  const names = await linkedNames(chatId);
+  if (names.length) {
+    return tg.sendTelegram(chatId, '✅ Telegram នេះបានភ្ជាប់រួចហើយ៖ ' + names.join(', '), { replyMarkup: removeKeyboard });
+  }
+  return tg.sendTelegram(
+    chatId,
+    'សួស្តី! នេះជា bot របស់ The Little Closet 👗\n\n' +
+      'អ្នកដឹក៖ ចុចប៊ូតុង "📱 ' + SHARE_PHONE + '" ខាងក្រោម ដើម្បីភ្ជាប់ដោយស្វ័យប្រវត្តិ។\n' +
+      'Customer៖ ភ្ជាប់ Telegram ពីទំព័រ Profile លើវេបសាយ ដើម្បីទទួលដំណឹង Order។',
+    { replyMarkup: askPhoneKeyboard }
+  );
+}
+
+// The user pressed "Share my phone number"
+async function handleContact(msg) {
+  const chatId = msg.chat.id;
+  const c = msg.contact;
+  // Only the sender's own number counts (not a contact of someone else forwarded to the bot)
+  if (!c.user_id || !msg.from || c.user_id !== msg.from.id) {
+    return tg.sendTelegram(chatId, 'សូមចុចប៊ូតុង "📱 ' + SHARE_PHONE + '" ដើម្បីផ្ញើលេខរបស់អ្នកផ្ទាល់។', {
+      replyMarkup: askPhoneKeyboard,
+    });
+  }
+  const phone = normPhone(c.phone_number);
+  if (phone.length < 9) {
+    return tg.sendTelegram(chatId, 'លេខទូរស័ព្ទមិនត្រឹមត្រូវ · សូមទាក់ទង Admin។', { replyMarkup: removeKeyboard });
+  }
+
+  const deliverers = await db.query(`SELECT id FROM deliverers WHERE is_active AND ${NORM_SQL('phone')} = $1`, [phone]);
+  if (!deliverers.rows.length) {
+    return tg.sendTelegram(
+      chatId,
+      'លេខ ' + phone + ' មិនទាន់មានក្នុងបញ្ជីអ្នកដឹកទេ · សូមឲ្យ Admin បន្ថែមលេខនេះក្នុង Admin → Deliverers ហើយចុច Start ម្តងទៀត។',
+      { replyMarkup: removeKeyboard }
+    );
+  }
+  await linkChat({ delivererId: deliverers.rows[0].id }, chatId);
+  return null;
+}
+
+async function linkChat(item, chatId) {
+  if (item.delivererId) {
+    // One Telegram account belongs to one deliverer
+    await db.query('UPDATE deliverers SET telegram_chat_id = NULL WHERE telegram_chat_id = $1 AND id <> $2', [chatId, item.delivererId]);
+    const { rows } = await db.query('UPDATE deliverers SET telegram_chat_id = $2 WHERE id = $1 RETURNING full_name', [
+      item.delivererId,
+      chatId,
+    ]);
+    if (!rows[0]) {
+      return tg.sendTelegram(chatId, 'រកមិនឃើញអ្នកដឹកនេះទេ · សូមសុំ link ថ្មីពី Admin។', { replyMarkup: removeKeyboard });
     }
-  } catch (err) {
-    console.error('Telegram link check failed: ' + err.message);
+    return tg.sendTelegram(
+      chatId,
+      '✅ សួស្តី ' + rows[0].full_name + '! អ្នកបានភ្ជាប់ជាអ្នកដឹករបស់ The Little Closet ហើយ។\n' +
+        'ពេល Admin ប្រគល់ Order ឲ្យអ្នក ព័ត៌មានដឹកនឹងមកទីនេះ។',
+      { replyMarkup: removeKeyboard }
+    );
+  }
+
+  await UserModel.setTelegramChat(item.userId, chatId);
+  const user = await UserModel.findById(item.userId);
+  if (user && user.role === 'ADMIN') {
+    return tg.sendTelegram(chatId, '✅ Connected as admin! You can now press the buttons on order cards in the admin group.', {
+      replyMarkup: removeKeyboard,
+    });
+  }
+  return tg.sendTelegram(chatId, '✅ Connected! You will get order updates from The Little Closet here.');
+}
+
+async function handleMessage(msg) {
+  const text = msg.text || '';
+  const isPrivate = msg.chat && msg.chat.type === 'private';
+
+  // /chatid shows the id to put in TELEGRAM_ADMIN_CHAT_ID (works in groups and topics)
+  if (/^\/chatid(@\w+)?$/.test(text)) {
+    return tg.sendTelegram(
+      msg.chat.id,
+      'Chat id: ' + msg.chat.id + (msg.message_thread_id && msg.is_topic_message ? '\nTopic (thread) id: ' + msg.message_thread_id : ''),
+      { thread: msg.is_topic_message ? msg.message_thread_id : undefined }
+    );
+  }
+  if (!isPrivate) return null;
+
+  if (msg.contact) return handleContact(msg);
+
+  const match = text.match(/^\/start\s+([a-f0-9]{24})$/);
+  if (match) {
+    const item = pending.get(match[1]);
+    pending.delete(match[1]);
+    if (!item || item.expires < Date.now()) {
+      return tg.sendTelegram(msg.chat.id, 'This link has expired. Please ask for a new link on the website.');
+    }
+    return linkChat(item, msg.chat.id);
+  }
+
+  if (msg.photo && msg.photo.length) return OrderTelegram.handlePhoto(msg);
+
+  // /start without a code, or any other text: offer "Share my phone number"
+  return askPhone(msg.chat.id);
+}
+
+async function handleUpdate(update) {
+  if (update.callback_query) return OrderTelegram.handleButton(update.callback_query);
+  if (update.message) return handleMessage(update.message);
+  return null;
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Long polling: Telegram holds the request up to 25 s and answers as soon as something happens,
+// so a button press is handled in about a second.
+async function loop() {
+  while (running) {
+    const updates = await tg.call('getUpdates', {
+      offset: lastUpdateId + 1,
+      timeout: 25,
+      allowed_updates: ['message', 'callback_query'],
+    });
+    if (!updates) {
+      await sleep(5000); // network problem, or another program is reading this bot's updates
+      continue;
+    }
+    for (const update of updates) {
+      lastUpdateId = update.update_id;
+      try {
+        await handleUpdate(update);
+      } catch (err) {
+        console.error('Telegram update failed: ' + err.message);
+      }
+    }
   }
 }
 
-// Starts checking every 10 seconds, only when a bot token is set
+// Starts reading bot messages and button presses, only when a bot token is set
 function startTelegramLinking() {
-  if (!process.env.TELEGRAM_BOT_TOKEN || timer) return;
-  timer = setInterval(checkUpdates, 10 * 1000);
-  timer.unref();
+  if (!process.env.TELEGRAM_BOT_TOKEN || running) return;
+  running = true;
+  loop();
 }
 
-module.exports = { createLinkCode, botUsername, startTelegramLinking };
+function stopTelegramLinking() {
+  running = false;
+}
+
+module.exports = {
+  createLinkCode,
+  createDelivererLinkCode,
+  botUsername,
+  startTelegramLinking,
+  stopTelegramLinking,
+  handleUpdate,
+};

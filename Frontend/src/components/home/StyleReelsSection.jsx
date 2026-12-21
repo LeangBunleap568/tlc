@@ -9,7 +9,10 @@ export default function StyleReelsSection() {
         <div className="wrap">
           <div className="wayrow">
             {app.way.map((w, i) => (
-              <button key={i} className="wtile" data-rv="sc" aria-label={w.aria} onClick={w.go}>
+              <button key={i} className="wtile wtag" data-rv="sc" aria-label={w.aria} onClick={w.go}>
+                <span className="wtg" aria-hidden="true">
+                  {w.tag}
+                </span>
                 <span className="wshape">
                   <svg
                     className="wico"
@@ -27,21 +30,7 @@ export default function StyleReelsSection() {
                 <span className="wtext">
                   <span className="wlabel">{w.label}</span>
                   <span className="wsub">{w.sub}</span>
-                </span>{' '}
-                <svg
-                  className="warrow"
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M12 5v14M6 13l6 6 6-6" />
-                </svg>
+                </span>
               </button>
             ))}
           </div>
@@ -161,18 +150,6 @@ export default function StyleReelsSection() {
               ))}
             </div>
           </div>
-          <button
-            className="geo r-a"
-            data-tip={app.ui.wayShop}
-            aria-label={app.ui.goShop}
-            onClick={app.goShopSec}
-          >
-            <svg viewBox="0 0 64 64" aria-hidden="true">
-              <path className="gb" d="M10 10H54V54H10Z" />
-              <path className="gl" d="M10 10H54" />
-              <path className="gd" d="M10 10V54H54" />
-            </svg>
-          </button>
         </section>
       )}
     </>

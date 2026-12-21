@@ -36,7 +36,7 @@ export default function Navbar() {
             <img className="logoimg" src={logo} width="36" height="36" alt="" aria-hidden="true" />{' '}
             <span className="serif logotxt">The Little Closet</span>
           </button>
-          <nav className="navlinks" aria-label={app.ui.catNav}>
+          <nav className="navlinks navpill" aria-label={app.ui.catNav}>
             {app.navCats.map((c, i) => (
               <button key={i} className={`navlink ${c.cls}`} onClick={c.go}>
                 {c.label}
@@ -84,42 +84,98 @@ export default function Navbar() {
               </svg>{' '}
               {app.hasWish && <span className="cbadge">{app.wishCount}</span>}
             </button>
-            <div className="hctl">
-              <TranslateSwitcher />
-              <CurrencyToggle />
+            <div className="navset">
               <button
-                className="themebtn mhide"
-                aria-label={app.themeAria}
-                title={app.themeAria}
-                aria-pressed={app.isDark}
-                onClick={app.toggleTheme}
+                className="navsetbtn"
+                aria-label={app.ui.navSettings}
+                title={app.ui.navSettings}
+                aria-expanded={app.navSetOpen}
+                onClick={app.toggleNavSet}
               >
                 <svg
-                  className="ic-moon"
+                  width="16"
+                  height="16"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="1.7"
+                  strokeWidth="1.8"
                   strokeLinecap="round"
-                  strokeLinejoin="round"
                   aria-hidden="true"
                 >
-                  <path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z" />
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z" />
                 </svg>
-                <svg
-                  className="ic-sun"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.7"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <circle cx="12" cy="12" r="4" />
-                  <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" />
-                </svg>
+                <span>{app.navSetLabel}</span>
               </button>
+              {app.navSetOpen && (
+                <>
+                  <button className="navsetbg" aria-label={app.ui.close} tabIndex={-1} onClick={app.closeNavSet} />
+                  <div className="navsetp hctl" role="group" aria-label={app.ui.navSettings}>
+                    <div className="nsrow">
+                      <span className="nslbl">{app.ui.navLang}</span>
+                      <TranslateSwitcher />
+                    </div>
+                    <div className="nsrow">
+                      <span className="nslbl">{app.ui.navCur}</span>
+                      <CurrencyToggle />
+                    </div>
+                    <div className="nsrow">
+                      <span className="nslbl">{app.ui.navTheme}</span>
+                      <button
+                        className="themebtn mhide"
+                        aria-label={app.themeAria}
+                        title={app.themeAria}
+                        aria-pressed={app.isDark}
+                        onClick={app.toggleTheme}
+                      >
+                        <svg
+                          className="ic-moon"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.7"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z" />
+                        </svg>
+                        <svg
+                          className="ic-sun"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.7"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <circle cx="12" cy="12" r="4" />
+                          <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" />
+                        </svg>
+                      </button>
+                    </div>
+                    {app.canGoAdmin && (
+                      <button className="nsadmin" onClick={app.toAdmin}>
+                        <svg
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.9"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" />
+                        </svg>
+                        <span className="nsadmintxt">{app.ui.goAdmin}</span>
+                      </button>
+                    )}
+                  </div>
+                </>
+              )}
             </div>
             {app.isCustomer && (
               <span style={{ display: 'contents' }}>
@@ -150,7 +206,7 @@ export default function Navbar() {
                   title={app.ui.account}
                   onClick={app.openAccount}
                 >
-                  <span className="avatar">{app.initial}</span>
+                  <span className={`avatar ${app.avCls}`}>{app.initial}</span>
                   <span className="acctname">{app.acctName}</span>
                   <svg
                     className="acctchev"
@@ -263,44 +319,5 @@ export default function Navbar() {
         </div>
       </div>
     </>
-  );
-}
-
-export function PreviewBar() {
-  const app = useApp();
-
-  return (
-    <div className="rolebar">
-      <span className="rolelabel" aria-hidden="true">
-        {app.ui.previewAs}
-      </span>
-      <div
-        className={`seg ${app.segPos}`}
-        role="group"
-        aria-label="Switch between guest, customer and admin view"
-      >
-        <button className={`segbtn ${app.guestCls}`} aria-pressed={app.isGuest} onClick={app.toGuest}>
-          <svg className="segico" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
-            <circle cx="12" cy="12" r="2.8" />
-          </svg>
-          <span>Guest</span>
-        </button>{' '}
-        <button className={`segbtn ${app.custCls}`} aria-pressed={app.isCustomer} onClick={app.toCustomer}>
-          <svg className="segico" viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="8" r="3.6" />
-            <path d="M4.8 20c.9-3.9 3.6-5.8 7.2-5.8s6.3 1.9 7.2 5.8" />
-          </svg>
-          <span>Customer</span>
-        </button>{' '}
-        <button className={`segbtn ${app.adminCls}`} aria-pressed={app.isAdmin} onClick={app.toAdmin}>
-          <svg className="segico" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 3l7.5 3v5.6c0 4.5-3.1 8-7.5 9.4-4.4-1.4-7.5-4.9-7.5-9.4V6z" />
-            <path d="M8.8 12.1l2.3 2.3 4.1-4.5" />
-          </svg>
-          <span>Admin</span>
-        </button>
-      </div>
-    </div>
   );
 }

@@ -28,16 +28,19 @@ export default function MyOrders() {
         </div>
       )}{' '}
       {app.myOrders.map((o, i) => (
-        <div key={i} className="card ocard" data-rv="">
+        <div key={i} className="card ocard tkt" data-rv="">
           <div className="ohead">
             <div>
+              <span className="obrand" aria-hidden="true">
+                The Little Closet
+              </span>
               <span className="oid">{o.id}</span>{' '}
               <span className="mute" style={{ marginLeft: '8px' }}>
                 {o.date}
               </span>
             </div>
             <div className="oheadr">
-              <span className={`badge ${o.stCls}`}>{o.statusLabel}</span>
+              <span className={`badge ostamp ${o.stCls}`}>{o.statusLabel}</span>
               {o.canHide && (
                 <button
                   className="xbtn xstatic"
@@ -114,65 +117,58 @@ export default function MyOrders() {
             </div>
           )}{' '}
           {o.showRoad && (
-            <div className={`road ${o.roadCls}`} role="img" aria-label={o.roadTxt}>
-              <span className="rd-end rd-a">
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M4 9l1-5h14l1 5M4 9v11h16V9M9 20v-6h6v6" />
+            // "H · Riding through the city": the rider rides while Phnom Penh scrolls behind.
+            // r-prep = parked at the shop, r-ship = riding (animated), r-done = parked at home.
+            <div className={`ride ${o.roadCls}`} role="img" aria-label={o.roadTxt}>
+              <span className="ride-sky ride-far" aria-hidden="true" />
+              <span className="ride-sky ride-near" aria-hidden="true" />
+              <span className="ride-street" aria-hidden="true" />
+              <span className="ride-place ride-shop" aria-hidden="true">
+                <svg viewBox="0 0 48 48" width="40" height="40">
+                  <path d="M6 20l4-10h28l4 10z" fill="#b93a64" />
+                  <path d="M6 20h36v4a5 5 0 01-9 0 5 5 0 01-9 0 5 5 0 01-9 0 5 5 0 01-9 0z" fill="#fbeaf0" />
+                  <rect x="9" y="24" width="30" height="20" fill="#fff" />
+                  <rect x="14" y="30" width="9" height="14" fill="#1b1819" />
+                  <rect x="27" y="29" width="8" height="7" fill="#e7a3b8" />
                 </svg>
-              </span>{' '}
-              <span className="rd-track">
-                <span className="rd-fill" />
-                <span className="rd-moto">
-                  <svg width="34" height="26" viewBox="0 0 34 26" fill="none" aria-hidden="true">
-                    <circle cx="7" cy="19" r="5" stroke="currentColor" strokeWidth="2.2" />
-                    <circle cx="27" cy="19" r="5" stroke="currentColor" strokeWidth="2.2" />
-                    <path
-                      d="M7 19h9l4-8h5l2 8"
-                      stroke="currentColor"
-                      strokeWidth="2.2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                    <path d="M14 11h7" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-                    <rect
-                      x="2"
-                      y="5"
-                      width="9"
-                      height="7"
-                      rx="1.5"
-                      fill="#F2C6D4"
-                      stroke="currentColor"
-                      strokeWidth="1.6"
-                    />
-                  </svg>
-                </span>
-              </span>{' '}
-              <span className="rd-end rd-b">
-                <svg
-                  width="20"
-                  height="20"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6" />
+              </span>
+              <span className="ride-place ride-home" aria-hidden="true">
+                <svg viewBox="0 0 48 48" width="40" height="40">
+                  <path d="M4 24L24 8l20 16" fill="none" stroke="#1b1819" strokeWidth="3" strokeLinejoin="round" />
+                  <path d="M9 22v22h30V22L24 10z" fill="#fff" />
+                  <rect x="20" y="30" width="8" height="14" fill="#b93a64" />
+                  <rect x="12" y="27" width="6" height="6" fill="#e7a3b8" />
                 </svg>
-              </span>{' '}
-              <span className="rd-txt">{o.roadTxt}</span>
+              </span>
+              <svg className="ride-rider" viewBox="0 0 96 66" width="104" height="72" aria-hidden="true">
+                <g className="rr-body">
+                  <rect x="58" y="12" width="26" height="22" rx="4" fill="#b93a64" />
+                  <path d="M58 18h26" stroke="#fbeaf0" strokeWidth="2" />
+                  <text x="71" y="29" fontSize="7" textAnchor="middle" fill="#fff" fontFamily="sans-serif">
+                    TLC
+                  </text>
+                  <path d="M28 44 Q38 26 58 30 L70 46 Z" fill="#1b1819" />
+                  <path d="M44 28 L50 12 L58 14 L54 30 Z" fill="#f4c9d5" />
+                  <circle cx="50" cy="8" r="8" fill="#1b1819" />
+                  <path d="M42 8 a8 8 0 0 1 16 0z" fill="#b93a64" />
+                  <path className="rr-scarf" d="M44 14 L30 12 L32 18 Z" fill="#e7a3b8" />
+                  <path d="M54 22 L70 26" stroke="#f4c9d5" strokeWidth="4" strokeLinecap="round" />
+                  <path d="M66 20 L74 24" stroke="#1b1819" strokeWidth="3" strokeLinecap="round" />
+                  <path d="M48 30 L56 44 L52 50" stroke="#2a2829" strokeWidth="5" fill="none" strokeLinecap="round" />
+                  <path d="M14 44 H82 Q86 40 82 36 H70" stroke="#2a2829" strokeWidth="3" fill="none" />
+                </g>
+                <g className="rr-wheel">
+                  <circle cx="20" cy="54" r="10" fill="#1b1819" />
+                  <circle cx="20" cy="54" r="4" fill="#d6ced2" />
+                  <path d="M20 44v20M10 54h20" stroke="#6f696b" strokeWidth="1.5" />
+                </g>
+                <g className="rr-wheel">
+                  <circle cx="76" cy="54" r="10" fill="#1b1819" />
+                  <circle cx="76" cy="54" r="4" fill="#d6ced2" />
+                  <path d="M76 44v20M66 54h20" stroke="#6f696b" strokeWidth="1.5" />
+                </g>
+              </svg>
+              <span className="ride-txt">{o.roadTxt}</span>
             </div>
           )}
 
@@ -227,16 +223,10 @@ export default function MyOrders() {
                   </div>
                   <span className={`badge ${o.dlvCls}`}>{o.dlvLabel}</span>
                 </div>
-                {o.hasTracking && (
-                  <div className="trk">
-                    <span>
-                      <strong>{app.ui.trackingNo}:</strong> {o.tracking}
-                    </span>
-                  </div>
-                )}
               </div>
             </div>
           </div>
+          <div className="operf" aria-hidden="true" />
           <div className="ofoot">
             <div className="mute opay">{o.payText}</div>
             <div className="ototal">
@@ -260,6 +250,11 @@ export default function MyOrders() {
               </svg>
               <span>{app.ad.x.saveCart}</span>
             </button>{' '}
+            {o.canPay && (
+              <button className="btn btn-sm" onClick={o.payNow}>
+                {app.ui.payNow}
+              </button>
+            )}{' '}
             {o.canCancel && (
               <button className="btn btn-ghost btn-sm" onClick={o.cancel}>
                 {app.ui.cancelOrder}

@@ -2,8 +2,10 @@ const AdminModel = require('../models/adminModel');
 const OrderModel = require('../models/orderModel');
 const UserModel = require('../models/userModel');
 const OrderService = require('../services/orderService');
+const PaymentService = require('../services/paymentService');
 const { httpError } = require('../utils/httpError');
-const { limit, isPhone, toId, requireFields } = require('../utils/validate');
+const { limit, isPhone, toId, requireFields, isMediaLink } = require('../utils/validate');
+const { botUsername, createDelivererLinkCode } = require('../services/telegramLinkService');
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const ORDER_STATUSES = ['PENDING_PAYMENT', 'PLACED', 'CONFIRMED', 'PACKING', 'SHIPPED', 'DELIVERED', 'CANCELLED'];
@@ -95,6 +97,23 @@ async function setProof(req, res) {
   res.json(await OrderService.setProof(req.user.id, req.params.orderNo, req.body && req.body.proof_photo_url));
 }
 
+// ---------- KHQR payments ----------
+// POST /api/admin/orders/:orderNo/payment/confirm { bank_ref, note } — money seen in the bank app
+async function confirmPayment(req, res) {
+  const b = req.body || {};
+  res.json(await PaymentService.confirmByAdmin(req.user.id, req.params.orderNo, b.bank_ref, b.note));
+}
+
+// POST /api/admin/orders/:orderNo/payment/refund { note } — money sent back by hand
+async function refundPayment(req, res) {
+  res.json(await PaymentService.refundByAdmin(req.user.id, req.params.orderNo, req.body && req.body.note));
+}
+
+// GET /api/admin/payments/bakong — BAKONG_MODE and today's Bakong calls (limit 100 a day)
+async function bakongStatus(req, res) {
+  res.json(await PaymentService.bakongStatus());
+}
+
 // ---------- Deliverers ----------
 function readDeliverer(body, creating) {
   if (creating) requireFields(body, ['full_name', 'phone']);
@@ -133,6 +152,23 @@ async function deleteDeliverer(req, res) {
   res.json({ message: 'Deliverer deleted' });
 }
 
+// POST /api/admin/deliverers/:id/telegram -> a link the deliverer opens once to connect the bot
+async function delivererTelegramLink(req, res) {
+  const id = toId(req.params.id);
+  if (!(await AdminModel.findDeliverer(id))) return res.status(404).json({ message: 'Deliverer not found' });
+  const bot = await botUsername();
+  if (!bot) return res.status(503).json({ message: 'Telegram bot is not set up on the server' });
+  const code = createDelivererLinkCode(id);
+  res.json({ url: 'https://t.me/' + bot + '?start=' + code, expires_in_minutes: 15 });
+}
+
+// DELETE /api/admin/deliverers/:id/telegram
+async function delivererTelegramUnlink(req, res) {
+  const id = toId(req.params.id);
+  if (!(await AdminModel.findDeliverer(id))) return res.status(404).json({ message: 'Deliverer not found' });
+  res.json(await AdminModel.setDelivererTelegram(id, null));
+}
+
 // ---------- Users ----------
 async function listUsers(req, res) {
   const role = req.query.role ? String(req.query.role).toUpperCase() : null;
@@ -155,6 +191,17 @@ async function setUserRole(req, res) {
 }
 
 // ---------- Settings, districts, contents, stock ----------
+// "cod,khqr" style list. The shop takes cash on delivery and KHQR only (ABA PayWay is not built yet).
+function payMethods(value) {
+  if (value === undefined) return undefined;
+  const list = String(value).split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+  if (list.includes('aba')) throw httpError(400, 'ABA PayWay is not available yet');
+  if (!list.length || list.some((m) => !['cod', 'khqr'].includes(m))) {
+    throw httpError(400, 'pay_methods must be a list of cod, khqr (at least one)');
+  }
+  return [...new Set(list)].join(',');
+}
+
 async function updateSettings(req, res) {
   const b = req.body;
   const link = (value, name) => {
@@ -170,6 +217,14 @@ async function updateSettings(req, res) {
     low_stock_threshold: optionalNumber(b.low_stock_threshold, 'low_stock_threshold', 0, 1000),
     telegram_url: link(b.telegram_url, 'telegram_url'),
     messenger_url: link(b.messenger_url, 'messenger_url'),
+    instagram_url: link(b.instagram_url, 'instagram_url'),
+    facebook_url: link(b.facebook_url, 'facebook_url'),
+    tiktok_url: link(b.tiktok_url, 'tiktok_url'),
+    youtube_url: link(b.youtube_url, 'youtube_url'),
+    x_url: link(b.x_url, 'x_url'),
+    pp_fee_usd: optionalNumber(b.pp_fee_usd, 'pp_fee_usd', 0, 100),
+    pay_timeout_min: optionalNumber(b.pay_timeout_min, 'pay_timeout_min', 1, 120),
+    pay_methods: payMethods(b.pay_methods),
     phone: b.phone === undefined ? undefined : limit(b.phone, 32),
   });
   res.json(await require('../models/storeModel').getSettings());
@@ -193,7 +248,10 @@ function readContent(body, creating) {
     requireFields(body, ['type']);
     if (!['BANNER', 'POLICY'].includes(body.type)) throw httpError(400, 'type must be BANNER or POLICY');
   }
-  if (body.image_url && !/^https?:\/\/\S+$/i.test(body.image_url)) throw httpError(400, 'image_url must be an http(s) link');
+  if (body.image_url && !isMediaLink(body.image_url)) throw httpError(400, 'image_url must be an http(s) link or an uploaded /api/uploads/ file');
+  if (body.slug !== undefined && body.slug !== null && body.slug !== '' && !/^[a-z0-9-]{1,40}$/.test(String(body.slug))) {
+    throw httpError(400, 'slug must be 1-40 characters a-z, 0-9 or -');
+  }
   const pick = (key, max) => (body[key] === undefined ? undefined : limit(body[key], max));
   return {
     type: body.type,
@@ -204,6 +262,8 @@ function readContent(body, creating) {
     image_url: pick('image_url', 2000),
     sort_order: optionalNumber(body.sort_order, 'sort_order', 0, 10000),
     is_active: optionalBool(body.is_active, 'is_active'),
+    // Fixed name for a policy page (shipping, returns, privacy) so the shop can link to it
+    slug: body.slug === undefined ? undefined : body.slug === null || body.slug === '' ? null : String(body.slug),
   };
 }
 
@@ -245,10 +305,15 @@ module.exports = {
   assignDeliverer,
   deliveryFailed,
   setProof,
+  confirmPayment,
+  refundPayment,
+  bakongStatus,
   listDeliverers,
   createDeliverer,
   updateDeliverer,
   deleteDeliverer,
+  delivererTelegramLink,
+  delivererTelegramUnlink,
   listUsers,
   setUserRole,
   updateSettings,

@@ -1,6 +1,6 @@
 import { HERO_COPY, HERO_IMG } from '../../data/heroCopy';
 import { clearToken, storage } from '../../services/apiClient';
-import { THEME_KEY } from '../../services/userService';
+import { THEME_KEY, avatarClass } from '../../services/userService';
 import { formatKhr, formatPrice, formatUsd } from '../../utils/formatPrice';
 import { toStyle } from '../../utils/toStyle';
 
@@ -76,11 +76,11 @@ export function uiVals(store, s, set, shared) {
   const STORE_DEF = {
     en: [
       'Store info',
-      'The Little Closet is an online boutique in Phnom Penh. We deliver across all 14 khans to your shared live location, and send flat-rate courier parcels to other provinces.\n\nOpening hours: 9:00 to 20:00, every day.\nContact: message us on Telegram or Facebook.',
+      'The Little Closet is an online boutique in Phnom Penh. We deliver across all 14 khans of Phnom Penh to your shared live location. We do not deliver outside Phnom Penh.\n\nOpening hours: 9:00 to 20:00, every day.\nContact: message us on Telegram or Facebook.',
     ],
     km: [
       'ព័ត៌មានហាង',
-      'The Little Closet ជាហាងអនឡាញនៅភ្នំពេញ។ យើងដឹកជញ្ជូនទាំង ១៤ ខណ្ឌ ទៅទីតាំងដែលអ្នកចែករំលែក ហើយផ្ញើតាមក្រុមហ៊ុនដឹកជញ្ជូនទៅខេត្តផ្សេងៗតាមអត្រាថេរ។\n\nម៉ោងបើក៖ ៩:០០ ដល់ ២០:០០ រៀងរាល់ថ្ងៃ។\nទំនាក់ទំនង៖ ផ្ញើសារមកយើងតាម Telegram ឬ Facebook។',
+      'The Little Closet ជាហាងអនឡាញនៅភ្នំពេញ។ យើងដឹកជញ្ជូនទាំង ១៤ ខណ្ឌក្នុងភ្នំពេញ ទៅទីតាំងដែលអ្នកចែករំលែក។ យើងមិនដឹកជញ្ជូនទៅក្រៅភ្នំពេញទេ។\n\nម៉ោងបើក៖ ៩:០០ ដល់ ២០:០០ រៀងរាល់ថ្ងៃ។\nទំនាក់ទំនង៖ ផ្ញើសារមកយើងតាម Telegram ឬ Facebook។',
     ],
   };
 
@@ -138,16 +138,73 @@ export function uiVals(store, s, set, shared) {
   const tp = (i) => TX[i].slice(0, s.ty[i]).join(''),
     rp = (i) => TX[i].slice(s.ty[i]).join(''),
     kc = (i) => (i === s.tyLine ? 'show' : '');
-  const goSlide = (i) => () => {
+  // dir: 'next' | 'prev'. Dots pass nothing, so we work it out from the index.
+  const goSlide = (i, dir) => () => {
+    const to = ((i % NS) + NS) % NS;
+    if (to === curSlide) return;
     set({
       prevSlide: curSlide,
-      slide: ((i % NS) + NS) % NS,
+      slide: to,
+      slideDir: dir || (to > curSlide ? 'next' : 'prev'),
     });
 
     store.startTyping();
   };
 
-  const slideCls = (i) => (i === curSlide ? 'on' : i === s.prevSlide % NS && NS > 1 ? 'out' : '');
+  // Swipe the hero carousel left/right (touch, pen and mouse drag).
+  // While dragging we only move a CSS variable on the stage (no setState),
+  // so the photo follows the finger smoothly. On release: far enough → change slide,
+  // otherwise the CSS transition snaps it back.
+  const SWIPE_MIN = 50;
+  const onSwipeStart = (e) => {
+    if (NS < 2 || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    store._sw = { x: e.clientX, y: e.clientY, dx: 0, on: false, el: e.currentTarget, id: e.pointerId };
+    if (e.pointerType !== 'mouse') store._hover = true; // pause autoplay while touching
+  };
+  const onSwipeMove = (e) => {
+    const w = store._sw;
+    if (!w) return;
+    const dx = e.clientX - w.x;
+    const dy = e.clientY - w.y;
+    if (!w.on) {
+      if (Math.abs(dx) < 8) return;
+      if (Math.abs(dy) > Math.abs(dx)) {
+        // the user is scrolling the page, not swiping
+        store._sw = null;
+        if (e.pointerType !== 'mouse') store._hover = false;
+        return;
+      }
+      w.on = true;
+      if (w.el.setPointerCapture) w.el.setPointerCapture(w.id);
+      w.el.classList.add('dragging');
+    }
+    w.dx = dx;
+    w.el.style.setProperty('--dx', dx + 'px');
+    w.el.style.setProperty('--dr', (dx / 30).toFixed(2) + 'deg');
+    // --p: 0 → 1 as you drag, so the card behind moves forward to meet you
+    w.el.style.setProperty('--p', Math.min(Math.abs(dx) / 220, 1).toFixed(3));
+    w.el.classList.toggle('drag-r', dx > 0); // dragging right → show the previous card behind instead
+  };
+  const onSwipeEnd = (e) => {
+    const w = store._sw;
+    store._sw = null;
+    if (!w) return;
+    if (e.pointerType !== 'mouse') store._hover = false;
+    w.el.classList.remove('dragging', 'drag-r');
+    w.el.style.removeProperty('--dx');
+    w.el.style.removeProperty('--dr');
+    w.el.style.removeProperty('--p');
+    if (!w.on) return;
+    if (w.dx <= -SWIPE_MIN) goSlide(curSlide + 1, 'next')();
+    else if (w.dx >= SWIPE_MIN) goSlide(curSlide - 1, 'prev')();
+  };
+
+  // on = current card · nx = next card, peeking from behind · pv = previous card (hidden on the left)
+  // 'out' stays on pv so the old .slide.out styles still work.
+  const nxSlide = (curSlide + 1) % NS;
+  const pvSlide = (curSlide - 1 + NS) % NS;
+  const slideCls = (i) =>
+    NS < 2 ? (i === curSlide ? 'on' : '') : i === curSlide ? 'on' : i === nxSlide ? 'nx' : i === pvSlide ? 'pv out' : '';
 
   const slideSrc = (x) => x.img || HERO_IMG;
   const heroSlides = slideList.map((x, i) => ({
@@ -213,7 +270,14 @@ export function uiVals(store, s, set, shared) {
     guestCls: isGuest ? 'on' : '',
     custCls: isCustomer ? 'on' : '',
     adminCls: isAdmin ? 'on' : '',
+    // Guests open the admin sign-in; a signed-in admin shopping as a customer goes back to the dashboard
+    canGoAdmin: isGuest || (isCustomer && !!s.adminAuthed),
     toGuest: () => {
+      // A signed-in admin shops as a customer with the same account
+      if (s.adminAuthed && store.me) {
+        store.switchMode('customer');
+        return;
+      }
       set({
         role: 'guest',
         page: 'shop',
@@ -230,17 +294,7 @@ export function uiVals(store, s, set, shared) {
     toAdmin: () => {
       if (isAdmin) return;
       if (s.adminAuthed) {
-        set({
-          role: 'admin',
-          reel: null,
-          pid: null,
-          cartOpen: false,
-          notesOpen: false,
-          auth: null,
-          rv: null,
-          policyKey: '',
-        });
-
+        store.switchMode('admin');
         return;
       }
 
@@ -254,7 +308,7 @@ export function uiVals(store, s, set, shared) {
         policyKey: '',
         auth: {
           mode: 'admin',
-          email: store.apiOn ? '' : 'admin@thelittlecloset.example',
+          email: store.apiOn ? '' : 'admin@gmail.com',
           pw: '',
           name: '',
           err: '',
@@ -264,18 +318,25 @@ export function uiVals(store, s, set, shared) {
       });
     },
     adminSignOut: () => {
-      clearToken();
-      set({
-        role: 'guest',
-        page: 'shop',
-        adminAuthed: false,
-        auth: null,
-      });
+      store.ask({
+        title: A.x.cf.outT,
+        message: A.x.cf.outAdminM,
+        okLabel: A.x.cf.signOutOk,
+        onOk: () => {
+          clearToken();
+          set({
+            role: 'guest',
+            page: 'shop',
+            adminAuthed: false,
+            auth: null,
+          });
 
-      store.flash(A.x.pf.adminOut, 'ok');
-      store.startTyping();
-      // Backend mode: drop the admin data and load the public shop again
-      if (store.apiOn) store.loadFromApi();
+          store.flash(A.x.pf.adminOut, 'ok');
+          store.startTyping();
+          // Backend mode: drop the admin data and load the public shop again
+          if (store.apiOn) store.loadFromApi();
+        },
+      });
     },
     hasStrip: !!ban,
     stripText: ban ? (isKm && ban.km ? ban.km : ban.en) : '',
@@ -299,9 +360,20 @@ export function uiVals(store, s, set, shared) {
       set({
         cur: 'KHR',
       }),
-    contactTg: () => store.flash(D.fn.tTg),
-    contactMs: () => store.flash(D.fn.tMs),
-    contactPh: () => store.flash(D.fn.tPh),
+    // Real links from the shop settings; the old demo message when none is set
+    contactTg: () =>
+      s.contact && s.contact.telegram
+        ? window.open(s.contact.telegram, '_blank', 'noopener,noreferrer')
+        : store.flash(D.fn.tTg),
+    contactMs: () =>
+      s.contact && s.contact.messenger
+        ? window.open(s.contact.messenger, '_blank', 'noopener,noreferrer')
+        : store.flash(D.fn.tMs),
+    contactPh: () =>
+      s.contact && s.contact.phone
+        ? (window.location.href = 'tel:' + s.contact.phone.replace(/[^\d+]/g, ''))
+        : store.flash(D.fn.tPh),
+    shopPhone: (s.contact && s.contact.phone) || D.ui.phoneNum,
     lang: s.lang,
     rootLang: s.lang,
     kmc: isKm ? 'km' : '',
@@ -311,6 +383,11 @@ export function uiVals(store, s, set, shared) {
       ' tpl-' +
       (s.theme === 'dark' ? s.tplD : s.tplL),
     theme: s.theme,
+    // Navbar "settings" dropdown (design "A · Pill menu"): language, currency, theme, admin
+    navSetOpen: !!s.navSetOpen,
+    navSetLabel: (isKm ? 'ខ្មែរ' : 'EN') + ' · ' + (s.cur === 'KHR' ? '៛' : '$'),
+    toggleNavSet: () => set({ navSetOpen: !s.navSetOpen }),
+    closeNavSet: () => set({ navSetOpen: false }),
     isDark: s.theme === 'dark',
     themeAria:
       s.theme === 'dark'
@@ -357,6 +434,20 @@ export function uiVals(store, s, set, shared) {
 
         store.startTyping('en');
       }
+    },
+    // Profile page EN / ខ្មែរ switch
+    langEnCls: s.lang === 'km' ? '' : 'on',
+    langKmCls: s.lang === 'km' ? 'on' : '',
+    langName: s.lang === 'km' ? 'ខ្មែរ' : 'English',
+    setLangEn: () => {
+      if (s.lang === 'en') return;
+      set({ lang: 'en' });
+      store.startTyping('en');
+    },
+    setLangKm: () => {
+      if (s.lang === 'km') return;
+      set({ lang: 'km' });
+      store.startTyping('km');
     },
     toggleLang: () => {
       const nl = s.lang === 'km' ? 'en' : 'km';
@@ -415,6 +506,7 @@ export function uiVals(store, s, set, shared) {
     wishCount: s.wish.length,
     notesOpen: s.notesOpen && isCustomer,
     initial: (s.prof.name.trim().charAt(0) || 'A').toUpperCase(),
+    avCls: avatarClass(s.prof.avatar),
     openCart: () =>
       set({
         cartOpen: true,
@@ -448,8 +540,12 @@ export function uiVals(store, s, set, shared) {
     caption: caps[curSlide] || '',
     dots,
     multiSlide: NS > 1,
-    prevLook: goSlide(curSlide - 1),
-    nextLook: goSlide(curSlide + 1),
+    prevLook: goSlide(curSlide - 1, 'prev'),
+    nextLook: goSlide(curSlide + 1, 'next'),
+    stageCls: 'cstage' + (NS > 1 ? ' swipe' : '') + (s.slideDir === 'prev' ? ' go-prev' : ''),
+    onSwipeStart,
+    onSwipeMove,
+    onSwipeEnd,
     orbOn: !!s.orbOn,
     orbCls: s.orbOn ? 'on' : '',
     orbFrame: 'of-' + ((slideList[curSlide] || {}).frame || 'arch'),
@@ -465,6 +561,28 @@ export function uiVals(store, s, set, shared) {
       store._hover = false;
     },
     social: () => store.flash(D.fn.social),
+    // One click handler per network, or null when the admin has not set a link
+    soc: Object.fromEntries(
+      Object.entries(s.social || {}).map(([k, url]) => [
+        k,
+        url ? () => window.open(url, '_blank', 'noopener,noreferrer') : null,
+      ])
+    ),
+    hasSocial: Object.values(s.social || {}).some(Boolean),
+    confirmOpen: !!s.confirm,
+    confirmTitle: (s.confirm && s.confirm.title) || '',
+    confirmMsg: (s.confirm && s.confirm.message) || '',
+    confirmOkTxt: (s.confirm && s.confirm.okLabel) || D.ui.confirmOk,
+    confirmCancelTxt: (s.confirm && s.confirm.cancelLabel) || D.ui.cancel,
+    confirmDanger: !!(s.confirm && s.confirm.danger),
+    confirmCls: s.confirm && s.confirm.danger ? 'danger' : '',
+    confirmBusy: !!(s.confirm && s.confirm.busy),
+    confirmOkTxtNow:
+      s.confirm && s.confirm.busy
+        ? D.ui.confirmWorking
+        : (s.confirm && s.confirm.okLabel) || D.ui.confirmOk,
+    doConfirm: () => store.runAsk(),
+    cancelConfirm: () => store.closeAsk(),
     hasToast: !!s.toast,
     toast: s.toast,
     toastTone: s.toastTone || '',

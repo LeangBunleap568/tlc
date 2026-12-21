@@ -20,7 +20,7 @@ export default function MobileDrawer() {
         {app.isCustomer && (
           <div style={{ display: 'contents' }}>
             <button className="mlink macct" onClick={app.mAcct}>
-              <span className="avatar">{app.initial}</span>
+              <span className={`avatar ${app.avCls}`}>{app.initial}</span>
               <span>{app.ui.account}</span>
             </button>
             <button className="mlink" onClick={app.mNotes}>
@@ -34,12 +34,14 @@ export default function MobileDrawer() {
           </button>
         )}
       </div>
+      {app.hasSocial && (
       <div className="msocsec">
         <div className="lbl" style={{ margin: '0 0 8px' }}>
           {app.ad.x.rc.socTitle}
         </div>
         <div className="msocgrid">
-          <button className="msocl" aria-label="Instagram" title="Instagram" onClick={app.social}>
+          {app.soc.instagram && (
+<button className="msocl" aria-label="Instagram" title="Instagram" onClick={app.soc.instagram}>
             <svg
               width="17"
               height="17"
@@ -56,8 +58,10 @@ export default function MobileDrawer() {
               <path d="M17.5 6.5h.01" />
             </svg>
             <span>Instagram</span>
-          </button>{' '}
-          <button className="msocl" aria-label="Facebook" title="Facebook" onClick={app.social}>
+          </button>
+)}{' '}
+          {app.soc.facebook && (
+<button className="msocl" aria-label="Facebook" title="Facebook" onClick={app.soc.facebook}>
             <svg
               width="17"
               height="17"
@@ -72,8 +76,10 @@ export default function MobileDrawer() {
               <path d="M14 8h3V4h-3a4 4 0 00-4 4v3H7v4h3v6h4v-6h3l1-4h-4V8z" />
             </svg>
             <span>Facebook</span>
-          </button>{' '}
-          <button className="msocl" aria-label="TikTok" title="TikTok" onClick={app.social}>
+          </button>
+)}{' '}
+          {app.soc.tiktok && (
+<button className="msocl" aria-label="TikTok" title="TikTok" onClick={app.soc.tiktok}>
             <svg
               width="17"
               height="17"
@@ -89,8 +95,10 @@ export default function MobileDrawer() {
               <path d="M14 3c.4 2.6 2.2 4.4 5 4.6" />
             </svg>
             <span>TikTok</span>
-          </button>{' '}
-          <button className="msocl" aria-label="Telegram" title="Telegram" onClick={app.social}>
+          </button>
+)}{' '}
+          {app.soc.telegram && (
+<button className="msocl" aria-label="Telegram" title="Telegram" onClick={app.soc.telegram}>
             <svg
               width="17"
               height="17"
@@ -106,8 +114,10 @@ export default function MobileDrawer() {
               <path d="M9.2 13.3L21 4" />
             </svg>
             <span>Telegram</span>
-          </button>{' '}
-          <button className="msocl" aria-label="YouTube" title="YouTube" onClick={app.social}>
+          </button>
+)}{' '}
+          {app.soc.youtube && (
+<button className="msocl" aria-label="YouTube" title="YouTube" onClick={app.soc.youtube}>
             <svg
               width="17"
               height="17"
@@ -123,8 +133,10 @@ export default function MobileDrawer() {
               <path d="M10 9l5 3-5 3z" />
             </svg>
             <span>YouTube</span>
-          </button>{' '}
-          <button className="msocl" aria-label="X" title="X" onClick={app.social}>
+          </button>
+)}{' '}
+          {app.soc.x && (
+<button className="msocl" aria-label="X" title="X" onClick={app.soc.x}>
             <svg
               width="17"
               height="17"
@@ -139,8 +151,10 @@ export default function MobileDrawer() {
             </svg>
             <span>X</span>
           </button>
+)}
         </div>
       </div>
+      )}
       <div className="mprefs">
         <div className="curpill" role="group" aria-label={app.ui.currency}>
           <button

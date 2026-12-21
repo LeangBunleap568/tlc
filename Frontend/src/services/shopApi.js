@@ -17,6 +17,11 @@ const toProduct = (p) => ({
     size: v.size,
     color: v.color,
     stock: v.stock,
+    // Each size/colour can have its own price and sale price in the database.
+    // price = what the customer pays (the backend charges the same), base/sale = as stored.
+    price: v.sale_price ?? v.price ?? p.price,
+    base: v.price ?? null,
+    sale: v.sale_price ?? null,
   })),
 });
 
@@ -79,7 +84,15 @@ export async function saveProduct(id, base) {
     price: base.price,
     desc: base.desc,
     images: await uploadLocalImages(base.images),
-    variants: base.variants.map((v) => ({ ...v, price: base.price })),
+    // The admin form has one price. If the admin did not change it, every variant keeps
+    // its own price and sale price; if they did, all variants get the new price.
+    variants: base.variants.map((v) => {
+      const keep = base.origPrice !== undefined && base.price === base.origPrice && v.base != null;
+      const out = { sku: v.sku, size: v.size, color: v.color, stock: v.stock };
+      // Lets the server keep stock sold while the form was open (see productModel.saveVariants)
+      if (typeof v.stockWas === 'number') out.stock_was = v.stockWas;
+      return keep ? { ...out, price: v.base, sale_price: v.sale } : { ...out, price: base.price };
+    }),
   };
 
   const saved = id
@@ -270,12 +283,14 @@ export function toOrder(o, mine) {
     })),
     fulfil: 'delivery',
     note: o.address_note || '',
-    pay: 'cod',
+    pay: o.payment_method === 'KHQR' ? 'khqr' : o.payment_method === 'ABA_PAYWAY' ? 'aba' : 'cod',
     paid: o.payment_status === 'PAID',
+    payStatus: o.payment_status || '',
     dreq: true,
     status: o.status,
     tracking: '',
-    reservedUntil: null,
+    // KHQR: the order waits for the money until this time (ms), then the server cancels it
+    reservedUntil: o.status === 'PENDING_PAYMENT' && o.payment_expires_at ? Date.parse(o.payment_expires_at) : null,
     ship: o.shipping_fee,
     subtotal: o.subtotal,
     total: o.total,
@@ -293,23 +308,24 @@ export function toOrder(o, mine) {
   };
 }
 
-// COD order. items: [{ sku, quantity }], where: { name, phone, district, lat, lng, note }
-export async function placeOrderRequest(items, where, idempotencyKey) {
+// New order. items: [{ sku, quantity }], where: { name, phone, district, sangkat, street, lat, lng, note }
+// method: 'COD' or 'KHQR' (KHQR orders come back as PENDING_PAYMENT with a QR to pay)
+export async function placeOrderRequest(items, where, idempotencyKey, method = 'COD') {
   const district_id = await districtIdOf(where.district);
   const note = (where.note || '').trim();
   const saved = await apiRequest('/orders', {
     method: 'POST',
     body: {
       idempotency_key: idempotencyKey,
-      payment_method: 'COD',
+      payment_method: method,
       items,
       address: {
         recipient_name: where.name,
         phone: where.phone,
         district_id,
-        // The checkout only asks for a map pin and a note, so the note is used as the street detail
-        sangkat: where.district,
-        street_detail: note || 'See map pin',
+        // Typed by the customer at checkout (required there), so the rider gets a real address
+        sangkat: (where.sangkat || '').trim(),
+        street_detail: (where.street || '').trim(),
         note: note || null,
         latitude: where.lat,
         longitude: where.lng,
@@ -327,13 +343,73 @@ export async function loadStoreInfo() {
   districts.forEach((d) => {
     distFees[DISTRICT_BACK[d.name_en] || d.name_en] = Number(d.delivery_fee_usd);
   });
-  return { freeThr: Number(settings.free_shipping_min_usd), khrRate: Number(settings.usd_to_khr_rate), distFees };
+  // Only cash on delivery and KHQR are offered (ABA PayWay is not built yet)
+  const methods = String(settings.pay_methods || 'cod,khqr').split(',');
+  // KHQR is offered only when the server's Bakong settings are complete (khqr_ready)
+  const khqrOn = methods.includes('khqr') && settings.khqr_ready !== false;
+  return {
+    freeThr: Number(settings.free_shipping_min_usd),
+    khrRate: Number(settings.usd_to_khr_rate),
+    distFees,
+    // Admin Settings page: every district with its id, so its fee can be saved
+    distList: districts.map((d) => ({
+      id: d.id,
+      key: DISTRICT_BACK[d.name_en] || d.name_en,
+      en: d.name_en,
+      km: d.name_km,
+      fee: Number(d.delivery_fee_usd),
+    })),
+    rates: [
+      { en: 'Phnom Penh', km: 'ភ្នំពេញ', fee: Number(settings.pp_fee_usd ?? 1.5) },
+    ],
+    payTimeout: Number(settings.pay_timeout_min ?? 15),
+    payOn: { cod: true, khqr: khqrOn, aba: false },
+    khqrMode: settings.khqr_mode || '',
+    social: toSocial(settings),
+    contact: {
+      telegram: settings.telegram_url || '',
+      messenger: settings.messenger_url || '',
+      phone: settings.phone || '',
+    },
+  };
+}
+
+// Social media links: key in the app -> column in the settings table
+export const SOCIAL_KEYS = ['instagram', 'facebook', 'tiktok', 'telegram', 'youtube', 'x'];
+const toSocial = (settings) =>
+  Object.fromEntries(SOCIAL_KEYS.map((k) => [k, settings[k + '_url'] || '']));
+
+// Admin: save shop settings (only the fields sent change)
+export const saveShopSettings = (body) => apiRequest('/admin/settings', { method: 'PUT', body });
+
+// Admin: change one district's delivery fee
+export const saveDistrictFee = (id, fee) =>
+  apiRequest('/admin/districts/' + id, { method: 'PUT', body: { delivery_fee_usd: fee } }).then((d) => {
+    districtCache = null; // checkout reads the new fee next time
+    return d;
+  });
+
+// Admin: save the social links ('' hides that icon)
+export async function saveSocialLinks(links) {
+  const body = Object.fromEntries(SOCIAL_KEYS.map((k) => [k + '_url', (links[k] || '').trim()]));
+  return toSocial(await apiRequest('/admin/settings', { method: 'PUT', body }));
 }
 
 export async function loadMyOrders() {
   const rows = await apiRequest('/orders');
   return rows.map((o) => toOrder(o, true));
 }
+
+// ---------- KHQR payment of one order ----------
+// { order_status, payment_status, qr_image, seconds_left, can_check, check_again_in, can_new_qr, can_simulate, message }
+export const loadPayment = (orderNo) => apiRequest('/orders/' + orderNo + '/payment');
+// "I have paid": the server asks Bakong now (at most once every 20 seconds)
+export const checkPayment = (orderNo) => apiRequest('/orders/' + orderNo + '/payment/check', { method: 'POST' });
+// A new QR after a payment that did not match the order
+export const newPaymentQr = (orderNo) => apiRequest('/orders/' + orderNo + '/payment/new-qr', { method: 'POST' });
+// Development only (BAKONG_MODE=mock): result = 'paid' | 'wrong_amount' | 'expire'
+export const simulatePayment = (orderNo, result) =>
+  apiRequest('/orders/' + orderNo + '/payment/simulate', { method: 'POST', body: { result } });
 
 export async function cancelMyOrder(orderNo) {
   return toOrder(await apiRequest('/orders/' + orderNo + '/cancel', { method: 'POST' }), true);
@@ -364,5 +440,85 @@ export async function adminDeliveryFailed(orderNo) {
 
 export const loadDeliverers = () => apiRequest('/admin/deliverers');
 
+// A one-time link (15 min) the deliverer opens to connect the shop bot: { url }
+export const delivererTelegramLink = (id) => apiRequest('/admin/deliverers/' + id + '/telegram', { method: 'POST' });
+export const unlinkDelivererTelegram = (id) => apiRequest('/admin/deliverers/' + id + '/telegram', { method: 'DELETE' });
+// body: { full_name?, phone?, is_active? }
+export const updateDeliverer = (id, body) => apiRequest('/admin/deliverers/' + id, { method: 'PUT', body });
+export const deleteDeliverer = (id) => apiRequest('/admin/deliverers/' + id, { method: 'DELETE' });
+
+// Admin: every user in the database, in the shape the Users page uses
+export async function loadAdminUsers() {
+  const list = await apiRequest('/admin/users');
+  return list.map((u) => ({
+    id: u.id,
+    name: u.name,
+    email: u.email,
+    phone: '',
+    role: u.role === 'ADMIN' ? 'admin' : 'customer',
+    status: 'active',
+    joined: u.created_at
+      ? new Date(u.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+      : '',
+  }));
+}
+
 export const createDeliverer = (full_name, phone) =>
   apiRequest('/admin/deliverers', { method: 'POST', body: { full_name, phone } });
+
+// ---------- Banners and policy pages (contents table) ----------
+// The shop keeps them in the shape it already used for its built-in pages and banners.
+// dbId = the row id in the database (every page/banner from the API has one).
+const toPage = (c) => ({
+  id: c.id,
+  dbId: c.id,
+  key: c.slug || null,
+  ten: c.title_en || '',
+  tkm: c.title_km || '',
+  ben: c.body_en || '',
+  bkm: c.body_km || '',
+  visible: c.is_active !== false,
+});
+const toBanner = (c) => ({
+  id: c.id,
+  dbId: c.id,
+  en: c.title_en || '',
+  km: c.title_km || '',
+  active: c.is_active !== false,
+});
+const splitContents = (list) => ({
+  pages: list.filter((c) => c.type === 'POLICY').map(toPage),
+  banners: list.filter((c) => c.type === 'BANNER').map(toBanner),
+});
+
+// Shop: active pages and banners only
+export const loadContents = async () => splitContents(await apiRequest('/store/contents'));
+
+// Admin: hidden ones too
+export const loadAdminContents = async () => splitContents(await apiRequest('/admin/contents'));
+
+// Create (no dbId yet) or update one policy page. sort = its place in the list (1, 2, …)
+export async function savePageContent(page, sort) {
+  const body = {
+    title_en: page.ten,
+    title_km: page.tkm,
+    body_en: page.ben,
+    body_km: page.bkm,
+    is_active: page.visible !== false,
+  };
+  if (sort !== undefined) body.sort_order = sort;
+  const saved = page.dbId
+    ? await apiRequest('/admin/contents/' + page.dbId, { method: 'PUT', body })
+    : await apiRequest('/admin/contents', { method: 'POST', body: { ...body, type: 'POLICY', slug: page.key || null } });
+  return toPage(saved);
+}
+
+export async function saveBannerContent(banner) {
+  const body = { title_en: banner.en, title_km: banner.km, is_active: !!banner.active };
+  const saved = banner.dbId
+    ? await apiRequest('/admin/contents/' + banner.dbId, { method: 'PUT', body })
+    : await apiRequest('/admin/contents', { method: 'POST', body: { ...body, type: 'BANNER' } });
+  return toBanner(saved);
+}
+
+export const deleteContentItem = (dbId) => apiRequest('/admin/contents/' + dbId, { method: 'DELETE' });

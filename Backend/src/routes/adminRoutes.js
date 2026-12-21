@@ -24,11 +24,16 @@ router.put('/orders/:orderNo/status', admin.changeOrderStatus);
 router.put('/orders/:orderNo/deliverer', admin.assignDeliverer);
 router.post('/orders/:orderNo/delivery-failed', admin.deliveryFailed);
 router.put('/orders/:orderNo/proof', admin.setProof);
+router.post('/orders/:orderNo/payment/confirm', admin.confirmPayment);
+router.post('/orders/:orderNo/payment/refund', admin.refundPayment);
+router.get('/payments/bakong', admin.bakongStatus);
 
 router.get('/deliverers', admin.listDeliverers);
 router.post('/deliverers', admin.createDeliverer);
 router.put('/deliverers/:id', admin.updateDeliverer);
 router.delete('/deliverers/:id', admin.deleteDeliverer);
+router.post('/deliverers/:id/telegram', admin.delivererTelegramLink);
+router.delete('/deliverers/:id/telegram', admin.delivererTelegramUnlink);
 
 router.get('/users', admin.listUsers);
 router.put('/users/:id/role', admin.setUserRole);

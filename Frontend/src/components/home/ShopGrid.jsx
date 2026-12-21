@@ -17,19 +17,27 @@ export default function ShopGrid() {
         </div>
         <div className="ctiles" role="group" aria-label={app.ui.fCat}>
           {app.tiles.map((t, i) => (
-            <button key={i} className={`ctile ${t.cls}`} data-rv="sc" aria-pressed={t.on} onClick={t.go}>
-              <span className="ctimg">
-                <svg viewBox="0 0 200 240" aria-hidden="true">
-                  <path
-                    d={t.path}
-                    fill={t.hex}
-                    stroke="#2D2628"
-                    strokeOpacity=".35"
-                    strokeWidth="3"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              </span>{' '}
+            <button key={i} className={`ctile cfan ${t.cls}`} data-rv="sc" aria-pressed={t.on} onClick={t.go}>
+              {t.hasPics ? (
+                <span className={t.fanCls} aria-hidden="true">
+                  {t.pics.map((src, j) => (
+                    <img key={j} className={`fp fp${j}`} src={src} alt="" loading="lazy" decoding="async" draggable={false} />
+                  ))}
+                </span>
+              ) : (
+                <span className="ctimg">
+                  <svg viewBox="0 0 200 240" aria-hidden="true">
+                    <path
+                      d={t.path}
+                      fill={t.hex}
+                      stroke="#2D2628"
+                      strokeOpacity=".35"
+                      strokeWidth="3"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </span>
+              )}{' '}
               <span>
                 <span className="ctname">{t.name}</span>
                 <span className="ctcount">{t.count}</span>
@@ -120,25 +128,6 @@ export default function ShopGrid() {
           </div>
         )}
       </div>
-      <button
-        className="geo s-a"
-        data-tip={app.ui.wayInfo}
-        aria-label={app.ui.goInfo}
-        onClick={app.goInfoSec}
-      >
-        <svg viewBox="0 0 64 64" aria-hidden="true">
-          <path className="gb" d="M22 12H58L42 52H6Z" />
-          <path className="gl" d="M22 12H58" />
-          <path className="gd" d="M22 12L6 52H42" />
-        </svg>
-      </button>{' '}
-      <button className="geo s-b" data-tip={app.ui.wayTop} aria-label={app.ui.goTop} onClick={app.goTopSec}>
-        <svg viewBox="0 0 64 64" aria-hidden="true">
-          <path className="gb" d="M32 8L58 54H6Z" />
-          <path className="gl" d="M32 8L58 54" />
-          <path className="gd" d="M32 8L6 54H58" />
-        </svg>
-      </button>
     </section>
   );
 }

@@ -67,7 +67,13 @@ export default function HeroSplit() {
               aria-roledescription="carousel"
               aria-label={app.ui.lookbook}
             >
-              <div className="cstage">
+              <div
+                className={app.stageCls}
+                onPointerDown={app.onSwipeStart}
+                onPointerMove={app.onSwipeMove}
+                onPointerUp={app.onSwipeEnd}
+                onPointerCancel={app.onSwipeEnd}
+              >
                 {app.heroSlides.map((hs, i) => (
                   <div key={i} className={`slide ${hs.cls}`} aria-hidden="true">
                     <div className="phalo" />
@@ -77,6 +83,7 @@ export default function HeroSplit() {
                           className={`pho ${hs.pc}`}
                           src={hs.src}
                           alt=""
+                          draggable={false}
                           decoding="async"
                           style={app.toStyle(hs.ps)}
                         />
@@ -85,52 +92,54 @@ export default function HeroSplit() {
                   </div>
                 ))}
 
+                <span className="ccap" aria-live="polite">
+                  {app.caption}
+                </span>
+              </div>
+              <div className="cnav">
                 <button className="cbtn prev" aria-label={app.ui.prevLook} onClick={app.prevLook}>
                   <svg
                     width="20"
                     height="20"
                     viewBox="0 0 24 24"
                     fill="none"
-                    stroke="#2D2628"
-                    strokeWidth="2"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     aria-hidden="true"
                   >
                     <path d="M15 5l-7 7 7 7" />
                   </svg>
-                </button>{' '}
+                </button>
+                <div className="cdots" role="group" aria-label={app.ui.chooseLook}>
+                  {app.dots.map((d, i) => (
+                    <button
+                      key={i}
+                      className="cdotbtn"
+                      aria-label={d.label}
+                      aria-current={d.cur}
+                      onClick={d.go}
+                    >
+                      <span className={`cdot ${d.cls}`} />
+                    </button>
+                  ))}
+                </div>
                 <button className="cbtn next" aria-label={app.ui.nextLook} onClick={app.nextLook}>
                   <svg
                     width="20"
                     height="20"
                     viewBox="0 0 24 24"
                     fill="none"
-                    stroke="#2D2628"
-                    strokeWidth="2"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     aria-hidden="true"
                   >
                     <path d="M9 5l7 7-7 7" />
                   </svg>
-                </button>{' '}
-                <span className="ccap" aria-live="polite">
-                  {app.caption}
-                </span>
-              </div>
-              <div className="cdots" role="group" aria-label={app.ui.chooseLook}>
-                {app.dots.map((d, i) => (
-                  <button
-                    key={i}
-                    className="cdotbtn"
-                    aria-label={d.label}
-                    aria-current={d.cur}
-                    onClick={d.go}
-                  >
-                    <span className={`cdot ${d.cls}`} />
-                  </button>
-                ))}
+                </button>
               </div>
             </div>
           </div>
@@ -140,7 +149,8 @@ export default function HeroSplit() {
             {app.ui.heroCopy}
           </span>
           <div className="msocrow" role="group" aria-label={app.ad.x.rc.social}>
-            <button className="msoc" aria-label="Instagram" title="Instagram" onClick={app.social}>
+            {app.soc.instagram && (
+<button className="msoc" aria-label="Instagram" title="Instagram" onClick={app.soc.instagram}>
               <svg
                 width="17"
                 height="17"
@@ -156,8 +166,10 @@ export default function HeroSplit() {
                 <circle cx="12" cy="12" r="4" />
                 <path d="M17.5 6.5h.01" />
               </svg>
-            </button>{' '}
-            <button className="msoc" aria-label="Facebook" title="Facebook" onClick={app.social}>
+            </button>
+)}{' '}
+            {app.soc.facebook && (
+<button className="msoc" aria-label="Facebook" title="Facebook" onClick={app.soc.facebook}>
               <svg
                 width="17"
                 height="17"
@@ -171,8 +183,10 @@ export default function HeroSplit() {
               >
                 <path d="M14 8h3V4h-3a4 4 0 00-4 4v3H7v4h3v6h4v-6h3l1-4h-4V8z" />
               </svg>
-            </button>{' '}
-            <button className="msoc" aria-label="TikTok" title="TikTok" onClick={app.social}>
+            </button>
+)}{' '}
+            {app.soc.tiktok && (
+<button className="msoc" aria-label="TikTok" title="TikTok" onClick={app.soc.tiktok}>
               <svg
                 width="17"
                 height="17"
@@ -187,8 +201,10 @@ export default function HeroSplit() {
                 <path d="M14 3v11.5a3.5 3.5 0 11-3.5-3.5" />
                 <path d="M14 3c.4 2.6 2.2 4.4 5 4.6" />
               </svg>
-            </button>{' '}
-            <button className="msoc" aria-label="Telegram" title="Telegram" onClick={app.social}>
+            </button>
+)}{' '}
+            {app.soc.telegram && (
+<button className="msoc" aria-label="Telegram" title="Telegram" onClick={app.soc.telegram}>
               <svg
                 width="17"
                 height="17"
@@ -203,8 +219,10 @@ export default function HeroSplit() {
                 <path d="M21 4L3 11.2l6.2 2.1L11.5 20l3.3-4.1 4.4 3.3z" />
                 <path d="M9.2 13.3L21 4" />
               </svg>
-            </button>{' '}
-            <button className="msoc" aria-label="YouTube" title="YouTube" onClick={app.social}>
+            </button>
+)}{' '}
+            {app.soc.youtube && (
+<button className="msoc" aria-label="YouTube" title="YouTube" onClick={app.soc.youtube}>
               <svg
                 width="17"
                 height="17"
@@ -219,8 +237,10 @@ export default function HeroSplit() {
                 <path d="M3 8a3 3 0 013-3h12a3 3 0 013 3v8a3 3 0 01-3 3H6a3 3 0 01-3-3z" />
                 <path d="M10 9l5 3-5 3z" />
               </svg>
-            </button>{' '}
-            <button className="msoc" aria-label="X" title="X" onClick={app.social}>
+            </button>
+)}{' '}
+            {app.soc.x && (
+<button className="msoc" aria-label="X" title="X" onClick={app.soc.x}>
               <svg
                 width="17"
                 height="17"
@@ -234,33 +254,10 @@ export default function HeroSplit() {
                 <path d="M4 4l16 16M20 4L4 20" />
               </svg>
             </button>
+)}
           </div>
         </div>
       </div>
-      <button
-        className="geo h-a"
-        data-tip={app.ui.wayShop}
-        aria-label={app.ui.goShop}
-        onClick={app.goShopSec}
-      >
-        <svg viewBox="0 0 64 64" aria-hidden="true">
-          <path className="gb" d="M10 10H54V54H10Z" />
-          <path className="gl" d="M10 10H54" />
-          <path className="gd" d="M10 10V54H54" />
-        </svg>
-      </button>{' '}
-      <button
-        className="geo h-b"
-        data-tip={app.ui.wayReels}
-        aria-label={app.ui.goReels}
-        onClick={app.goReelsSec}
-      >
-        <svg viewBox="0 0 64 64" aria-hidden="true">
-          <path className="gb" d="M18 8L58 32L18 56Z" />
-          <path className="gl" d="M18 56L58 32" />
-          <path className="gd" d="M18 8V56" />
-        </svg>
-      </button>
     </section>
   );
 }

@@ -93,6 +93,7 @@ export const DISTRICTS = [
 ];
 
 export const profile = {
+  avatar: 'rose',
   name: 'Leang Bunleap',
   email: 'leang.bunleap@example.com',
   phone: '012 345 678',
@@ -125,78 +126,26 @@ export const addresses = [
   },
 ];
 
+// Demo list, used only when the backend is offline.
+// With the backend on, the admin's Users page loads the real users from the database.
 export const users = [
   {
-    id: 1,
+    id: 4,
     name: 'Leang Bunleap',
-    email: 'leang.bunleap@example.com',
-    phone: '012 345 678',
+    email: 'leangbunleap007@gmail.com',
+    phone: '',
     role: 'customer',
     status: 'active',
-    joined: 'Oct 2, 2026',
+    joined: 'Dec 2026',
     me: true,
   },
   {
-    id: 2,
-    name: 'Maya Chen',
-    email: 'maya.chen@example.com',
-    phone: '097 333 444',
-    role: 'customer',
-    status: 'active',
-    joined: 'Oct 14, 2026',
-  },
-  {
     id: 3,
-    name: 'Priya Nair',
-    email: 'priya.nair@example.com',
-    phone: '096 555 666',
-    role: 'customer',
-    status: 'active',
-    joined: 'Oct 20, 2026',
-  },
-  {
-    id: 4,
-    name: 'Hannah Lee',
-    email: 'hannah.lee@example.com',
-    phone: '095 777 888',
-    role: 'customer',
-    status: 'active',
-    joined: 'Nov 1, 2026',
-  },
-  {
-    id: 5,
-    name: 'Chloe Bennett',
-    email: 'chloe.b@example.com',
-    phone: '093 222 999',
-    role: 'customer',
-    status: 'active',
-    joined: 'Nov 9, 2026',
-  },
-  {
-    id: 6,
-    name: 'Emma Walker',
-    email: 'emma.w@example.com',
-    phone: '092 123 987',
-    role: 'customer',
-    status: 'suspended',
-    joined: 'Nov 15, 2026',
-  },
-  {
-    id: 7,
-    name: 'Isla Turner',
-    email: 'isla.t@example.com',
-    phone: '091 765 432',
-    role: 'customer',
-    status: 'active',
-    joined: 'Nov 22, 2026',
-  },
-  {
-    id: 8,
     name: 'Store Admin',
-    email: 'admin@thelittlecloset.example',
+    email: 'admin@gmail.com',
     phone: '',
     role: 'admin',
     status: 'active',
-    joined: 'Sep 1, 2026',
+    joined: 'Dec 2026',
   },
 ];

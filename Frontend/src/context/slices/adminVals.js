@@ -12,12 +12,19 @@ import {
   adminDeliveryFailed,
   createDeliverer,
   loadDeliverers,
+  delivererTelegramLink,
   loadCatalog,
   loadAdminReels,
   saveReel,
   updateReel,
   deleteReel,
   saveReelOrder,
+  saveSocialLinks,
+  saveShopSettings,
+  saveDistrictFee,
+  savePageContent,
+  saveBannerContent,
+  deleteContentItem,
 } from '../../services/shopApi';
 
 // Backend order steps: PLACED → CONFIRMED → PACKING → SHIPPED → DELIVERED
@@ -42,6 +49,14 @@ const API_TEXT = {
     cancelAsk: 'Cancel this order? The stock goes back to the shop.',
     cancel: 'Cancel order',
     attempts: 'Failed attempts',
+    tgLinked: 'Telegram connected · gets jobs from the bot',
+    tgNotLinked: 'Telegram not connected',
+    tgLink: 'Telegram link',
+    tgCheck: 'Check again',
+    tgCopied: 'Link copied · send it to the deliverer (valid 15 minutes)',
+    tgHint: 'Send this link to the deliverer and ask them to press Start:',
+    tgNow: 'Telegram connected',
+    tgStill: 'Not connected yet',
   },
   km: {
     deliverer: 'អ្នកដឹក',
@@ -58,6 +73,14 @@ const API_TEXT = {
     cancelAsk: 'លុបចោលការបញ្ជាទិញនេះ? ស្តុកនឹងត្រឡប់ទៅហាងវិញ។',
     cancel: 'លុបចោលការបញ្ជាទិញ',
     attempts: 'ចំនួនដឹកបរាជ័យ',
+    tgLinked: 'បានភ្ជាប់ Telegram · ទទួលការងារពី bot',
+    tgNotLinked: 'មិនទាន់ភ្ជាប់ Telegram',
+    tgLink: 'Link Telegram',
+    tgCheck: 'ពិនិត្យម្តងទៀត',
+    tgCopied: 'បាន copy link · សូមផ្ញើទៅអ្នកដឹក (ប្រើបាន 15 នាទី)',
+    tgHint: 'ផ្ញើ link នេះទៅអ្នកដឹក ហើយឲ្យគាត់ចុច Start៖',
+    tgNow: 'បានភ្ជាប់ Telegram ហើយ',
+    tgStill: 'មិនទាន់ភ្ជាប់នៅឡើយ',
   },
 };
 import { fieldsVm, fieldVm, focusFirst, clearField, okPhone } from '../../utils/formErrors';
@@ -133,6 +156,8 @@ export function adminVals(store, s, set, shared) {
     loadCatalog(true)
       .then(({ products }) => store.setState({ products }))
       .catch(() => {});
+  const CF = A.x.cf;
+
   const apiAdvance = (o) => {
     const nx = API_NEXT[o.status];
     if (!nx) return;
@@ -141,13 +166,20 @@ export function adminVals(store, s, set, shared) {
       store.flash(AT.needDeliverer, 'warn');
       return;
     }
-    adminSetStatus(o.id, nx)
-      .then(({ order }) => {
-        putOrder(order);
-        if (nx === 'SHIPPED') store.setState({ tg: order.id, tgNote: '', ao: null });
-        store.flash(A.tMarked(o.id, D.st[nx]), 'ok');
-      })
-      .catch((err) => store.flash(err.message, 'warn'));
+
+    store.ask({
+      title: CF.statusT,
+      message: CF.statusM(o.id, o.status, nx),
+      okLabel: apiNextText[o.status] || CF.change,
+      onOk: () =>
+        adminSetStatus(o.id, nx)
+          .then(({ order }) => {
+            putOrder(order);
+            if (nx === 'SHIPPED') store.setState({ tg: order.id, tgNote: '', ao: null });
+            store.flash(A.tMarked(o.id, D.st[nx]), 'ok');
+          })
+          .catch((err) => store.flash(err.message, 'warn')),
+    });
   };
   const advanceOrder = (o) => {
     if (o.api) return apiAdvance(o);
@@ -171,6 +203,7 @@ export function adminVals(store, s, set, shared) {
       return;
     }
 
+    const applyNext = () =>
     set(
       Object.assign(
         {
@@ -185,7 +218,6 @@ export function adminVals(store, s, set, shared) {
               : {}
           ),
           products: nx === 'REFUNDED' ? store.restock(s.products, o.lines) : s.products,
-          aoTrackErr: false,
         },
         nx === 'SHIPPED'
           ? {
@@ -203,34 +235,50 @@ export function adminVals(store, s, set, shared) {
       )
     );
 
-    store.flash(A.tMarked(o.id, D.st[nx]), 'ok');
+    store.ask({
+      title: CF.statusT,
+      message: CF.statusM(o.id, o.status, nx),
+      okLabel: A.next[nx] || store.NEXTTXT[o.status] || CF.change,
+      onOk: () => {
+        applyNext();
+        store.flash(A.tMarked(o.id, D.st[nx]), 'ok');
+      },
+    });
   };
 
   const cancelAdmin = (o) => {
-    if (o.api) {
-      if (!window.confirm(AT.cancelAsk)) return;
-      adminSetStatus(o.id, 'CANCELLED')
-        .then(({ order }) => {
-          putOrder(order);
-          reloadStock();
-          store.flash(A.tCancelled(o.id), 'bad');
-        })
-        .catch((err) => store.flash(err.message, 'warn'));
-      return;
-    }
-    set(
-      Object.assign(
-        {
-          orders: store.setStatus(s.orders, o.id, 'CANCELLED', {
-            reservedUntil: null,
-          }),
-          products: store.restock(s.products, o.lines),
-        },
-        notify(o, 'CANCELLED')
-      )
-    );
+    store.ask({
+      title: CF.cancelT,
+      message: CF.cancelM(o.id),
+      danger: true,
+      okLabel: CF.cancelOk,
+      cancelLabel: CF.keepOrder,
+      onOk: () => {
+        if (o.api)
+          return adminSetStatus(o.id, 'CANCELLED')
+            .then(({ order }) => {
+              putOrder(order);
+              reloadStock();
+              store.flash(A.tCancelled(o.id), 'bad');
+            })
+            .catch((err) => store.flash(err.message, 'warn'));
 
-    store.flash(A.tCancelled(o.id), 'bad');
+        set(
+          Object.assign(
+            {
+              orders: store.setStatus(s.orders, o.id, 'CANCELLED', {
+                reservedUntil: null,
+              }),
+              products: store.restock(s.products, o.lines),
+            },
+            notify(o, 'CANCELLED')
+          )
+        );
+
+        store.flash(A.tCancelled(o.id), 'bad');
+        return undefined;
+      },
+    });
   };
 
   const markPaid = (o) => {
@@ -293,7 +341,6 @@ export function adminVals(store, s, set, shared) {
     manage: () =>
       set({
         ao: o.id,
-        aoTrackErr: false,
       }),
   });
 
@@ -358,6 +405,7 @@ export function adminVals(store, s, set, shared) {
   const adminNav = [
     nav('overview', A.nav.overview, 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', 0),
     nav('orders', A.nav.orders, 'M6 3h12v18l-3-2-3 2-3-2-3 2V3zM9 8h6M9 12h6', needAction, A.x.grpSales),
+    nav('deliverers', A.nav.deliverers, 'M3 6h11v10H3zM14 10h4l3 3v3h-7M7 19a2 2 0 100-4 2 2 0 000 4zM17 19a2 2 0 100-4 2 2 0 000 4z', 0),
     nav('reports', A.nav.reports, 'M4 20V10M10 20V4M16 20v-8M22 20H2', 0),
     nav('products', A.nav.products, 'M3 12V4h8l10 10-8 8L3 12zM7.5 8.5h.01', 0, A.x.grpCat),
     nav('cats', A.nav.cats, 'M3 7h18M3 12h18M3 17h12', 0),
@@ -530,12 +578,9 @@ export function adminVals(store, s, set, shared) {
       const view = () =>
         set({
           ao: o.id,
-          aoTrackErr: false,
         });
       return Object.assign(base, {
         hasMap: !!o.mapUrl,
-        isProv: o.dest === 'prov',
-        provText: A.x.provCourier,
         mapUrl: o.mapUrl || '#',
         stop: (e) => {
           if (e && e.stopPropagation) e.stopPropagation();
@@ -587,14 +632,8 @@ export function adminVals(store, s, set, shared) {
         lines: aoO.lines.map(aoNames),
         shipText: aoO.ship ? adm(aoO.ship) : A.free,
         totalText: adm(aoO.total),
-        tracking: aoO.tracking || '',
         history: aoO.history.map((h, i, arr) => ({
-          label:
-            h.st === 'TRACK'
-              ? A.tracking + ': ' + h.note
-              : h.st === 'NOTE'
-                ? A.x.tgNoteH + ': ' + h.note
-                : D.st[h.st],
+          label: h.st === 'NOTE' ? A.x.tgNoteH + ': ' + h.note : D.st[h.st],
           at: h.at,
           cls: i === arr.length - 1 ? 'cur' : 'done',
           cur: i === arr.length - 1 ? 'step' : 'false',
@@ -641,7 +680,6 @@ export function adminVals(store, s, set, shared) {
         lines: [],
         shipText: '',
         totalText: '',
-        tracking: '',
         history: [],
         steps: [],
         showSteps: false,
@@ -689,6 +727,9 @@ export function adminVals(store, s, set, shared) {
               size: v.size,
               color: v.color,
               stock: String(v.stock),
+              // Stock when the form was opened: the server adds only the admin's change to
+              // today's stock, so orders placed while the form is open are not undone
+              stockWas: v.stock,
             })),
             err: '',
           },
@@ -706,10 +747,22 @@ export function adminVals(store, s, set, shared) {
           store.flash(A.removed(p.name));
         };
 
-        if (!store.apiOn) return removeHere();
-        deleteProduct(p.id)
-          .then(removeHere)
-          .catch((e) => store.flash(e.message, 'warn', '', 5000));
+        store.ask({
+          title: CF.delProdT,
+          message: CF.delProdM(pnOf(p)),
+          danger: true,
+          okLabel: CF.del,
+          onOk: () => {
+            if (!store.apiOn) {
+              removeHere();
+              return undefined;
+            }
+
+            return deleteProduct(p.id)
+              .then(removeHere)
+              .catch((e) => store.flash(e.message, 'warn', '', 5000));
+          },
+        });
       },
     });
   });
@@ -858,14 +911,22 @@ export function adminVals(store, s, set, shared) {
       return;
     }
 
-    const variants = f.variants.map((v) => ({
-      sku: v.sku.trim(),
-      size: v.size,
-      color: v.color,
-      stock: parseInt(v.stock, 10),
-    }));
+    const orig = f.id ? s.products.find((p) => p.id === f.id) : null;
+    const variants = f.variants.map((v) => {
+      const was = orig ? orig.variants.find((x) => x.sku === v.sku.trim()) : null;
+      return {
+        sku: v.sku.trim(),
+        size: v.size,
+        color: v.color,
+        stock: parseInt(v.stock, 10),
+        stockWas: typeof v.stockWas === 'number' ? v.stockWas : undefined,
+        base: was ? was.base : null,
+        sale: was ? was.sale : null,
+      };
+    });
 
     const base = {
+      origPrice: orig ? orig.price : undefined,
       images: (f.images || []).slice(),
       name: f.name.trim(),
       cat: f.cat,
@@ -874,6 +935,7 @@ export function adminVals(store, s, set, shared) {
       variants,
     };
 
+    const writeForm = () => {
     if (store.apiOn) {
       if (f.busy) return;
       set({
@@ -925,6 +987,32 @@ export function adminVals(store, s, set, shared) {
 
       store.flash(A.tAdded, 'ok');
     }
+    };
+
+    // Stock decides what shoppers can buy, so a change to it is confirmed with
+    // the exact numbers before the product is saved.
+    const was = f.id ? s.products.find((p) => p.id === f.id) : null;
+    const stockMoves = was
+      ? variants
+          .map((v) => {
+            const old = was.variants.find((x) => x.sku === v.sku);
+            return old && old.stock !== v.stock ? { sku: v.sku, from: old.stock, to: v.stock } : null;
+          })
+          .filter(Boolean)
+      : [];
+
+    if (stockMoves.length) {
+      store.ask({
+        title: CF.stockT,
+        message: stockMoves.map((m) => CF.stockM(m.sku, m.from, m.to)).join('\n'),
+        okLabel: CF.save,
+        onOk: () => writeForm(),
+      });
+
+      return;
+    }
+
+    writeForm();
   };
 
   const syncCat = (id, patch) => {
@@ -1011,10 +1099,22 @@ export function adminVals(store, s, set, shared) {
           cat: st.cat === c.id ? 'All' : st.cat,
         }));
 
-      if (!store.apiOn) return removeHere();
-      deleteCategory(c.id)
-        .then(removeHere)
-        .catch((e) => store.flash(e.message, 'warn', '', 5000));
+      store.ask({
+        title: CF.delCatT,
+        message: CF.delCatM(catName(c)),
+        danger: true,
+        okLabel: CF.del,
+        onOk: () => {
+          if (!store.apiOn) {
+            removeHere();
+            return undefined;
+          }
+
+          return deleteCategory(c.id)
+            .then(removeHere)
+            .catch((e) => store.flash(e.message, 'warn', '', 5000));
+        },
+      });
     },
     toggle: () => {
       if (c.active && activeCats.length <= 1) {
@@ -1032,6 +1132,16 @@ export function adminVals(store, s, set, shared) {
     set({
       banners: s.banners.map((b) => (b.id === id ? Object.assign({}, b, patch) : b)),
     });
+  // Live shop: write one banner to the database (text on leaving the field, switch at once)
+  const syncBan = (b) => {
+    if (!store.apiOn) return;
+    saveBannerContent(b)
+      .then((saved) =>
+        store.setState((st) => ({ banners: st.banners.map((x) => (x.id === b.id ? Object.assign({}, x, saved) : x)) }))
+      )
+      .catch((e) => store.flash(e.message, 'warn', '', 5000));
+  };
+  const curBan = (id) => store.state.banners.find((x) => x.id === id);
   const bannerRows = s.banners.map((b) => ({
     en: b.en,
     km: b.km,
@@ -1046,14 +1156,28 @@ export function adminVals(store, s, set, shared) {
       upBan(b.id, {
         km: e.target.value,
       }),
-    toggle: () =>
+    // Saved when the admin leaves the field (not on every key)
+    save: () => {
+      const cur = curBan(b.id);
+      if (cur) syncBan(cur);
+    },
+    toggle: () => {
       upBan(b.id, {
         active: !b.active,
-      }),
-    remove: () =>
-      set({
-        banners: s.banners.filter((x) => x.id !== b.id),
-      }),
+      });
+      syncBan(Object.assign({}, b, { active: !b.active }));
+    },
+    remove: () => {
+      const drop = () =>
+        store.setState((st) => ({
+          banners: st.banners.filter((x) => x.id !== b.id),
+        }));
+      if (store.apiOn && b.dbId) {
+        deleteContentItem(b.dbId)
+          .then(drop)
+          .catch((e) => store.flash(e.message, 'warn', '', 5000));
+      } else drop();
+    },
   }));
 
   const policyRows = ['shipping', 'returns', 'privacy'].map((k) => ({
@@ -1110,11 +1234,19 @@ export function adminVals(store, s, set, shared) {
           ),
         }),
       del: () => {
-        set({
-          reviews: removeReview(s.reviews, r.id),
-        });
+        store.ask({
+          title: CF.delRevT,
+          message: CF.delRevM(r.name),
+          danger: true,
+          okLabel: CF.del,
+          onOk: () => {
+            set({
+              reviews: removeReview(s.reviews, r.id),
+            });
 
-        store.flash(A.x.us.revDeleted, 'ok');
+            store.flash(A.x.us.revDeleted, 'ok');
+          },
+        });
       },
       delLabel: A.x.us.delRev(r.name),
     };
@@ -1131,25 +1263,150 @@ export function adminVals(store, s, set, shared) {
   s.rates.forEach((r, i) => {
     SET_IDS['fee' + i] = 'st-fee-' + i;
   });
+  (s.distList || []).forEach((d) => {
+    SET_IDS['dist' + d.id] = 'st-dist-' + d.id;
+  });
 
   const sDraft = s.setDraft || {};
   const sErrs = s.setErrs || {};
   const setShown = (key, value) => (sDraft[key] === undefined ? String(value) : sDraft[key]);
 
-  // Writes the typed text, and the number itself only when it is in range
-  const setNum = (key, parse, ok, errKey, apply) => (e) => {
-    const raw = e.target.value;
-    const v = parse(raw);
-    const good = Number.isFinite(v) && ok(v);
-    store.setState((st) => ({
-      setDraft: Object.assign({}, st.setDraft, { [key]: raw }),
-      setErrs: good ? clearField(st.setErrs, key) : Object.assign({}, st.setErrs, { [key]: errKey }),
-    }));
-
-    if (good) apply(v);
+  // Typing only fills the draft. Nothing reaches the shop until the admin presses
+  // Save and confirms, so the confirm box can say exactly what will change.
+  const SET_FIELDS = {};
+  // api: where the value is saved in the backend: { s: 'settings column' } or { d: districtId }
+  const setNum = (key, parse, ok, errKey, apply, label, current, api) => {
+    SET_FIELDS[key] = { parse, ok, apply, label, current, api };
+    return (e) => {
+      const raw = e.target.value;
+      const v = parse(raw);
+      const good = Number.isFinite(v) && ok(v);
+      store.setState((st) => ({
+        setDraft: Object.assign({}, st.setDraft, { [key]: raw }),
+        setErrs: good ? clearField(st.setErrs, key) : Object.assign({}, st.setErrs, { [key]: errKey }),
+      }));
+    };
   };
 
   const setF = fieldsVm(SET_IDS, sErrs, (k) => A.x.setErr[k] || k);
+
+  // Everything in the draft that is valid and different from what the shop uses
+  const setChangeList = () =>
+    Object.keys(SET_FIELDS)
+      .map((key) => {
+        const raw = sDraft[key];
+        if (raw === undefined) return null;
+        const fld = SET_FIELDS[key];
+        const v = fld.parse(raw);
+        if (!Number.isFinite(v) || !fld.ok(v)) return null;
+        if (v === fld.current) return null;
+        return { key, value: v, from: fld.current, label: fld.label, apply: fld.apply, api: fld.api };
+      })
+      .filter(Boolean);
+
+  const saveSettings = () => {
+    if (Object.keys(sErrs).length) {
+      store.flash(A.x.setFixFirst, 'warn');
+      return;
+    }
+
+    const changes = setChangeList();
+    if (!changes.length) {
+      store.flash(A.x.setNoChange);
+      return;
+    }
+
+    store.ask({
+      title: A.x.cf.setT,
+      message:
+        A.x.cf.setM + '\n' + changes.map((c) => c.label + ': ' + c.from + ' → ' + c.value).join('\n'),
+      okLabel: A.x.cf.save,
+      onOk: () => {
+        const done = () => {
+          changes.forEach((c) => c.apply(c.value));
+          store.setState({ setDraft: {}, setErrs: {}, setBusy: false });
+          store.flash(A.x.setSaved, 'ok');
+        };
+        if (!store.apiOn) return done();
+        // Backend: one request for the shop settings, one per changed district
+        const body = {};
+        const dist = [];
+        changes.forEach((c) => {
+          if (c.api && c.api.s) body[c.api.s] = c.value;
+          if (c.api && c.api.d) dist.push([c.api.d, c.value]);
+        });
+        store.setState({ setBusy: true });
+        Promise.resolve(Object.keys(body).length ? saveShopSettings(body) : null)
+          .then(() => Promise.all(dist.map(([id, fee]) => saveDistrictFee(id, fee))))
+          .then(done)
+          .catch((e) => {
+            store.setState({ setBusy: false });
+            store.flash(e.message, 'warn');
+          });
+      },
+    });
+  };
+
+  // Delivery fee of each Phnom Penh district (backend only)
+  const distRows = (s.distList || []).map((d) => ({
+    name: isKm && d.km ? d.km : d.en,
+    label: A.feeLbl(isKm && d.km ? d.km : d.en),
+    fee: setShown('dist' + d.id, d.fee),
+    f: setF['dist' + d.id],
+    onFee: setNum(
+      'dist' + d.id,
+      (t) => parseFloat(t),
+      (v) => v >= 0 && v <= 100,
+      'fee',
+      (v) =>
+        store.setState((st) => ({
+          distList: st.distList.map((x) => (x.id === d.id ? Object.assign({}, x, { fee: v }) : x)),
+          distFees: Object.assign({}, st.distFees, { [d.key]: v }),
+        })),
+      A.feeLbl(isKm && d.km ? d.km : d.en),
+      d.fee,
+      { d: d.id }
+    ),
+  }));
+
+  // Social media links: typed into socDraft, saved to the backend with one button
+  const SOC_NAMES = { instagram: 'Instagram', facebook: 'Facebook', tiktok: 'TikTok', telegram: 'Telegram', youtube: 'YouTube', x: 'X' };
+  const socNow = s.social || {};
+  const socDraft = s.socDraft || socNow;
+  const socOk = (v) => !v.trim() || /^https?:\/\/\S+$/i.test(v.trim());
+  const socRows = Object.keys(SOC_NAMES).map((k) => {
+    const value = socDraft[k] || '';
+    const bad = !socOk(value);
+    return {
+      key: k,
+      id: 'st-soc-' + k,
+      label: SOC_NAMES[k],
+      value,
+      cls: 'input' + (bad ? ' bad' : ''),
+      bad,
+      err: A.x.socBad,
+      onChange: (e) => {
+        const v = e.target.value;
+        store.setState((st) => ({ socDraft: Object.assign({}, st.socDraft || st.social, { [k]: v }) }));
+      },
+    };
+  });
+  const socBad = socRows.some((r) => r.bad);
+  const socDirty = Object.keys(SOC_NAMES).some((k) => (socDraft[k] || '').trim() !== (socNow[k] || ''));
+  const saveSocial = () => {
+    if (socBad || !socDirty || s.socBusy) return;
+    if (!store.apiOn) return store.flash(A.x.socOffline, 'warn');
+    store.setState({ socBusy: true });
+    saveSocialLinks(socDraft)
+      .then((social) => {
+        store.setState({ social, socDraft: null, socBusy: false });
+        store.flash(A.x.socSaved, 'ok');
+      })
+      .catch((e) => {
+        store.setState({ socBusy: false });
+        store.flash(e.message, 'warn');
+      });
+  };
 
   const rateRows = s.rates.map((r, i) => ({
     name: isKm && r.km ? r.km : r.en,
@@ -1162,19 +1419,23 @@ export function adminVals(store, s, set, shared) {
       (v) => v >= 0 && v <= 100,
       'fee',
       (v) =>
-        set({
-          rates: s.rates.map((x, j) =>
+        store.setState((st) => ({
+          rates: st.rates.map((x, j) =>
             j === i
               ? Object.assign({}, x, {
                   fee: v,
                 })
               : x
           ),
-        })
+        })),
+      A.feeLbl(isKm && r.km ? r.km : r.en),
+      r.fee,
+      { s: 'pp_fee_usd' }
     ),
   }));
 
-  const payRows = ['khqr', 'aba'].map((k) => ({
+  // Cash on delivery is always on; the shop can switch KHQR on or off. ABA PayWay is not offered.
+  const payRows = ['khqr'].map((k) => ({
     label: D.pay[k].t,
     desc: D.pay[k].d,
     on: s.payOn[k],
@@ -1186,11 +1447,15 @@ export function adminVals(store, s, set, shared) {
         return;
       }
 
-      set({
-        payOn: Object.assign({}, s.payOn, {
-          [k]: !s.payOn[k],
-        }),
-      });
+      const payOn = Object.assign({}, s.payOn, { [k]: !s.payOn[k] });
+      set({ payOn });
+      if (store.apiOn) {
+        const list = ['cod'].concat(payOn.khqr ? ['khqr'] : []);
+        saveShopSettings({ pay_methods: list.join(',') }).catch((e) => {
+          store.setState({ payOn: s.payOn }); // put the switch back
+          store.flash(e.message, 'warn');
+        });
+      }
     },
   }));
 
@@ -1251,7 +1516,7 @@ export function adminVals(store, s, set, shared) {
   );
 
   const repPay = bars(
-    ['khqr', 'aba'].map((k) => {
+    ['cod', 'khqr'].map((k) => {
       const r = paidOrders.filter((o) => o.pay === k).reduce((a, o) => a + o.total, 0);
       return {
         label: D.pay[k].t,
@@ -1397,21 +1662,29 @@ export function adminVals(store, s, set, shared) {
           visible: r.visible === false,
         }),
       remove: () => {
-        set({
-          reels: s.reels.filter((x) => x.id !== r.id),
-          reel: s.reel && s.reel.id === r.id ? null : s.reel,
-          rf: s.rf && s.rf.id === r.id ? null : s.rf,
+        store.ask({
+          title: CF.delReelT,
+          message: CF.delReelM(nm),
+          danger: true,
+          okLabel: CF.del,
+          onOk: () => {
+            set({
+              reels: s.reels.filter((x) => x.id !== r.id),
+              reel: s.reel && s.reel.id === r.id ? null : s.reel,
+              rf: s.rf && s.rf.id === r.id ? null : s.rf,
+            });
+
+            if (store.apiOn) {
+              // The backend also deletes the video file
+              deleteReel(r.id).catch((err) => {
+                store.flash(err.message, 'warn');
+                refreshReels();
+              });
+            }
+
+            store.flash(A.removed(nm));
+          },
         });
-
-        if (store.apiOn) {
-          // The backend also deletes the video file
-          deleteReel(r.id).catch((err) => {
-            store.flash(err.message, 'warn');
-            refreshReels();
-          });
-        }
-
-        store.flash(A.removed(nm));
       },
     };
   });
@@ -1647,13 +1920,13 @@ export function adminVals(store, s, set, shared) {
       eyebrow: 'Good morning',
       l1: 'WELCOME TO',
       l2: 'our closet',
-      sub: 'So happy you stopped by The Little Closet.',
+      sub: 'Soft knits, glossy satin and sweet polka dots. New pieces just landed.',
     },
     km: {
       eyebrow: 'អរុណសួស្តី',
       l1: 'សូមស្វាគមន៍',
       l2: 'មកកាន់ហាង',
-      sub: 'រីករាយណាស់ដែលបានជួបអ្នកនៅ The Little Closet',
+      sub: 'អាវត្បាញទន់ សាទីនរលោង និងលំនាំចំណុចគួរឲ្យស្រឡាញ់ ទើបមកដល់ថ្មីៗ',
     },
   };
 
@@ -1955,6 +2228,12 @@ export function adminVals(store, s, set, shared) {
     set({
       [key]: a,
     });
+    // Live shop: the two pages that swapped places get their new order in the database
+    if (key === 'pages' && store.apiOn) {
+      Promise.all([i, j].map((k) => (a[k].dbId ? savePageContent(a[k], k + 1) : null))).catch((e) =>
+        store.flash(e.message, 'warn', '', 5000)
+      );
+    }
   };
 
   const tog = (key, id) => {
@@ -1977,9 +2256,13 @@ export function adminVals(store, s, set, shared) {
       slide: key === 'slides' ? 0 : s.slide,
       prevSlide: key === 'slides' ? -1 : s.prevSlide,
     });
+    if (key === 'pages' && store.apiOn) {
+      const pg = s.pages.find((x) => x.id === id);
+      if (pg) savePageContent(Object.assign({}, pg, { visible: !pg.visible })).catch((e) => store.flash(e.message, 'warn', '', 5000));
+    }
   };
 
-  const delItem = (key, id) => {
+  const delItem = (key, id, title) => {
     if (key === 'slides') {
       const it = s.slides.find((x) => x.id === id);
       if (it && it.visible && s.slides.filter((x) => x.visible).length <= 1) {
@@ -1988,21 +2271,40 @@ export function adminVals(store, s, set, shared) {
       }
     }
 
-    set(
-      Object.assign(
-        {
-          [key]: s[key].filter((x) => x.id !== id),
-        },
-        key === 'slides'
-          ? {
-              slide: 0,
-              prevSlide: -1,
-            }
-          : {}
-      )
-    );
+    store.ask({
+      title: CF.delContentT,
+      message: CF.delContentM(title || XC.untitled),
+      danger: true,
+      okLabel: CF.del,
+      onOk: () => {
+        // Live shop: a policy page is deleted in the database first
+        const pg = key === 'pages' && store.apiOn ? s.pages.find((x) => x.id === id) : null;
+        if (pg && pg.dbId) {
+          deleteContentItem(pg.dbId)
+            .then(() => {
+              store.setState((st) => ({ pages: st.pages.filter((x) => x.id !== id) }));
+              store.flash(XC.deleted, 'ok');
+            })
+            .catch((e) => store.flash(e.message, 'warn', '', 5000));
+          return;
+        }
+        set(
+          Object.assign(
+            {
+              [key]: s[key].filter((x) => x.id !== id),
+            },
+            key === 'slides'
+              ? {
+                  slide: 0,
+                  prevSlide: -1,
+                }
+              : {}
+          )
+        );
 
-    store.flash(XC.deleted, 'ok');
+        store.flash(XC.deleted, 'ok');
+      },
+    });
   };
 
   const FRAMES = ['arch', 'circ', 'rnd'],
@@ -2038,7 +2340,7 @@ export function adminVals(store, s, set, shared) {
     canUp: i > 0,
     canDown: i < arr.length - 1,
     edit: () => openEd(key, x),
-    remove: () => delItem(key, x.id),
+    remove: () => delItem(key, x.id, title || XC.untitled),
     hidden: !x.visible,
   });
 
@@ -2283,6 +2585,24 @@ export function adminVals(store, s, set, shared) {
         bkm: t(e.bkm),
         visible: e.visible !== false,
       };
+
+      // Live shop: save to the database, then show the saved page (the editor stays open on an error)
+      if (store.apiOn) {
+        const old = e.id ? s.pages.find((x) => x.id === e.id) : null;
+        const page = Object.assign({}, old || { key: null }, item);
+        const sort = old ? s.pages.indexOf(old) + 1 : s.pages.length + 1;
+        store.setState((st) => ({ ed: Object.assign({}, st.ed, { busy: true }) }));
+        savePageContent(page, sort)
+          .then((saved) => {
+            store.setState((st) => ({
+              pages: old ? st.pages.map((x) => (x.id === old.id ? saved : x)) : st.pages.concat([saved]),
+              ed: null,
+            }));
+            store.flash(e.id ? XC.saved : XC.added, 'ok');
+          })
+          .catch((err) => store.setState((st) => ({ ed: Object.assign({}, st.ed, { busy: false, err: err.message }) })));
+        return;
+      }
 
       if (e.id)
         set({
@@ -2571,11 +2891,21 @@ export function adminVals(store, s, set, shared) {
             return;
           }
 
-          setU(u.id, {
-            role: r,
-          });
+          if (r === u.role) return;
+          store.ask({
+            title: CF.roleT,
+            message: CF.roleM(u.name, US.role[r]),
+            okLabel: CF.change,
+            onOk: () => {
+              setU(u.id, {
+                role: r,
+              });
 
-          store.flash(US.tRole(u.name, US.role[r]), 'ok');
+              store.flash(US.tRole(u.name, US.role[r]), 'ok');
+            },
+            // Put the dropdown back if the admin changes their mind
+            onCancel: () => set({ users: s.users.slice() }),
+          });
         },
         view: () =>
           set({
@@ -2583,12 +2913,20 @@ export function adminVals(store, s, set, shared) {
           }),
         canRemove: !u.me && !lastAdmin,
         remove: () => {
-          set({
-            users: s.users.filter((x) => x.id !== u.id),
-            uView: s.uView === u.id ? null : s.uView,
-          });
+          store.ask({
+            title: CF.delUserT,
+            message: CF.delUserM(u.name),
+            danger: true,
+            okLabel: CF.del,
+            onOk: () => {
+              set({
+                users: s.users.filter((x) => x.id !== u.id),
+                uView: s.uView === u.id ? null : s.uView,
+              });
 
-          store.flash(US.tRemoved(u.name), 'ok');
+              store.flash(US.tRemoved(u.name), 'ok');
+            },
+          });
         },
         rmLabel: US.rmL(u.name),
       };
@@ -3191,6 +3529,12 @@ export function adminVals(store, s, set, shared) {
     tabStore: s.tab === 'storefront',
     tabSettings: s.tab === 'settings',
     tabReports: s.tab === 'reports',
+    // Deliverers page (DelivererManagement keeps its own list and shares it with the order window)
+    tabDeliverers: s.tab === 'deliverers',
+    dlKm: isKm,
+    dlFlash: (msg, tone) => store.flash(msg, tone),
+    dlAsk: (opts) => store.ask(opts),
+    setDelivererList: (list) => store.setState({ deliverers: list }),
     goOrders: () =>
       set({
         tab: 'orders',
@@ -3233,37 +3577,7 @@ export function adminVals(store, s, set, shared) {
     closeAo: () =>
       set({
         ao: null,
-        aoTrackErr: false,
       }),
-    aoTrackErr: s.aoTrackErr,
-    onAoTracking: (e) => {
-      const v = e.target.value.trim();
-      set({
-        orders: s.orders.map((o) =>
-          o.id === s.ao
-            ? Object.assign(
-                {},
-                o,
-                {
-                  tracking: v,
-                },
-                v && v !== (o.tracking || '')
-                  ? {
-                      history: o.history.concat([
-                        {
-                          st: 'TRACK',
-                          note: v,
-                          at: store.stamp(),
-                        },
-                      ]),
-                    }
-                  : {}
-              )
-            : o
-        ),
-        aoTrackErr: false,
-      });
-    },
     aoAdvance: () => {
       if (aoO) advanceOrder(aoO);
     },
@@ -3323,17 +3637,58 @@ export function adminVals(store, s, set, shared) {
         )
         .catch((err) => store.flash(err.message, 'warn'));
     },
-    aoFailed: () => {
-      if (!aoO || !window.confirm(AT.failedAsk)) return;
-      adminDeliveryFailed(aoO.id)
-        .then((upd) => {
-          putOrder(upd);
-          if (upd.status === 'CANCELLED') reloadStock();
-          store.flash(AT.failed + ' · ' + upd.id, 'warn');
+    // Deliverer of the open order: connected to the bot or not, and a link to connect
+    aoDlTg: (() => {
+      if (!aoO || !aoO.api || !aoO.delivererId) return null;
+      const d = (s.deliverers || []).find((x) => String(x.id) === String(aoO.delivererId));
+      if (!d) return null;
+      return {
+        connected: !!d.telegram_connected,
+        url: !d.telegram_connected && s.dlTgLink && s.dlTgLink.id === d.id ? s.dlTgLink.url : '',
+      };
+    })(),
+    aoDlTgLink: () => {
+      if (!aoO || !aoO.delivererId) return;
+      const id = Number(aoO.delivererId);
+      delivererTelegramLink(id)
+        .then((res) => {
+          store.setState({ dlTgLink: { id, url: res.url } });
+          try {
+            navigator.clipboard.writeText(res.url);
+          } catch (e) {
+            /* the link is shown on the page anyway */
+          }
+          store.flash(AT.tgCopied, 'ok');
         })
         .catch((err) => store.flash(err.message, 'warn'));
     },
-    aoSaveTracking: () => store.flash(A.tTrackSaved, 'ok'),
+    aoDlTgCheck: () => {
+      const id = aoO && aoO.delivererId;
+      loadDeliverers()
+        .then((list) => {
+          store.setState({ deliverers: list });
+          const d = list.find((x) => String(x.id) === String(id));
+          store.flash(d && d.telegram_connected ? AT.tgNow : AT.tgStill, d && d.telegram_connected ? 'ok' : 'warn');
+        })
+        .catch((err) => store.flash(err.message, 'warn'));
+    },
+    aoFailed: () => {
+      if (!aoO) return;
+      store.ask({
+        title: CF.failedT,
+        message: CF.failedM(aoO.id),
+        danger: true,
+        okLabel: CF.failedOk,
+        onOk: () =>
+          adminDeliveryFailed(aoO.id)
+            .then((upd) => {
+              putOrder(upd);
+              if (upd.status === 'CANCELLED') reloadStock();
+              store.flash(AT.failed + ' · ' + upd.id, 'warn');
+            })
+            .catch((err) => store.flash(err.message, 'warn')),
+      });
+    },
     formOpen: !!f && isAdmin,
     form: Object.assign(
       {
@@ -3388,22 +3743,26 @@ export function adminVals(store, s, set, shared) {
     saveForm,
     catRows,
     bannerRows,
-    addBanner: () =>
+    addBanner: () => {
+      const fresh = { en: 'New promotion', km: '', active: false };
+      // Live shop: the row is made in the database first (switched off until the admin is ready)
+      if (store.apiOn) {
+        saveBannerContent(fresh)
+          .then((saved) => store.setState((st) => ({ banners: st.banners.concat([saved]) })))
+          .catch((e) => store.flash(e.message, 'warn', '', 5000));
+        return;
+      }
       set({
-        banners: s.banners.concat([
-          {
-            id: s.nextBanner,
-            en: 'New promotion',
-            km: '',
-            active: false,
-          },
-        ]),
+        banners: s.banners.concat([Object.assign({ id: s.nextBanner }, fresh)]),
         nextBanner: s.nextBanner + 1,
-      }),
+      });
+    },
     policyRows,
     reviewRows,
     noReviewRows: reviewRows.length === 0,
     rateRows,
+    distRows,
+    setBusy: !!s.setBusy,
     setF,
     freeThr: setShown('freeThr', s.freeThr),
     onFree: setNum(
@@ -3411,7 +3770,10 @@ export function adminVals(store, s, set, shared) {
       (t) => parseFloat(t),
       (v) => v >= 0 && v <= 100000,
       'freeThr',
-      (v) => set({ freeThr: v })
+      (v) => store.setState({ freeThr: v }),
+      A.freeThr,
+      s.freeThr,
+      { s: 'free_shipping_min_usd' }
     ),
     khrRateStr: setShown('khrRate', s.khrRate),
     onKhr: setNum(
@@ -3419,7 +3781,10 @@ export function adminVals(store, s, set, shared) {
       (t) => parseInt(t, 10),
       (v) => v >= 1000 && v <= 10000,
       'khrRate',
-      (v) => set({ khrRate: v })
+      (v) => store.setState({ khrRate: v }),
+      A.khrRate,
+      s.khrRate,
+      { s: 'usd_to_khr_rate' }
     ),
     payRows,
     timeoutStr: setShown('payTimeout', s.payTimeout),
@@ -3428,8 +3793,20 @@ export function adminVals(store, s, set, shared) {
       (t) => parseInt(t, 10),
       (v) => v >= 1 && v <= 120,
       'payTimeout',
-      (v) => set({ payTimeout: v })
+      (v) => store.setState({ payTimeout: v }),
+      A.timeout,
+      s.payTimeout,
+      { s: 'pay_timeout_min' }
     ),
+    setChanges: setChangeList().length,
+    setDirty: setChangeList().length > 0,
+    setBad: Object.keys(sErrs).length > 0,
+    saveSettings,
+    socRows,
+    socBad,
+    socDirty,
+    socBusy: !!s.socBusy,
+    saveSocial,
     repKpis,
     repStatus,
     repPay,

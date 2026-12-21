@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import useApp from '../../hooks/useApp';
 
 export default function ProductDetailModal() {
@@ -10,7 +11,7 @@ export default function ProductDetailModal() {
       <button className="scrim" aria-label={app.ui.closeProduct} onClick={app.closePm} />
       <div className="modal pm" style={{ width: 'min(1000px,100%)' }}>
         <div className="pml">
-          <div className="pmstage">
+          <div className={`pmstage ${app.pmDirCls}`}>
             <svg viewBox={app.gal.vb} aria-hidden="true">
               <g transform={app.gal.tf}>
                 <path
@@ -31,7 +32,7 @@ export default function ProductDetailModal() {
                 />
               </g>
             </svg>
-            {app.gal.hasImg && <img className="pxi" src={app.gal.img} alt="" />}
+            {app.gal.hasImg && <img key={app.pmKey} className="pxi pmslide" src={app.gal.img} alt="" />}
           </div>
           <div className="gthumbs" role="group" aria-label={app.ui.gallery}>
             {app.gthumbs.map((g, i) => (
@@ -82,16 +83,25 @@ export default function ProductDetailModal() {
                 className="serif"
                 style={{ margin: '2px 0 0', fontSize: '28px', fontWeight: '500', lineHeight: '1.15' }}
               >
-                {app.pm.name}
+                {app.pm.nameWords.map((w) => (
+                  <Fragment key={w.key}>
+                    <span className="pmword" style={app.toStyle(w.st)}>
+                      {w.t}
+                    </span>{' '}
+                  </Fragment>
+                ))}
               </h2>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '6px' }}>
-                <span className="stars" aria-hidden="true">
-                  {app.pm.stars}
-                </span>
-                <span className="mute" style={{ fontSize: '13px' }}>
-                  {app.pm.ratingText}
-                </span>
-              </div>
+              {/* Demo ratings only: the live shop has no reviews (MVP), so no made-up stars */}
+              {!app.apiMode && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '6px' }}>
+                  <span className="stars" aria-hidden="true">
+                    {app.pm.stars}
+                  </span>
+                  <span className="mute" style={{ fontSize: '13px' }}>
+                    {app.pm.ratingText}
+                  </span>
+                </div>
+              )}
             </div>
             <div style={{ display: 'flex', gap: '6px' }}>
               <button
@@ -129,7 +139,29 @@ export default function ProductDetailModal() {
               </button>
             </div>
           </div>
-          <div style={{ fontSize: '24px', fontWeight: '700' }}>{app.pm.price}</div>
+          <div className="pmprice" style={{ fontSize: '24px', fontWeight: '700' }}>
+            <span className="sr">{app.pm.price}</span>
+            <span className="odo" aria-hidden="true">
+              {app.pm.priceChars.map((c) =>
+                c.isNum ? (
+                  <span key={c.key} className="odod">
+                    <span className="odocol" style={app.toStyle(c.st)}>
+                      0<br />1<br />2<br />3<br />4<br />5<br />6<br />7<br />8<br />9
+                    </span>
+                  </span>
+                ) : (
+                  <span key={c.key} className="odoch">
+                    {c.ch}
+                  </span>
+                )
+              )}
+            </span>
+            {app.pm.wasPrice && (
+              <s style={{ marginLeft: '10px', fontSize: '16px', fontWeight: '500', color: '#9A8F93' }}>
+                {app.pm.wasPrice}
+              </s>
+            )}
+          </div>
           <p style={{ margin: '0', color: '#5E5357', lineHeight: '1.6' }}>{app.pm.desc}</p>
           <div>
             <span className="lbl">
@@ -214,6 +246,57 @@ export default function ProductDetailModal() {
               {app.pm.cta}
             </button>
           </div>
+          {app.pmNav.has && (
+            <div className="pmnav" role="group" aria-label={app.ui.gallery}>
+              <button className="pmnavbtn" aria-label={app.ui.prevProduct} onClick={app.pmNav.prev}>
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M15 5l-7 7 7 7" />
+                </svg>
+              </button>
+              <div className="pmthumbs">
+                {app.pmNav.thumbs.map((t) => (
+                  <button
+                    key={t.key}
+                    className={`pmthumb ${t.cls}`}
+                    style={app.toStyle(t.st)}
+                    aria-label={t.label}
+                    aria-current={t.on ? 'true' : undefined}
+                    onClick={t.go}
+                  >
+                    {t.hasImg && <img src={t.img} alt="" loading="lazy" draggable={false} />}
+                  </button>
+                ))}
+              </div>
+              <button className="pmnavbtn" aria-label={app.ui.nextProduct} onClick={app.pmNav.next}>
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
+              <span className="pmcount" aria-live="polite">
+                {app.pmNav.count}
+              </span>
+            </div>
+          )}
           <div>
             <button className="sgbtn" aria-expanded={app.sgOpen} onClick={app.toggleSg}>
               <span>{app.ui.sizeGuide}</span>
@@ -244,61 +327,63 @@ export default function ProductDetailModal() {
                 <span>Messenger</span>
               </button>{' '}
               <button className="cbtn2" onClick={app.contactPh}>
-                <span>{app.ui.phoneNum}</span>
+                <span>{app.shopPhone}</span>
               </button>
             </div>
           </div>
-          <div>
-            <span className="lbl">
-              {app.ui.reviews} ({app.pm.reviewCount})
-            </span>{' '}
-            {app.pm.noReviews && (
-              <p className="mute" style={{ margin: '0', fontSize: '13px' }}>
-                {app.ui.noReviews}
-              </p>
-            )}{' '}
-            {app.pmReviews.map((r, i) => (
-              <div key={i} className="rev">
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    gap: '8px',
-                    alignItems: 'center',
-                  }}
-                >
-                  <strong style={{ fontSize: '14px' }}>{r.name}</strong>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
-                    <span className="stars" aria-label={r.label}>
-                      {r.stars}
-                    </span>
-                    {r.mine && (
-                      <button
-                        className="xbtn xstatic"
-                        aria-label={app.ad.x.us.delMine}
-                        title={app.ad.x.us.delMine}
-                        onClick={r.del}
-                      >
-                        <svg
-                          width="13"
-                          height="13"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2.2"
-                          strokeLinecap="round"
-                          aria-hidden="true"
+          {!app.apiMode && (
+            <div>
+              <span className="lbl">
+                {app.ui.reviews} ({app.pm.reviewCount})
+              </span>{' '}
+              {app.pm.noReviews && (
+                <p className="mute" style={{ margin: '0', fontSize: '13px' }}>
+                  {app.ui.noReviews}
+                </p>
+              )}{' '}
+              {app.pmReviews.map((r, i) => (
+                <div key={i} className="rev">
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      gap: '8px',
+                      alignItems: 'center',
+                    }}
+                  >
+                    <strong style={{ fontSize: '14px' }}>{r.name}</strong>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                      <span className="stars" aria-label={r.label}>
+                        {r.stars}
+                      </span>
+                      {r.mine && (
+                        <button
+                          className="xbtn xstatic"
+                          aria-label={app.ad.x.us.delMine}
+                          title={app.ad.x.us.delMine}
+                          onClick={r.del}
                         >
-                          <path d="M6 6l12 12M18 6L6 18" />
-                        </svg>
-                      </button>
-                    )}
-                  </span>
+                          <svg
+                            width="13"
+                            height="13"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.2"
+                            strokeLinecap="round"
+                            aria-hidden="true"
+                          >
+                            <path d="M6 6l12 12M18 6L6 18" />
+                          </svg>
+                        </button>
+                      )}
+                    </span>
+                  </div>
+                  <p style={{ margin: '4px 0 0', fontSize: '14px', color: '#5E5357' }}>{r.text}</p>
                 </div>
-                <p style={{ margin: '4px 0 0', fontSize: '14px', color: '#5E5357' }}>{r.text}</p>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>

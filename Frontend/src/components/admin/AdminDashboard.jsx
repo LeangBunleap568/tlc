@@ -6,6 +6,8 @@ import FieldError from '../common/FieldError';
 import ReviewModeration from './ReviewModeration';
 import ThemeTemplateSelector from './ThemeTemplateSelector';
 import UserManagement from './UserManagement';
+import DelivererManagement from './DelivererManagement';
+import TranslateSwitcher from '../button/TranslateSwitcher';
 
 export default function AdminDashboard() {
   const app = useApp();
@@ -126,6 +128,7 @@ export default function AdminDashboard() {
             </p>
           </div>
           <div className="cgroup" style={{ justifyContent: 'flex-end' }}>
+            <TranslateSwitcher />{' '}
             <button
               className="themebtn"
               aria-label={app.themeAria}
@@ -433,12 +436,6 @@ export default function AdminDashboard() {
                     <span role="cell">{o.customer}</span>{' '}
                     <span role="cell">
                       <span style={{ display: 'block', fontWeight: '600' }}>{o.distText}</span>
-                      {o.isProv && (
-                        <span className="mute" style={{ fontSize: '12.5px' }}>
-                          {o.provText}
-                        </span>
-                      )}
-
                       {o.hasMap && (
                         <a
                           className="maplink"
@@ -730,6 +727,14 @@ export default function AdminDashboard() {
         )}{' '}
         {app.tabSite && (
           <div>
+            {/* Live shop: hero text, slides and shortcuts use the built-in defaults (database editing after launch) */}
+            {app.apiMode && (
+              <div className="sect">
+                <p className="mute" style={{ margin: '0' }}>{app.ad.x.liveDefaultsNote}</p>
+              </div>
+            )}
+            {!app.apiMode && (
+            <>
             <div className="sect">
               <div className="hphead">
                 <h2 className="serif" style={{ fontSize: '22px', fontWeight: '500', margin: '0' }}>
@@ -997,6 +1002,8 @@ export default function AdminDashboard() {
                 ))}
               </div>
             </div>
+            </>
+            )}
             <div className="sect">
               <h2 className="serif" style={{ fontSize: '22px', fontWeight: '500' }}>
                 {app.ad.banHead}
@@ -1016,6 +1023,7 @@ export default function AdminDashboard() {
                       aria-label={app.ad.banEnAria}
                       value={b.en}
                       onChange={b.onEn}
+                      onBlur={b.save}
                     />{' '}
                     <input
                       className="input"
@@ -1024,6 +1032,7 @@ export default function AdminDashboard() {
                       aria-label={app.ad.banKmAria}
                       value={b.km}
                       onChange={b.onKm}
+                      onBlur={b.save}
                     />{' '}
                     <button
                       className={`sw ${b.swCls}`}
@@ -1145,8 +1154,10 @@ export default function AdminDashboard() {
         )}
 
         <UserManagement />
+        <DelivererManagement />
         <ThemeTemplateSelector />
-        {app.tabStore && (
+        {/* Review moderation is demo-only: reviews are out of scope for the MVP */}
+        {app.tabStore && !app.apiMode && (
           <div>
             <div className="sect">
               <h2 className="serif" style={{ fontSize: '22px', fontWeight: '500' }}>
@@ -1192,6 +1203,32 @@ export default function AdminDashboard() {
                     <FieldError f={r.f} />
                   </Fragment>
                 ))}
+                {app.distRows.length > 0 && (
+                  <div className="r g-ship h" role="row" style={{ marginTop: '12px' }}>
+                    <span role="columnheader">{app.ad.x.distHead}</span>
+                    <span role="columnheader">{app.ad.hFee}</span>
+                  </div>
+                )}
+                {app.distRows.map((r, i) => (
+                  <Fragment key={'d' + i}>
+                    <div className="r g-ship" role="row">
+                      <span role="cell" style={{ fontWeight: '600' }}>
+                        {r.name}
+                      </span>
+                      <input
+                        id={r.f.id}
+                        className={r.f.cls}
+                        aria-label={r.label}
+                        aria-invalid={r.f.invalid}
+                        aria-describedby={r.f.describedBy}
+                        inputMode="decimal"
+                        value={r.fee}
+                        onChange={r.onFee}
+                      />
+                    </div>
+                    <FieldError f={r.f} />
+                  </Fragment>
+                ))}
               </div>
               <div className="setbody">
                 <div className="fld">
@@ -1210,7 +1247,6 @@ export default function AdminDashboard() {
                   <FieldError f={app.setF.freeThr} />
                   <p className="mute sethint">{app.ad.x.thrNote}</p>
                 </div>
-                <p className="mute sethint">{app.ad.x.provTip}</p>
               </div>
             </section>
             <section className="card setcard">
@@ -1284,6 +1320,51 @@ export default function AdminDashboard() {
                   />
                   <FieldError f={app.setF.khrRate} />
                 </div>
+              </div>
+            </section>
+            <section className="card setcard">
+              <header className="sethd">
+                <h2 className="serif">{app.ad.x.socHead}</h2>
+                <p className="mute">{app.ad.x.socNote}</p>
+              </header>
+              <div className="setbody">
+                {app.socRows.map((r) => (
+                  <div className="fld" key={r.key}>
+                    <label className="lbl" htmlFor={r.id}>
+                      {r.label}
+                    </label>
+                    <input
+                      id={r.id}
+                      className={r.cls}
+                      type="url"
+                      inputMode="url"
+                      placeholder="https://"
+                      aria-invalid={r.bad}
+                      value={r.value}
+                      onChange={r.onChange}
+                    />
+                    <FieldError f={{ msg: r.bad ? r.err : '', errId: r.id + '-err' }} />
+                  </div>
+                ))}
+                <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                  <button
+                    className="btn"
+                    disabled={!app.socDirty || app.socBad || app.socBusy}
+                    onClick={app.saveSocial}
+                  >
+                    {app.ad.x.socSave}
+                  </button>
+                </div>
+              </div>
+            </section>
+            <section className="card setcard setsavecard">
+              <div className="setsaverow">
+                <p className="mute sethint" style={{ margin: '0' }}>
+                  {app.setDirty ? app.ad.x.setUnsaved : app.ad.x.setNoChange}
+                </p>
+                <button className="btn" disabled={!app.setDirty || app.setBad || app.setBusy} onClick={app.saveSettings}>
+                  {app.ad.x.setSave}
+                </button>
               </div>
             </section>
           </div>
@@ -1566,19 +1647,34 @@ export function OrderDetailModal() {
             ) : (
               <div>{app.ao.delivererName || '—'}</div>
             )}
+            {app.aoDlTg && (
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', marginTop: '8px' }}>
+                {app.aoDlTg.connected ? (
+                  <span className="mute">✅ {app.apiText.tgLinked}</span>
+                ) : (
+                  <>
+                    <span className="mute">📵 {app.apiText.tgNotLinked}</span>
+                    <button className="btn btn-ghost btn-sm" onClick={app.aoDlTgLink}>
+                      🔗 {app.apiText.tgLink}
+                    </button>
+                    <button className="btn btn-ghost btn-sm" onClick={app.aoDlTgCheck}>
+                      ↻ {app.apiText.tgCheck}
+                    </button>
+                  </>
+                )}
+                {app.aoDlTg.url && (
+                  <div className="mute" style={{ width: '100%', wordBreak: 'break-all' }}>
+                    {app.apiText.tgHint}{' '}
+                    <a href={app.aoDlTg.url} target="_blank" rel="noreferrer">
+                      {app.aoDlTg.url}
+                    </a>
+                  </div>
+                )}
+              </div>
+            )}
             {app.ao.attemptsText && <div className="mute">{app.ao.attemptsText}</div>}
           </div>
         )}
-        <div style={{ marginTop: '16px' }}>
-          <span className="lbl">{app.ad.tracking}</span>{' '}
-          <input
-            className="input"
-            aria-label={app.ad.tracking}
-            placeholder={app.ad.trackPh}
-            value={app.ao.tracking}
-            onChange={app.onAoTracking}
-          />
-        </div>
         <div style={{ marginTop: '16px' }}>
           <div className="aotrack">
             {app.ao.showSteps && (
@@ -1625,9 +1721,6 @@ export function OrderDetailModal() {
               {app.ad.markPaid}
             </button>
           )}{' '}
-          <button className="btn btn-ghost" onClick={app.aoSaveTracking}>
-            {app.ad.saveTrack}
-          </button>{' '}
           {app.ao.isShipped && (
             <button className="btn btn-ghost" onClick={app.aoTg}>
               {app.ad.x.tgMsg}
