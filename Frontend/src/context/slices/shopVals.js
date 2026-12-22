@@ -1,5 +1,4 @@
 import { addWish, removeWish } from '../../services/shopApi';
-import { DEMO_ACCOUNT } from '../../services/authService';
 import { removeReview } from '../../services/reviewService';
 
 export function shopVals(store, s, set, shared) {
@@ -147,9 +146,9 @@ export function shopVals(store, s, set, shared) {
     set({
       auth: {
         mode,
-        email: DEMO_ACCOUNT.email,
-        pw: DEMO_ACCOUNT.password,
-        name: DEMO_ACCOUNT.name,
+        email: '',
+        pw: '',
+        name: '',
         err: '',
         note: note || '',
         after: after || '',

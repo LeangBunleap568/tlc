@@ -110,7 +110,6 @@ export default function SignInModal() {
               <span className="spin" aria-hidden="true" />
               <span>{app.signBtnTxt}</span>
             </button>
-            <p className="mute demohint">{app.ad.x.pf.custHint}</p>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
               <button type="button" className="linkbtn" onClick={app.goForgot}>
                 {app.ui.forgot}
@@ -222,7 +221,6 @@ export default function SignInModal() {
                 <path d="M5 12h14M13 6l6 6-6 6" />
               </svg>
             </button>
-            <p className="mute demohint">{app.ad.x.pf.adminHint}</p>
           </form>
         )}{' '}
         {app.authRegister && (

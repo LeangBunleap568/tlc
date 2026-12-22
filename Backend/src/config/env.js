@@ -1,8 +1,15 @@
 // Checks .env when the server starts
 function checkEnv() {
-  const missing = ['DB_HOST', 'DB_PORT', 'DB_NAME', 'DB_USER', 'DB_PASSWORD'].filter((k) => !process.env[k]);
-  if (missing.length) {
-    throw new Error('Missing in Backend/.env: ' + missing.join(', '));
+  // The database is reached either by one DATABASE_URL (managed hosts give this)
+  // or by the five discrete DB_* settings (the local setup). Only one is required.
+  if (!(process.env.DATABASE_URL || "").trim()) {
+    const missing = ["DB_HOST", "DB_PORT", "DB_NAME", "DB_USER", "DB_PASSWORD"].filter((k) => !process.env[k]);
+    if (missing.length) {
+      throw new Error(
+        "Missing in Backend/.env: " + missing.join(", ") +
+          " (or set DATABASE_URL instead of all five)"
+      );
+    }
   }
 
   const isProduction = process.env.NODE_ENV === 'production';

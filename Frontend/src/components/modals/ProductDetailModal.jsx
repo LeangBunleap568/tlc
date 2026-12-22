@@ -323,9 +323,13 @@ export default function ProductDetailModal() {
               <button className="cbtn2" onClick={app.contactTg}>
                 <span>Telegram</span>
               </button>{' '}
-              <button className="cbtn2" onClick={app.contactMs}>
-                <span>Messenger</span>
-              </button>{' '}
+              {app.hasMessenger && (
+                <>
+                  <button className="cbtn2" onClick={app.contactMs}>
+                    <span>Messenger</span>
+                  </button>{' '}
+                </>
+              )}
               <button className="cbtn2" onClick={app.contactPh}>
                 <span>{app.shopPhone}</span>
               </button>

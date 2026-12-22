@@ -308,7 +308,7 @@ export function uiVals(store, s, set, shared) {
         policyKey: '',
         auth: {
           mode: 'admin',
-          email: store.apiOn ? '' : 'admin@gmail.com',
+          email: '',
           pw: '',
           name: '',
           err: '',
@@ -373,6 +373,9 @@ export function uiVals(store, s, set, shared) {
       s.contact && s.contact.phone
         ? (window.location.href = 'tel:' + s.contact.phone.replace(/[^\d+]/g, ''))
         : store.flash(D.fn.tPh),
+    // The Messenger button is hidden unless a real messenger_url is set, so the
+    // "(prototype)" fallback above is never shown to a customer.
+    hasMessenger: !!(s.contact && s.contact.messenger),
     shopPhone: (s.contact && s.contact.phone) || D.ui.phoneNum,
     lang: s.lang,
     rootLang: s.lang,

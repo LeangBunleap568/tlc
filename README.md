@@ -56,6 +56,9 @@ The admin panel is at http://localhost:5173/admin. While developing, a "Preview 
 | `NODE_ENV` | `production` |
 | `PORT` | the port your host gives you (often set for you) |
 | `DB_HOST` `DB_PORT` `DB_NAME` `DB_USER` `DB_PASSWORD` | your production PostgreSQL |
+| `DATABASE_URL` | one connection string instead of the five settings above. Managed hosts (Render, Railway, Neon, Supabase) give you this. When it is set, the five `DB_*` settings are ignored. A database name with spaces must be percent-encoded: `.../The%20Little%20Closet` |
+| `DB_SSL` | leave empty. `DATABASE_URL` connects with SSL by default, because managed hosts refuse a plain connection. Set `disable` only for an internal address that does not want SSL (Render's internal URL) |
+| `DB_CA_CERT` | optional: the host's CA certificate, to verify it properly instead of only encrypting |
 | `JWT_SECRET` | a random text of 32+ characters (the server refuses to start with a shorter one) |
 | `ADMIN_EMAIL` `ADMIN_PASSWORD` | first admin account; required in production |
 | `CLIENT_URL` | the shop's address, for example `https://thelittlecloset.com` |
@@ -66,7 +69,59 @@ The admin panel is at http://localhost:5173/admin. While developing, a "Preview 
 
 Never commit `.env`: it is in `.gitignore`.
 
-### 2. Build and start
+### 2. Move the database to the host
+
+Back up the live database first, then restore that backup into the host's empty database.
+Take the backup with the **custom** format (`-F c`), which `pg_restore` needs:
+
+```bash
+pg_dump -h localhost -p 5432 -U postgres -d "The Little Closet" -F c -f tlc.dump
+pg_restore --list tlc.dump | head        # proves the file is readable before you trust it
+```
+
+Restore it into the host (the connection string is the host's, so it needs no `-h/-U/-d` of its own):
+
+```bash
+pg_restore --no-owner --no-privileges --single-transaction -v \
+           -d "postgresql://USER:PASSWORD@HOST:5432/DBNAME" tlc.dump
+```
+
+**PostgreSQL 14 → 16 (or 17).** A dump restores into a *newer* server, never an older one, so
+14 → 16 is fine and needs no conversion. Two things to know:
+
+- Use a `pg_restore` **at least as new as the server you restore into**. A 14 client usually
+  works against a 16 server, but the supported direction is new client → old server, so install the
+  16 client (or run the restore from the host's own shell) if it complains.
+- `pg_dump` must be at least as new as the server you dump *from*. Dumping 14 with the 14 tools
+  is correct; never dump a 16 database with the 14 tools.
+
+What the flags are for:
+
+| Flag | Why |
+| --- | --- |
+| `--no-owner` | the dump says every table is owned by your local `postgres` role, which does not exist on the host. Without this the restore fails on every object |
+| `--no-privileges` | drops `GRANT`s that point at local roles, for the same reason |
+| `--single-transaction` | all or nothing: a failure part-way leaves the database empty instead of half-filled |
+| `-v` | prints each object as it is restored, so a failure says which one |
+| `--clean --if-exists` | **only** when restoring over a database that already has tables. Leave both out for a fresh one; they do not mix with `--single-transaction` on an empty database |
+
+Do **not** pass `--create`: the backup above holds no `CREATE DATABASE`, which is what lets it
+restore into the host's own database name (the local name has spaces, the host's will not).
+
+This shop uses no PostgreSQL extensions, so there is nothing to install first
+(`gen_random_uuid()` is built in from PostgreSQL 13).
+
+Afterwards, check the restore and let the server finish the job:
+
+```bash
+psql "postgresql://..." -c "SELECT count(*) FROM products;" -c "SELECT count(*) FROM orders;"
+```
+
+Then start the server once. It runs the newer schema pieces itself (`applySchemaUpdates`), which
+only use `IF NOT EXISTS`, so a restored database gains any missing column or index on its own.
+`npm run db:setup` is for a brand-new empty database only — never run it over a restore.
+
+### 3. Build and start
 
 From the project root:
 
@@ -78,7 +133,7 @@ npm start          # one server: website + API
 
 On hosts like Render or Railway use `npm run build` as the build command and `npm start` as the start command.
 
-### 3. Photos and videos
+### 4. Photos and videos
 
 Uploaded photos and reel videos are saved as files in `UPLOAD_DIR` (default `Backend/uploads`), and the database only stores their links.
 
@@ -86,7 +141,7 @@ Uploaded photos and reel videos are saved as files in `UPLOAD_DIR` (default `Bac
 - Copy your current `Backend/uploads` folder to the server, so the products you already added keep their photos.
 - Back up this folder together with the database.
 
-### 4. Before going live, check
+### 5. Before going live, check
 
 - [ ] Sign in at `/admin` with the production admin account (use a strong `ADMIN_PASSWORD`).
 - [ ] Settings → Social media links: add the shop's real pages (icons stay hidden until a link is set).
