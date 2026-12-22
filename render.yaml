@@ -1,0 +1,33 @@
+# Render Blueprint: one free web service that serves the website and the API.
+# The database is on Neon. No passwords in this file: Render asks for every
+# "sync: false" value when the service is created.
+services:
+  - type: web
+    name: the-little-closet
+    runtime: node
+    plan: free
+    region: singapore # same region as the Neon database
+    # --include=dev: Vite is a dev package, and NODE_ENV=production would skip it
+    buildCommand: npm ci --include=dev --prefix Frontend && npm run build --prefix Frontend && npm ci --omit=dev --prefix Backend
+    # db:setup creates the tables the first time; when they exist it keeps all data
+    startCommand: npm run db:setup && npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "1"
+      - key: CLIENT_URL # change it if Render gives another address
+        value: https://the-little-closet.onrender.com
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL # Neon connection string
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+    # MAIL_* is left out: free Render blocks Gmail ports, so codes appear in the Logs.
+    # BAKONG_* is left out: KHQR stays off, only cash on delivery.

@@ -6,12 +6,9 @@ const { Client } = require('pg');
 const DB_NAME = process.env.DB_NAME;
 const SCHEMA_FILE = path.join(__dirname, '..', '..', 'database', 'tlc01_schema.sql');
 
-const connection = {
-  host: process.env.DB_HOST,
-  port: Number(process.env.DB_PORT),
-  user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
-};
+// Same settings as the server: DATABASE_URL on a host (Neon, Render), or DB_HOST... on this computer
+const { poolConfig: connection } = require('./db');
+const USES_URL = Boolean(connection.connectionString);
 
 // Tables added after the first version of the schema live between markers like
 //   -- >>> reels   ...   -- <<< reels
@@ -21,7 +18,7 @@ const { UPDATES: LATER_TABLES, checkEmailDuplicates } = require('./schemaUpdates
 
 async function addLaterTables() {
   const schema = fs.readFileSync(SCHEMA_FILE, 'utf8');
-  const client = new Client({ ...connection, database: DB_NAME });
+  const client = new Client(connection);
   await client.connect();
   // Same check as on server start: stop with a clear message if two emails differ only by case
   await checkEmailDuplicates(client).catch(async (err) => {
@@ -45,6 +42,9 @@ async function addLaterTables() {
 }
 
 async function createDatabaseIfMissing() {
+  // The host already made the database that DATABASE_URL points to
+  if (USES_URL) return console.log('Using the database in DATABASE_URL.');
+
   const client = new Client({ ...connection, database: 'postgres' });
   await client.connect();
   const { rowCount } = await client.query('SELECT 1 FROM pg_database WHERE datname = $1', [DB_NAME]);
@@ -58,7 +58,7 @@ async function createDatabaseIfMissing() {
 }
 
 async function createTables() {
-  const client = new Client({ ...connection, database: DB_NAME });
+  const client = new Client(connection);
   await client.connect();
   const { rows } = await client.query(
     "SELECT count(*)::int AS total FROM information_schema.tables WHERE table_schema = 'public'"
@@ -82,7 +82,11 @@ createDatabaseIfMissing()
   .catch((err) => {
     console.error('Database setup failed: ' + err.message);
     if (/connect|password|authentication|ECONNREFUSED|database/i.test(err.message)) {
-      console.error('Check that PostgreSQL is running and DB_HOST, DB_PORT, DB_USER and DB_PASSWORD in Backend/.env are correct.');
+      console.error(
+        USES_URL
+          ? 'Check that DATABASE_URL is complete and correct.'
+          : 'Check that PostgreSQL is running and DB_HOST, DB_PORT, DB_USER and DB_PASSWORD in Backend/.env are correct.'
+      );
     }
     process.exit(1);
   });

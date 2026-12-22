@@ -63,3 +63,4 @@ function describeConnection() {
 module.exports = pool;
 module.exports.testConnection = testConnection;
 module.exports.describeConnection = describeConnection;
+module.exports.poolConfig = poolConfig; // setupDb.js connects the same way
