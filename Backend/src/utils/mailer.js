@@ -2,9 +2,46 @@ const nodemailer = require('nodemailer');
 
 let transporter = null;
 
-// Uses Gmail when MAIL_USER and MAIL_PASS are set. Otherwise the email is printed in the terminal (development).
+// The text holds the customer's own name, so HTML signs in it are made harmless
+const toHtml = (body) =>
+  '<p>' + body.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>') + '</p>';
+
+// Brevo sends over HTTPS, so it also works on hosts that block the Gmail (SMTP) ports, like free Render.
+async function sendWithBrevo(to, subject, body) {
+  const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: { 'api-key': process.env.BREVO_API_KEY.trim(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      sender: { name: 'The Little Closet', email: process.env.MAIL_FROM.trim() },
+      to: [{ email: to }],
+      subject,
+      textContent: body,
+      htmlContent: toHtml(body), // Brevo asks for the HTML version
+    }),
+    signal: AbortSignal.timeout(10000), // do not keep the customer waiting if Brevo is slow
+  });
+
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error('Brevo ' + res.status + ' ' + (data.message || ''));
+  }
+}
+
+// 1. BREVO_API_KEY + MAIL_FROM: Brevo (online)
+// 2. MAIL_USER + MAIL_PASS: Gmail (this computer)
+// 3. Nothing set: the email is printed in the terminal (development)
 async function sendMail(to, subject, body) {
-  const { MAIL_USER, MAIL_PASS } = process.env;
+  const { MAIL_USER, MAIL_PASS, BREVO_API_KEY, MAIL_FROM } = process.env;
+
+  if (BREVO_API_KEY && MAIL_FROM) {
+    try {
+      await sendWithBrevo(to, subject, body);
+      return true;
+    } catch (err) {
+      console.error('Email to ' + to + ' failed: ' + err.message);
+      return false;
+    }
+  }
 
   if (!MAIL_USER || !MAIL_PASS) {
     console.log('\n[email not sent: MAIL_USER/MAIL_PASS empty]\nTo: ' + to + '\nSubject: ' + subject + '\n' + body + '\n');
