@@ -1943,18 +1943,18 @@
    .on   current card (front)
    .nx   next card, peeks out from behind on the right
    .pv   previous card, hidden on the left (shown behind while dragging right)
-   .swipe     stage can be dragged (only when there are 2+ slides)
+   .canswipe  the whole photo column can be dragged (only when there are 2+ slides)
    .dragging  finger is down: --dx/--dr move the front card, --p (0→1)
               brings the card behind forward
    .drag-r    dragging to the right → the previous card shows behind
    ════════════════════════════════════════════════════════════════ */
-.cstage.swipe {
+.heroart.canswipe {
   touch-action: pan-y; /* page still scrolls up/down; left/right is ours */
   user-select: none;
   -webkit-user-select: none;
   cursor: grab;
 }
-.cstage.swipe.dragging {
+.heroart.canswipe:has(.dragging) {
   cursor: grabbing;
 }
 .cstage.swipe .pho {

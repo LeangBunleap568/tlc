@@ -469,12 +469,10 @@ class AppStore {
       if (typeof IntersectionObserver === 'undefined' || typeof document === 'undefined') return;
       if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       const host = document.querySelector('.tlc') || document.body;
-      // Two-way scroll reveal (design "F · Gather to centre"):
-      //  • comes into view  → data-rvi: slides in from its side (left / right / below) and un-blurs
-      //  • leaves the view  → data-rvo: spreads back out to its side and blurs
-      //  • scroll back      → it gathers in again
-      // data-rvside = l | c | r, from where the element sits across the screen.
-      // rootMargin pulls the edges in by 12%, so the blur happens while you can still see it.
+      // Scroll reveal: each block fades in and rises a little, once.
+      //  • data-rvh → waiting (hidden)
+      //  • data-rvi → shown; it stays shown when you scroll away and back
+      // Blocks that appear together follow each other by 45 ms (--rvd).
       this._rvIO = new IntersectionObserver(
         (ents) => {
           let n = 0;
@@ -486,24 +484,17 @@ class AppStore {
                 a.boundingClientRect.left - b.boundingClientRect.left
             )
             .forEach((e) => {
+              const passed = e.boundingClientRect.bottom <= 0; // already scrolled past it
+              if (!e.isIntersecting && !passed) return;
               const el = e.target;
-              const r = e.boundingClientRect;
-              const mid = (r.left + r.width / 2) / (window.innerWidth || 1);
-              const side = r.width > window.innerWidth * 0.6 ? 'c' : mid < 0.38 ? 'l' : mid > 0.62 ? 'r' : 'c';
-              el.setAttribute('data-rvside', side);
-              if (e.isIntersecting) {
-                el.style.setProperty('--rvd', Math.min(n++, 6) * 70 + 'ms');
-                el.removeAttribute('data-rvo');
-                el.setAttribute('data-rvi', '1');
-              } else if (el.hasAttribute('data-rvi')) {
-                el.removeAttribute('data-rvi');
-                el.setAttribute('data-rvo', '1');
-              }
+              if (!passed) el.style.setProperty('--rvd', Math.min(n++, 5) * 45 + 'ms');
+              el.setAttribute('data-rvi', '1');
+              this._rvIO.unobserve(el);
             });
         },
         {
           threshold: 0,
-          rootMargin: '-12% 0px -12% 0px',
+          rootMargin: '0px 0px -6% 0px',
         }
       );
 
@@ -784,6 +775,7 @@ class AppStore {
     this.startTyping();
     this._timer = setInterval(() => {
       if (this._hover || this.state.role === 'admin' || this.state.page !== 'shop') return;
+      if (Date.now() - (this._slideAt || 0) < 6000) return; // the user just changed the slide
       this.setState((st) => ({
         prevSlide: st.slide,
         slide: (st.slide + 1) % (this._ns || 5),

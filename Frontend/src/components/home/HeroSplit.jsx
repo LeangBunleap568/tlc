@@ -55,7 +55,11 @@ export default function HeroSplit() {
             </div>
           </div>
           <div
-            className="heroart"
+            className={app.heroArtCls}
+            onPointerDown={app.onSwipeStart}
+            onPointerMove={app.onSwipeMove}
+            onPointerUp={app.onSwipeEnd}
+            onPointerCancel={app.onSwipeEnd}
             onMouseEnter={app.pauseCar}
             onMouseLeave={app.resumeCar}
             onFocus={app.pauseCar}
@@ -67,13 +71,7 @@ export default function HeroSplit() {
               aria-roledescription="carousel"
               aria-label={app.ui.lookbook}
             >
-              <div
-                className={app.stageCls}
-                onPointerDown={app.onSwipeStart}
-                onPointerMove={app.onSwipeMove}
-                onPointerUp={app.onSwipeEnd}
-                onPointerCancel={app.onSwipeEnd}
-              >
+              <div className={app.stageCls}>
                 {app.heroSlides.map((hs, i) => (
                   <div key={i} className={`slide ${hs.cls}`} aria-hidden="true">
                     <div className="phalo" />

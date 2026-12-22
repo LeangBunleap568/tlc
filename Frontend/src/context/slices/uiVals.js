@@ -142,6 +142,7 @@ export function uiVals(store, s, set, shared) {
   const goSlide = (i, dir) => () => {
     const to = ((i % NS) + NS) % NS;
     if (to === curSlide) return;
+    store._slideAt = Date.now(); // autoplay waits a full turn after the user changes the slide
     set({
       prevSlide: curSlide,
       slide: to,
@@ -152,33 +153,43 @@ export function uiVals(store, s, set, shared) {
   };
 
   // Swipe the hero carousel left/right (touch, pen and mouse drag).
+  // The whole photo column listens (not only the photo), so it is easy to grab.
   // While dragging we only move a CSS variable on the stage (no setState),
-  // so the photo follows the finger smoothly. On release: far enough → change slide,
-  // otherwise the CSS transition snaps it back.
-  const SWIPE_MIN = 50;
+  // so the photo follows the finger smoothly. On release: dragged far enough, or a
+  // quick flick → change slide, otherwise the CSS transition snaps it back.
+  const SWIPE_START = 6; // px before we decide: swipe or page scroll
+  const SWIPE_MIN = 36; // px for a slow drag
+  const FLICK_MIN = 14; // px for a quick flick...
+  const FLICK_SPEED = 0.3; // ...at this speed (px per ms)
   const onSwipeStart = (e) => {
-    if (NS < 2 || (e.pointerType === 'mouse' && e.button !== 0)) return;
-    store._sw = { x: e.clientX, y: e.clientY, dx: 0, on: false, el: e.currentTarget, id: e.pointerId };
+    if (NS < 2 || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (e.target.closest('button')) return; // arrows and dots keep their normal click
+    const el = e.currentTarget.querySelector('.cstage');
+    store._sw = { x: e.clientX, y: e.clientY, dx: 0, on: false, el, pts: [] };
     if (e.pointerType !== 'mouse') store._hover = true; // pause autoplay while touching
   };
   const onSwipeMove = (e) => {
     const w = store._sw;
     if (!w) return;
-    const dx = e.clientX - w.x;
-    const dy = e.clientY - w.y;
     if (!w.on) {
-      if (Math.abs(dx) < 8) return;
-      if (Math.abs(dy) > Math.abs(dx)) {
+      const mx = Math.abs(e.clientX - w.x);
+      const my = Math.abs(e.clientY - w.y);
+      if (Math.max(mx, my) < SWIPE_START) return;
+      if (my > mx * 1.5) {
         // the user is scrolling the page, not swiping
         store._sw = null;
         if (e.pointerType !== 'mouse') store._hover = false;
         return;
       }
       w.on = true;
-      if (w.el.setPointerCapture) w.el.setPointerCapture(w.id);
+      if (e.currentTarget.setPointerCapture) e.currentTarget.setPointerCapture(e.pointerId);
       w.el.classList.add('dragging');
     }
+    const dx = e.clientX - w.x;
     w.dx = dx;
+    // Keep the last 100 ms of movement to measure the flick speed
+    w.pts = w.pts.filter((p) => e.timeStamp - p.t < 100);
+    w.pts.push({ x: e.clientX, t: e.timeStamp });
     w.el.style.setProperty('--dx', dx + 'px');
     w.el.style.setProperty('--dr', (dx / 30).toFixed(2) + 'deg');
     // --p: 0 → 1 as you drag, so the card behind moves forward to meet you
@@ -194,9 +205,15 @@ export function uiVals(store, s, set, shared) {
     w.el.style.removeProperty('--dx');
     w.el.style.removeProperty('--dr');
     w.el.style.removeProperty('--p');
-    if (!w.on) return;
-    if (w.dx <= -SWIPE_MIN) goSlide(curSlide + 1, 'next')();
-    else if (w.dx >= SWIPE_MIN) goSlide(curSlide - 1, 'prev')();
+    // pointercancel = the browser took over (page scroll): just snap back
+    if (!w.on || e.type === 'pointercancel') return;
+    const p0 = w.pts.find((p) => e.timeStamp - p.t < 100);
+    const speed = p0 ? (e.clientX - p0.x) / Math.max(e.timeStamp - p0.t, 1) : 0;
+    const flick =
+      Math.abs(w.dx) >= FLICK_MIN && Math.abs(speed) >= FLICK_SPEED && Math.sign(speed) === Math.sign(w.dx);
+    if (!flick && Math.abs(w.dx) < SWIPE_MIN) return;
+    if (w.dx < 0) goSlide(curSlide + 1, 'next')();
+    else goSlide(curSlide - 1, 'prev')();
   };
 
   // on = current card · nx = next card, peeking from behind · pv = previous card (hidden on the left)
@@ -546,6 +563,7 @@ export function uiVals(store, s, set, shared) {
     prevLook: goSlide(curSlide - 1, 'prev'),
     nextLook: goSlide(curSlide + 1, 'next'),
     stageCls: 'cstage' + (NS > 1 ? ' swipe' : '') + (s.slideDir === 'prev' ? ' go-prev' : ''),
+    heroArtCls: 'heroart' + (NS > 1 ? ' canswipe' : ''),
     onSwipeStart,
     onSwipeMove,
     onSwipeEnd,
