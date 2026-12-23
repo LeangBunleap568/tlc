@@ -393,6 +393,10 @@ export function uiVals(store, s, set, shared) {
     // The Messenger button is hidden unless a real messenger_url is set, so the
     // "(prototype)" fallback above is never shown to a customer.
     hasMessenger: !!(s.contact && s.contact.messenger),
+    // Live shop: only the contacts saved in the settings (never the demo phone number)
+    hasTelegram: !store.apiOn || !!(s.contact && s.contact.telegram),
+    hasPhone: !store.apiOn || !!(s.contact && s.contact.phone),
+    hasContact: !store.apiOn || !!(s.contact && (s.contact.telegram || s.contact.messenger || s.contact.phone)),
     shopPhone: (s.contact && s.contact.phone) || D.ui.phoneNum,
     lang: s.lang,
     rootLang: s.lang,

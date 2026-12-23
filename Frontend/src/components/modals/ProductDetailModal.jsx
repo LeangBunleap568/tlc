@@ -1,8 +1,15 @@
-import { Fragment } from 'react';
+import { Fragment, useRef } from 'react';
 import useApp from '../../hooks/useApp';
 
 export default function ProductDetailModal() {
   const app = useApp();
+  const sizeErrRef = useRef(null);
+
+  // On a phone the size buttons can be below the screen: show the "choose a size" message
+  const addToCart = () => {
+    app.addToCart();
+    setTimeout(() => sizeErrRef.current && sizeErrRef.current.scrollIntoView({ block: 'center', behavior: 'smooth' }), 60);
+  };
 
   if (!app.pmOpen) return null;
 
@@ -151,7 +158,7 @@ export default function ProductDetailModal() {
                   </span>
                 ) : (
                   <span key={c.key} className="odoch">
-                    {c.ch}
+                    {c.ch === ' ' ? '\u00a0' : c.ch}
                   </span>
                 )
               )}
@@ -196,7 +203,7 @@ export default function ProductDetailModal() {
               ))}
             </div>
             {app.sizeErr && (
-              <p className="err" role="alert">
+              <p className="err" role="alert" ref={sizeErrRef}>
                 {app.ui.sizeErr}
               </p>
             )}
@@ -205,7 +212,7 @@ export default function ProductDetailModal() {
               {app.pm.variantLine}
             </p>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
+          <div className="pmbuy" style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
             <div className="qty" role="group" aria-label={app.ui.qty}>
               <button aria-label={app.ui.dec} onClick={app.pmDec}>
                 <svg
@@ -241,7 +248,7 @@ export default function ProductDetailModal() {
               className="btn"
               style={{ flex: '1', minWidth: '160px' }}
               disabled={app.pm.soldOut}
-              onClick={app.addToCart}
+              onClick={addToCart}
             >
               {app.pm.cta}
             </button>
@@ -317,24 +324,32 @@ export default function ProductDetailModal() {
               </div>
             )}
           </div>
-          <div>
-            <span className="lbl">{app.ui.askSeller}</span>
-            <div className="contactrow">
-              <button className="cbtn2" onClick={app.contactTg}>
-                <span>Telegram</span>
-              </button>{' '}
-              {app.hasMessenger && (
-                <>
-                  <button className="cbtn2" onClick={app.contactMs}>
-                    <span>Messenger</span>
-                  </button>{' '}
-                </>
-              )}
-              <button className="cbtn2" onClick={app.contactPh}>
-                <span>{app.shopPhone}</span>
-              </button>
+          {app.hasContact && (
+            <div>
+              <span className="lbl">{app.ui.askSeller}</span>
+              <div className="contactrow">
+                {app.hasTelegram && (
+                  <>
+                    <button className="cbtn2" onClick={app.contactTg}>
+                      <span>Telegram</span>
+                    </button>{' '}
+                  </>
+                )}
+                {app.hasMessenger && (
+                  <>
+                    <button className="cbtn2" onClick={app.contactMs}>
+                      <span>Messenger</span>
+                    </button>{' '}
+                  </>
+                )}
+                {app.hasPhone && (
+                  <button className="cbtn2" onClick={app.contactPh}>
+                    <span>{app.shopPhone}</span>
+                  </button>
+                )}
+              </div>
             </div>
-          </div>
+          )}
           {!app.apiMode && (
             <div>
               <span className="lbl">

@@ -224,6 +224,13 @@ export const checkResetRequest = (email, code) =>
 export const resetPasswordRequest = (email, code, password) =>
   apiRequest('/auth/reset-password', { method: 'POST', body: { email, code, password } });
 
+export const loadProfile = () => apiRequest('/profile');
+
+// A t.me link (valid 15 minutes) that connects this account to the shop bot
+export const profileTelegramLink = () => apiRequest('/profile/telegram', { method: 'POST' });
+
+export const unlinkProfileTelegram = () => apiRequest('/profile/telegram', { method: 'DELETE' });
+
 // ---------- Wishlist ----------
 export async function loadWishlist() {
   const rows = await apiRequest('/wishlist');

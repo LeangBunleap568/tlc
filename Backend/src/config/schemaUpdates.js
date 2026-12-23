@@ -7,7 +7,7 @@ const db = require('./db');
 // in tlc01_schema.sql. They only use "IF NOT EXISTS", so running them again changes nothing.
 // The server runs them on every start, so a database made with an older schema gets
 // the new columns by itself (no manual SQL needed after an update).
-const UPDATES = ['reels', 'social', 'shopsettings', 'telegrambot', 'khqr', 'otp', 'emailci', 'perf', 'contentkey'];
+const UPDATES = ['reels', 'social', 'shopsettings', 'telegrambot', 'khqr', 'otp', 'emailci', 'perf', 'contentkey', 'uploadfiles'];
 const SCHEMA_FILE = path.join(__dirname, '..', '..', 'database', 'tlc01_schema.sql');
 
 // "emailci" makes emails unique without caring about upper/lower case. If two accounts

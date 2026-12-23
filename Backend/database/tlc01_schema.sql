@@ -426,3 +426,12 @@ WHERE NOT EXISTS (SELECT 1 FROM schema_seeds WHERE name = 'policy-pages-v1')
 ON CONFLICT (type, slug) WHERE slug IS NOT NULL DO NOTHING;
 INSERT INTO schema_seeds (name) VALUES ('policy-pages-v1') ON CONFLICT (name) DO NOTHING;
 -- <<< contentkey
+
+-- >>> uploadfiles
+-- Copies of uploaded photos and videos, only used on hosts that empty their disk (see services/uploadStore.js)
+CREATE TABLE IF NOT EXISTS upload_files (
+    name        VARCHAR(200) PRIMARY KEY,          -- products/abc.jpg
+    data        BYTEA        NOT NULL,
+    created_at  TIMESTAMPTZ  NOT NULL DEFAULT now()
+);
+-- <<< uploadfiles

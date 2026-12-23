@@ -9494,3 +9494,40 @@
     animation: none !important;
   }
 }
+
+/* Product window on phones: a smaller photo, and "Add to Cart" always in reach */
+@media (max-width: 767px) {
+  .tlc .pm .pmstage {
+    width: auto;
+    height: min(38dvh, 340px);
+    max-width: 100%;
+  }
+  .tlc .pmbuy {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    margin: 0 -20px;
+    padding: 12px 20px calc(12px + env(safe-area-inset-bottom));
+    border-top: 1px solid rgba(128, 120, 124, 0.25);
+  }
+  /* Same background as the window, in light and dark themes */
+  .tlc .pm .pmbody,
+  .tlc .pm .pmbuy {
+    background: inherit;
+  }
+  .tlc .contactrow .cbtn2 span {
+    display: inline;
+  }
+  /* Left side: on the right it covered the cart button of the product cards */
+  .tlc .totop {
+    left: 12px;
+    right: auto;
+  }
+}
+@media (max-width: 480px) {
+  .tlc .pmbuy {
+    margin: 0 -16px;
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}

@@ -33,4 +33,13 @@ services:
         sync: false
       - key: MAIL_FROM # the sender address confirmed in Brevo
         sync: false
+      # Or your own Gmail through a Google script instead of Brevo: docs/email-google-script.md
+      - key: MAIL_SCRIPT_URL
+        sync: false
+      - key: MAIL_SCRIPT_SECRET
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN # from @BotFather; the webhook is set by the server itself
+        sync: false
+      - key: TELEGRAM_ADMIN_CHAT_ID
+        sync: false
     # BAKONG_* is left out: KHQR stays off, only cash on delivery.

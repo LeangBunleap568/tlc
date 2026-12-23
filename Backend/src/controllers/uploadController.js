@@ -1,17 +1,12 @@
-const fs = require('fs/promises');
-const path = require('path');
 const crypto = require('crypto');
 const multer = require('multer');
 const { httpError } = require('../utils/httpError');
+const { UPLOAD_DIR, saveUpload, removeUpload } = require('../services/uploadStore');
 
 // Photos are saved here and served at /api/uploads/products/<name>
 // Reel videos are saved here and served at /api/uploads/reels/<name>
 // UPLOAD_DIR in .env lets production keep uploads on a disk that survives redeploys
-const UPLOAD_DIR = process.env.UPLOAD_DIR
-  ? path.resolve(process.env.UPLOAD_DIR)
-  : path.join(__dirname, '..', '..', 'uploads');
-const PRODUCT_DIR = path.join(UPLOAD_DIR, 'products');
-const REEL_DIR = path.join(UPLOAD_DIR, 'reels');
+// (services/uploadStore.js does the saving)
 
 const MAX_SIZE = 5 * 1024 * 1024; // 5 MB per photo
 const MAX_FILES = 12;
@@ -72,12 +67,11 @@ async function uploadPhotos(req, res) {
   const types = files.map((f) => imageType(f.buffer));
   if (types.some((t) => !t)) throw httpError(400, 'Only JPG, PNG, WEBP or GIF photos are allowed');
 
-  await fs.mkdir(PRODUCT_DIR, { recursive: true });
   const urls = [];
   for (let i = 0; i < files.length; i++) {
     // Random name: nobody can guess other files or overwrite one
     const name = crypto.randomBytes(16).toString('hex') + '.' + types[i];
-    await fs.writeFile(path.join(PRODUCT_DIR, name), files[i].buffer);
+    await saveUpload('products/' + name, files[i].buffer);
     urls.push('/api/uploads/products/' + name);
   }
 
@@ -103,10 +97,9 @@ async function uploadVideo(req, res) {
   const type = videoType(req.file.buffer);
   if (!type) throw httpError(400, 'Only MP4 or WebM videos are allowed');
 
-  await fs.mkdir(REEL_DIR, { recursive: true });
   // Random name: nobody can guess other files or overwrite one
   const name = crypto.randomBytes(16).toString('hex') + '.' + type;
-  await fs.writeFile(path.join(REEL_DIR, name), req.file.buffer);
+  await saveUpload('reels/' + name, req.file.buffer);
 
   res.status(201).json({ url: '/api/uploads/reels/' + name });
 }
@@ -118,7 +111,7 @@ async function removeUploadedFile(url) {
   const match = /^\/api\/uploads\/(products|reels)\/([A-Za-z0-9._-]+)$/.exec(String(url || ''));
   if (!match) return false;
 
-  await fs.rm(path.join(UPLOAD_DIR, match[1], match[2]), { force: true });
+  await removeUpload(match[1] + '/' + match[2]);
   return true;
 }
 

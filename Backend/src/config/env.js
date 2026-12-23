@@ -21,9 +21,11 @@ function checkEnv() {
   if (isProduction && !process.env.ADMIN_PASSWORD) {
     throw new Error('Set ADMIN_PASSWORD in production (the default admin123 is not allowed)');
   }
-  const { BREVO_API_KEY, MAIL_FROM, MAIL_USER, MAIL_PASS } = process.env;
+  const { BREVO_API_KEY, MAIL_FROM, MAIL_USER, MAIL_PASS, MAIL_SCRIPT_URL, MAIL_SCRIPT_SECRET } = process.env;
   if (BREVO_API_KEY && MAIL_FROM) {
     console.log('Emails are sent with Brevo from ' + MAIL_FROM);
+  } else if (MAIL_SCRIPT_URL && MAIL_SCRIPT_SECRET) {
+    console.log('Emails are sent with the Google script');
   } else if (BREVO_API_KEY || MAIL_FROM) {
     console.log('Brevo needs both BREVO_API_KEY and MAIL_FROM: one of them is empty.');
   } else if (!MAIL_USER || !MAIL_PASS) {

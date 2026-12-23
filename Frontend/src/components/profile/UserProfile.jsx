@@ -3,6 +3,7 @@ import FieldError from '../common/FieldError';
 import PhnomPenhMapPin from '../checkout/PhnomPenhMapPin';
 import MyOrders from './MyOrders';
 import AutoLocate from '../common/AutoLocate';
+import TelegramConnect from './TelegramConnect';
 
 export default function UserProfile() {
   const app = useApp();
@@ -183,6 +184,7 @@ export default function UserProfile() {
                 </a>
               )}
             </div>
+            {app.apiMode && <TelegramConnect />}
           </div>
           <div className="pcard">
             <h3>{app.ad.x.pf.shortcuts}</h3>

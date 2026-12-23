@@ -100,6 +100,12 @@ async function setTelegramChat(id, chatId) {
   await db.query('UPDATE users SET telegram_chat_id = $2 WHERE id = $1', [id, chatId]);
 }
 
+// Disconnects this Telegram from the account that has it. Returns true when there was one.
+async function clearTelegramChat(chatId) {
+  const { rowCount } = await db.query('UPDATE users SET telegram_chat_id = NULL WHERE telegram_chat_id = $1', [chatId]);
+  return rowCount > 0;
+}
+
 async function list({ q, role }) {
   const { rows } = await db.query(
     SELECT_USER +
@@ -133,6 +139,7 @@ module.exports = {
   setPassword,
   updateProfile,
   setTelegramChat,
+  clearTelegramChat,
   list,
   setRole,
   countAdmins,

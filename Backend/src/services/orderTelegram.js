@@ -13,10 +13,9 @@ const crypto = require('node:crypto');
 const db = require('../config/db');
 const OrderModel = require('../models/orderModel');
 const tg = require('../utils/telegram');
-const { UPLOAD_DIR } = require('../controllers/uploadController');
+const { UPLOAD_DIR, saveUpload, restoreUpload } = require('./uploadStore');
 
 const esc = tg.esc;
-const PROOF_DIR = path.join(UPLOAD_DIR, 'proofs');
 
 // orderService requires this file, so load it only when a button needs it
 const orderService = () => require('./orderService');
@@ -187,6 +186,7 @@ async function photoOfProduct(productId) {
   const local = /^\/api\/uploads\/(products)\/([A-Za-z0-9._-]+)$/.exec(src);
   if (local) {
     try {
+      await restoreUpload(local[1] + '/' + local[2]);
       return { buffer: await fs.readFile(path.join(UPLOAD_DIR, local[1], local[2])), name: local[2] };
     } catch {
       return null;
@@ -531,9 +531,8 @@ async function handlePhoto(msg) {
   const buf = await tg.downloadFile(best.file_id);
   if (buf) {
     try {
-      await fs.mkdir(PROOF_DIR, { recursive: true });
       const name = o.order_no + '-' + crypto.randomBytes(6).toString('hex') + '.jpg';
-      await fs.writeFile(path.join(PROOF_DIR, name), buf);
+      await saveUpload('proofs/' + name, buf);
       url = '/api/uploads/proofs/' + name;
     } catch (err) {
       console.error('Could not save proof photo: ' + err.message);

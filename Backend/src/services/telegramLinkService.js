@@ -6,13 +6,23 @@ const OrderTelegram = require('./orderTelegram');
 
 // Codes waiting for "/start <code>" in the bot: code -> { userId } or { delivererId }
 const pending = new Map();
+const LINK_MS = 15 * 60 * 1000;
 let cachedUsername = null;
 let lastUpdateId = 0;
 let running = false;
 
 function newCode(target) {
+  const expires = Date.now() + LINK_MS;
+  for (const [code, item] of pending) {
+    if (item.expires < Date.now()) pending.delete(code);
+    // Same account again (second tab, double click): give the same link, so both tabs work
+    else if (target.userId && item.userId === target.userId) {
+      item.expires = expires;
+      return code;
+    }
+  }
   const code = crypto.randomBytes(12).toString('hex');
-  pending.set(code, Object.assign({ expires: Date.now() + 15 * 60 * 1000 }, target));
+  pending.set(code, Object.assign({ expires }, target));
   return code;
 }
 
@@ -103,6 +113,21 @@ async function handleContact(msg) {
   return null;
 }
 
+// leap@gmail.com -> l***@gmail.com
+const maskEmail = (email) => String(email || '').replace(/^(.).*@/, '$1***@');
+
+// /stop: the owner of this Telegram disconnects it from the shop account.
+// Needed when someone else's link was opened by mistake: that account cannot be opened to disconnect it there.
+async function stopUpdates(chatId) {
+  const removed = await UserModel.clearTelegramChat(chatId);
+  return tg.sendTelegram(
+    chatId,
+    removed
+      ? '✅ បានផ្តាច់ Telegram ហើយ។ គណនីហាងរបស់អ្នកនៅដដែល។\nDisconnected. Your shop account is not deleted.'
+      : 'Telegram នេះមិនបានភ្ជាប់ជាមួយគណនីណាទេ។\nThis Telegram is not connected to a shop account.'
+  );
+}
+
 async function linkChat(item, chatId) {
   if (item.delivererId) {
     // One Telegram account belongs to one deliverer
@@ -122,14 +147,27 @@ async function linkChat(item, chatId) {
     );
   }
 
-  await UserModel.setTelegramChat(item.userId, chatId);
+  try {
+    await UserModel.setTelegramChat(item.userId, chatId);
+  } catch (err) {
+    if (err.code !== '23505') throw err; // 23505: this Telegram already belongs to another shop account
+    return tg.sendTelegram(
+      chatId,
+      '⚠️ Telegram នេះបានភ្ជាប់ជាមួយគណនីផ្សេងរួចហើយ។ បើចង់ប្តូរ សូមផ្ញើ /stop រួចសុំ link ថ្មីពីទំព័រ Profile។\n' +
+        'This Telegram is already connected to another account. To change it, send /stop, then get a new link on your Profile page.'
+    );
+  }
   const user = await UserModel.findById(item.userId);
   if (user && user.role === 'ADMIN') {
     return tg.sendTelegram(chatId, '✅ Connected as admin! You can now press the buttons on order cards in the admin group.', {
       replyMarkup: removeKeyboard,
     });
   }
-  return tg.sendTelegram(chatId, '✅ Connected! You will get order updates from The Little Closet here.');
+  return tg.sendTelegram(
+    chatId,
+    '✅ បានភ្ជាប់ជាមួយគណនី ' + maskEmail(user && user.email) + '! ដំណឹង Order នឹងមកទីនេះ។ មិនមែនគណនីអ្នក? ផ្ញើ /stop\n' +
+      'Connected! Order updates from The Little Closet will arrive here. Not your account? Send /stop'
+  );
 }
 
 async function handleMessage(msg) {
@@ -145,6 +183,8 @@ async function handleMessage(msg) {
     );
   }
   if (!isPrivate) return null;
+
+  if (/^\/stop$/.test(text)) return stopUpdates(msg.chat.id);
 
   if (msg.contact) return handleContact(msg);
 
@@ -196,11 +236,67 @@ async function loop() {
   }
 }
 
+// ---------------------------------------------------------------- webhook (online)
+// A free host sleeps when nobody visits, and a sleeping server cannot ask Telegram for messages.
+// With a webhook, Telegram calls the server instead, and that call wakes it up.
+// Render sets RENDER_EXTERNAL_URL by itself; other hosts can set TELEGRAM_WEBHOOK_URL (https address of the shop).
+const publicUrl = () => (process.env.TELEGRAM_WEBHOOK_URL || process.env.RENDER_EXTERNAL_URL || '').replace(/\/+$/, '');
+const webhookSecret = () =>
+  crypto.createHmac('sha256', process.env.TELEGRAM_BOT_TOKEN).update('tlc-telegram-webhook').digest('hex');
+
+const seenUpdates = []; // the last update ids: Telegram may send the same one again
+let queue = Promise.resolve(); // one update at a time, like the polling loop
+
+// POST /api/telegram/webhook
+async function telegramWebhook(req, res) {
+  const sent = Buffer.from(String(req.get('X-Telegram-Bot-Api-Secret-Token') || ''));
+  const right = process.env.TELEGRAM_BOT_TOKEN && publicUrl() ? Buffer.from(webhookSecret()) : null;
+  if (!right || sent.length !== right.length || !crypto.timingSafeEqual(sent, right)) {
+    return res.status(403).json({ message: 'Forbidden' });
+  }
+
+  const update = req.body || {};
+  if (!seenUpdates.includes(update.update_id)) {
+    seenUpdates.push(update.update_id);
+    if (seenUpdates.length > 200) seenUpdates.shift();
+    queue = queue.then(() => handleUpdate(update)).catch((err) => console.error('Telegram update failed: ' + err.message));
+  }
+  // Answer after the work is done: if the server stops before that, Telegram sends the update again
+  await queue;
+  res.json({ ok: true });
+}
+
+async function startWebhook() {
+  for (let i = 0; i < 5; i++) {
+    const ok = await tg.call('setWebhook', {
+      url: publicUrl() + '/api/telegram/webhook',
+      secret_token: webhookSecret(),
+      allowed_updates: ['message', 'callback_query'],
+      max_connections: 1,
+    });
+    if (ok) return console.log('Telegram bot: webhook is on');
+    await sleep(15000);
+  }
+  return console.error('Telegram bot: the webhook could not be set. Check TELEGRAM_BOT_TOKEN.');
+}
+
+async function startPolling() {
+  // The online shop uses this same bot: leave its messages to the online server
+  const info = await tg.call('getWebhookInfo');
+  if (info && info.url) {
+    running = false;
+    console.log('Telegram bot: the online server reads this bot. Here it only sends messages (use another bot to test buttons).');
+    return;
+  }
+  await loop();
+}
+
 // Starts reading bot messages and button presses, only when a bot token is set
 function startTelegramLinking() {
   if (!process.env.TELEGRAM_BOT_TOKEN || running) return;
   running = true;
-  loop();
+  if (publicUrl()) startWebhook();
+  else startPolling();
 }
 
 function stopTelegramLinking() {
@@ -214,4 +310,5 @@ module.exports = {
   startTelegramLinking,
   stopTelegramLinking,
   handleUpdate,
+  telegramWebhook,
 };

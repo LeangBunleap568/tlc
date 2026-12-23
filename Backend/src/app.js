@@ -8,7 +8,8 @@ const { allowedOrigins } = require('./config/env');
 const { readUser } = require('./middlewares/auth');
 const { apiLimiter } = require('./middlewares/rateLimit');
 const { notFound, errorHandler } = require('./middlewares/errorHandler');
-const { UPLOAD_DIR } = require('./controllers/uploadController');
+const { UPLOAD_DIR, restoreMiddleware } = require('./services/uploadStore');
+const { telegramWebhook } = require('./services/telegramLinkService');
 
 const app = express();
 const isProduction = process.env.NODE_ENV === 'production';
@@ -52,6 +53,9 @@ app.use(express.json({ limit: '10mb' }));
 // Slow down anyone sending too many requests
 app.use('/api', apiLimiter);
 
+// Online, Telegram sends the bot's messages here (checked with a secret header)
+app.post('/api/telegram/webhook', telegramWebhook);
+
 // If the request has a login token, put the user in req.user
 app.use(readUser);
 
@@ -67,6 +71,7 @@ app.get('/api/health', async (req, res) => {
 // Uploaded product photos and reel videos (public, read only). Other sites may show them too.
 app.use(
   '/api/uploads',
+  restoreMiddleware,
   express.static(UPLOAD_DIR, {
     index: false,
     dotfiles: 'deny',

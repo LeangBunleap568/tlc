@@ -27,15 +27,30 @@ async function sendWithBrevo(to, subject, body) {
   }
 }
 
+// Your own Gmail through a small Google Apps Script (see docs/email-google-script.md). Also HTTPS.
+async function sendWithScript(to, subject, body) {
+  const res = await fetch(process.env.MAIL_SCRIPT_URL.trim(), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ secret: process.env.MAIL_SCRIPT_SECRET.trim(), to, subject, body }),
+    signal: AbortSignal.timeout(20000),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!data.ok) throw new Error('Google script ' + res.status + ' ' + (data.error || 'gave no answer'));
+}
+
 // 1. BREVO_API_KEY + MAIL_FROM: Brevo (online)
+//    or MAIL_SCRIPT_URL + MAIL_SCRIPT_SECRET: Google script (online)
 // 2. MAIL_USER + MAIL_PASS: Gmail (this computer)
 // 3. Nothing set: the email is printed in the terminal (development)
 async function sendMail(to, subject, body) {
-  const { MAIL_USER, MAIL_PASS, BREVO_API_KEY, MAIL_FROM } = process.env;
+  const { MAIL_USER, MAIL_PASS, BREVO_API_KEY, MAIL_FROM, MAIL_SCRIPT_URL, MAIL_SCRIPT_SECRET } = process.env;
+  const online =
+    BREVO_API_KEY && MAIL_FROM ? sendWithBrevo : MAIL_SCRIPT_URL && MAIL_SCRIPT_SECRET ? sendWithScript : null;
 
-  if (BREVO_API_KEY && MAIL_FROM) {
+  if (online) {
     try {
-      await sendWithBrevo(to, subject, body);
+      await online(to, subject, body);
       return true;
     } catch (err) {
       console.error('Email to ' + to + ' failed: ' + err.message);
