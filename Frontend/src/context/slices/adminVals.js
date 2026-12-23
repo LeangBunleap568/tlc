@@ -5,6 +5,7 @@ import {
   createCategory,
   deleteCategory,
   deleteProduct,
+  deleteUser,
   saveProduct,
   updateCategory,
   adminSetStatus,
@@ -2911,7 +2912,7 @@ export function adminVals(store, s, set, shared) {
           set({
             uView: u.id,
           }),
-        canRemove: !u.me && !lastAdmin,
+        canRemove: !u.me && !lastAdmin && !(store.apiOn && store.me && store.me.id === u.id),
         remove: () => {
           store.ask({
             title: CF.delUserT,
@@ -2919,12 +2920,23 @@ export function adminVals(store, s, set, shared) {
             danger: true,
             okLabel: CF.del,
             onOk: () => {
-              set({
-                users: s.users.filter((x) => x.id !== u.id),
-                uView: s.uView === u.id ? null : s.uView,
-              });
+              const removeHere = () => {
+                store.setState((st) => ({
+                  users: st.users.filter((x) => x.id !== u.id),
+                  uView: st.uView === u.id ? null : st.uView,
+                }));
+                store.flash(US.tRemoved(u.name), 'ok');
+              };
 
-              store.flash(US.tRemoved(u.name), 'ok');
+              if (!store.apiOn) {
+                removeHere();
+                return undefined;
+              }
+
+              // The row goes away only after the database has really deleted the user
+              return deleteUser(u.id)
+                .then(removeHere)
+                .catch((e) => store.flash(e.message, 'warn', '', 5000));
             },
           });
         },

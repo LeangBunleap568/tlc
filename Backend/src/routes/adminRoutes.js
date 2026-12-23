@@ -37,6 +37,7 @@ router.delete('/deliverers/:id/telegram', admin.delivererTelegramUnlink);
 
 router.get('/users', admin.listUsers);
 router.put('/users/:id/role', admin.setUserRole);
+router.delete('/users/:id', admin.deleteUser);
 
 router.put('/settings', admin.updateSettings);
 router.get('/districts', admin.listDistricts);

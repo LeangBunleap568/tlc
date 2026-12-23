@@ -122,6 +122,13 @@ async function setRole(id, role) {
   return findById(id);
 }
 
+// Also deletes the user's cart, wishlist and saved addresses (ON DELETE CASCADE).
+// The database refuses (error 23503) when the user has orders or worked on orders.
+async function remove(id) {
+  const { rowCount } = await db.query('DELETE FROM users WHERE id = $1', [id]);
+  return rowCount > 0;
+}
+
 async function countAdmins() {
   const { rows } = await db.query("SELECT count(*)::int AS total FROM users WHERE role = 'ADMIN'");
   return rows[0].total;
@@ -142,5 +149,6 @@ module.exports = {
   clearTelegramChat,
   list,
   setRole,
+  remove,
   countAdmins,
 };

@@ -470,6 +470,8 @@ export async function loadAdminUsers() {
   }));
 }
 
+export const deleteUser = (id) => apiRequest('/admin/users/' + id, { method: 'DELETE' });
+
 export const createDeliverer = (full_name, phone) =>
   apiRequest('/admin/deliverers', { method: 'POST', body: { full_name, phone } });
 

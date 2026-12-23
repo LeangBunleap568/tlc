@@ -190,6 +190,21 @@ async function setUserRole(req, res) {
   res.json(await UserModel.setRole(id, role));
 }
 
+// DELETE /api/admin/users/:id -> frees the email, so it can register again.
+// A user with orders is kept: the sales history needs them.
+// The shop always keeps one admin, because nobody can delete their own account here.
+async function deleteUser(req, res) {
+  const id = toId(req.params.id);
+  if (id === req.user.id) return res.status(409).json({ message: 'You cannot delete your own account' });
+  try {
+    if (!(await UserModel.remove(id))) return res.status(404).json({ message: 'User not found' });
+  } catch (err) {
+    if (err.code !== '23503') throw err;
+    return res.status(409).json({ message: 'This user has order history, so the account cannot be deleted' });
+  }
+  res.json({ message: 'User deleted' });
+}
+
 // ---------- Settings, districts, contents, stock ----------
 // "cod,khqr" style list. The shop takes cash on delivery and KHQR only (ABA PayWay is not built yet).
 function payMethods(value) {
@@ -316,6 +331,7 @@ module.exports = {
   delivererTelegramUnlink,
   listUsers,
   setUserRole,
+  deleteUser,
   updateSettings,
   listDistricts,
   updateDistrict,
