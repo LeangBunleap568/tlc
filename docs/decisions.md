@@ -86,3 +86,10 @@ Asked for by the owner: it works like sending a Google Maps location to a friend
 - No address book: the shop does not keep a location for the next order. Only the order
   itself keeps its pin, because the deliverer needs it.
 - The map link of an order opens Google Maps with directions to the pin.
+
+## D8 — Exact place: better GPS and a map the customer can move (2026-12-24)
+
+- The shop listens to the GPS for up to 12 seconds and keeps the most exact answer (it stops at 20 m).
+  Worse than 100 m: the customer is told how far off it can be and asked to move the pin.
+- Checkout shows a real map (Leaflet + OpenStreetMap, `LocationMap.jsx`). The pin stays in the
+  middle and the customer moves the map; the middle of the map is saved with the order.

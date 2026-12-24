@@ -365,6 +365,9 @@ export function cartVals(store, s, set, shared) {
         err: '',
       }),
     }));
+  // Metres: good enough to stop searching / too rough to trust without a look at the map
+  const EXACT_M = 20,
+    ROUGH_M = 100;
   const detectLoc = (upd) => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
       upd({
@@ -387,16 +390,18 @@ export function cartVals(store, s, set, shared) {
       geo: 'busy',
     });
 
-    const onPos = (pos) => {
+    const use = (pos) => {
       const la = pos.coords.latitude,
-        ln = pos.coords.longitude;
+        ln = pos.coords.longitude,
+        acc = Math.round(pos.coords.accuracy || 0);
       if (inArea(la, ln))
         upd({
           lat: la,
           lng: ln,
+          acc,
           src: 'gps',
-          // A computer without GPS can be wrong by kilometres: ask the customer to check the pin
-          geo: pos.coords.accuracy > 500 ? 'rough' : '',
+          // A computer without GPS can be wrong by kilometres: ask the customer to move the pin
+          geo: acc > ROUGH_M ? 'rough' : '',
           link: '',
         });
       else
@@ -408,38 +413,40 @@ export function cartVals(store, s, set, shared) {
         });
     };
 
-    // 1st try: precise GPS. If it times out or is unavailable, try once more
-    // with network location before giving up.
-    navigator.geolocation.getCurrentPosition(
-      onPos,
-      (err) => {
-        if (err && err.code === 1) {
-          upd({
-            geo: 'denied',
-          });
-
-          return;
-        }
-
-        navigator.geolocation.getCurrentPosition(
-          onPos,
-          (err2) =>
-            upd({
-              geo: err2 && err2.code === 1 ? 'denied' : 'fail',
-            }),
-          {
-            enableHighAccuracy: false,
-            timeout: 15000,
-            maximumAge: 60000,
-          }
-        );
-      },
-      {
-        enableHighAccuracy: true,
-        timeout: 10000,
+    // The first answer of a phone is often rough (mobile network) and gets better after a few
+    // seconds (GPS). Listen until it is exact, or use the best answer when the time is up.
+    const geoApi = navigator.geolocation;
+    let best = null,
+      watch = null,
+      timer = null,
+      ended = false;
+    const end = (geo) => {
+      if (ended) return;
+      ended = true;
+      clearTimeout(timer);
+      if (watch !== null) geoApi.clearWatch(watch);
+      if (best) return use(best);
+      if (geo) return upd({ geo });
+      // No answer at all: one last try with the network location
+      geoApi.getCurrentPosition(use, (err) => upd({ geo: err && err.code === 1 ? 'denied' : 'fail' }), {
+        enableHighAccuracy: false,
+        timeout: 15000,
         maximumAge: 0,
-      }
+      });
+    };
+    timer = setTimeout(() => end(''), 12000);
+    watch = geoApi.watchPosition(
+      (pos) => {
+        if (!best || pos.coords.accuracy < best.coords.accuracy) best = pos;
+        if (best.coords.accuracy <= EXACT_M) end('');
+      },
+      (err) => {
+        if (err && err.code === 1) end('denied');
+        else if (err && err.code === 2) end('');
+      },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
     );
+    if (ended) geoApi.clearWatch(watch);
   };
 
   const applyLinkLoc = (upd, getLink) => {
@@ -466,6 +473,7 @@ export function cartVals(store, s, set, shared) {
     upd({
       lat: p.la,
       lng: p.ln,
+      acc: 0,
       src: 'link',
       geo: '',
     });
@@ -485,9 +493,21 @@ export function cartVals(store, s, set, shared) {
       fail: D.ui.locFail,
     };
 
-    const msg = msgMap[geo] || (has ? D.ui.locOk : '');
+    const msg = (geo === 'rough' && o.acc ? '± ' + (o.acc >= 1000 ? (o.acc / 1000).toFixed(1) + ' km' : o.acc + ' m') + ' · ' : '') + (msgMap[geo] || (has ? D.ui.locOk : ''));
     return {
       has,
+      lat: o.lat,
+      lng: o.lng,
+      acc: o.src === 'gps' ? o.acc || 0 : 0,
+      // The customer moved the map: the middle of the map is the place
+      onMove: (la, ln) =>
+        upd({
+          lat: la,
+          lng: ln,
+          acc: 0,
+          src: 'pin',
+          geo: inArea(la, ln) ? '' : 'out',
+        }),
       busy: geo === 'busy',
       msg,
       hasMsg: !!msg,
@@ -499,6 +519,7 @@ export function cartVals(store, s, set, shared) {
         {
           gps: D.ui.locSrcGps,
           link: D.ui.locSrcLink,
+          pin: D.ui.locSrcPin,
           saved: D.ui.locSrcSaved,
         }[o.src] || '',
       linkVal: o.link || '',
@@ -976,7 +997,7 @@ export function cartVals(store, s, set, shared) {
     phoneCls:
       ((s.prof.phone || '').trim() && !validPhone(s.prof.phone)) || !s.prof.name.trim() ? 'warn' : '',
     phoneBad: !!(((s.prof.phone || '').trim() && !validPhone(s.prof.phone)) || !s.prof.name.trim()),
-    sumLoc: cl.has ? place({ district: nearDist(s.co.lat, s.co.lng) }) : '—',
+    sumLoc: cl.has && inArea(s.co.lat, s.co.lng) ? place({ district: nearDist(s.co.lat, s.co.lng) }) : '—',
     payOpts,
     toPay,
     confirmPay,

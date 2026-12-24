@@ -1,7 +1,11 @@
+import { lazy, Suspense } from "react";
 import useCart from "../../hooks/useCart";
 import FieldError from "../common/FieldError";
 import PhnomPenhMapPin from "./PhnomPenhMapPin";
 import AutoLocate from "../common/AutoLocate";
+
+// The map library is loaded only when a customer has a location to show
+const LocationMap = lazy(() => import("./LocationMap"));
 
 export default function CheckoutModal() {
   const app = useCart();
@@ -447,12 +451,20 @@ export default function CheckoutModal() {
                       </p>
                     )}{" "}
                     {app.cl.has && (
-                      <div className="pinprev">
-                        <PhnomPenhMapPin
-                          pinTransform={app.cl.pinT}
-                          label={app.ui.locPin}
-                        />
+                      <div className="pinprev pinlive">
+                        <Suspense
+                          fallback={<PhnomPenhMapPin pinTransform={app.cl.pinT} label={app.ui.locPin} />}
+                        >
+                          <LocationMap
+                            lat={app.cl.lat}
+                            lng={app.cl.lng}
+                            acc={app.cl.acc}
+                            label={app.ui.locPin}
+                            onMove={app.cl.onMove}
+                          />
+                        </Suspense>
                         <div className="pinmeta">
+                          <div className="pinhint">{app.ui.locMove}</div>
                           <div className="pinsrc">{app.cl.srcText}</div>
                           <div className="pincoord">{app.cl.pinText}</div>
                           <div className="pinact">
