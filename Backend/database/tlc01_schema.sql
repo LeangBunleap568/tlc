@@ -71,7 +71,7 @@ CREATE TABLE contents (
 );
 
 -- =====================================================================
--- 4. districts — Phnom Penh khan + delivery fee
+-- 4. districts — Phnom Penh khan + delivery fee (Kandal districts: block "kandal" at the end)
 -- =====================================================================
 CREATE TABLE districts (
     id                SERIAL PRIMARY KEY,
@@ -435,3 +435,30 @@ CREATE TABLE IF NOT EXISTS upload_files (
     created_at  TIMESTAMPTZ  NOT NULL DEFAULT now()
 );
 -- <<< uploadfiles
+
+-- >>> kandal
+-- Delivery to Kandal province. The fees are starting values: the admin changes them in Settings.
+ALTER TABLE districts ADD COLUMN IF NOT EXISTS province VARCHAR(40) NOT NULL DEFAULT 'Phnom Penh';
+INSERT INTO districts (name_en, name_km, province, delivery_fee_usd) VALUES
+  ('Ta Khmau', 'តាខ្មៅ', 'Kandal', 3.00),
+  ('Kandal Stueng', 'កណ្តាលស្ទឹង', 'Kandal', 4.00),
+  ('Kien Svay', 'កៀនស្វាយ', 'Kandal', 4.00),
+  ('Khsach Kandal', 'ខ្សាច់កណ្តាល', 'Kandal', 4.00),
+  ('Lvea Aem', 'ល្វាឯម', 'Kandal', 4.00),
+  ('Mukh Kampul', 'មុខកំពូល', 'Kandal', 4.00),
+  ('Angk Snuol', 'អង្គស្នួល', 'Kandal', 4.00),
+  ('Ponhea Lueu', 'ពញាឮ', 'Kandal', 4.00),
+  ('S''ang', 'ស្អាង', 'Kandal', 4.00),
+  ('Koh Thum', 'កោះធំ', 'Kandal', 5.00),
+  ('Leuk Daek', 'លើកដែក', 'Kandal', 5.00)
+ON CONFLICT DO NOTHING;
+-- The starter policy pages said "Phnom Penh only". Only that sentence is changed, the rest of the page is kept.
+UPDATE contents SET body_en = replace(body_en, 'We deliver only within Phnom Penh, to all 14 khans, with our own deliverers. The delivery fee for your khan is shown at checkout, and', 'We deliver in Phnom Penh (all 14 khans) and Kandal province, with our own deliverers. The delivery fee for your district is shown at checkout, and')
+WHERE type = 'POLICY' AND slug = 'shipping' AND body_en LIKE '%We deliver only within Phnom Penh, to all 14 khans, with our own deliverers. The delivery fee for your khan is shown at checkout, and%';
+UPDATE contents SET body_km = replace(body_km, 'យើងដឹកជញ្ជូនតែក្នុងរាជធានីភ្នំពេញប៉ុណ្ណោះ ទៅគ្រប់ខណ្ឌទាំង ១៤ ដោយអ្នកដឹករបស់ហាងផ្ទាល់។ ថ្លៃដឹកជញ្ជូនសម្រាប់ខណ្ឌរបស់អ្នក', 'យើងដឹកជញ្ជូនក្នុងរាជធានីភ្នំពេញ (គ្រប់ខណ្ឌទាំង ១៤) និងខេត្តកណ្តាល ដោយអ្នកដឹករបស់ហាងផ្ទាល់។ ថ្លៃដឹកជញ្ជូនសម្រាប់ខណ្ឌ ឬស្រុករបស់អ្នក')
+WHERE type = 'POLICY' AND slug = 'shipping' AND body_km LIKE '%យើងដឹកជញ្ជូនតែក្នុងរាជធានីភ្នំពេញប៉ុណ្ណោះ ទៅគ្រប់ខណ្ឌទាំង ១៤ ដោយអ្នកដឹករបស់ហាងផ្ទាល់។ ថ្លៃដឹកជញ្ជូនសម្រាប់ខណ្ឌរបស់អ្នក%';
+UPDATE contents SET body_en = replace(body_en, 'We deliver across all 14 khans of Phnom Penh to your shared live location. We do not deliver outside Phnom Penh.', 'We deliver across all 14 khans of Phnom Penh and in Kandal province, to your shared live location.')
+WHERE type = 'POLICY' AND slug = 'store' AND body_en LIKE '%We deliver across all 14 khans of Phnom Penh to your shared live location. We do not deliver outside Phnom Penh.%';
+UPDATE contents SET body_km = replace(body_km, 'យើងដឹកជញ្ជូនទាំង ១៤ ខណ្ឌក្នុងភ្នំពេញ ទៅទីតាំងដែលអ្នកចែករំលែក។ យើងមិនដឹកជញ្ជូនទៅក្រៅភ្នំពេញទេ។', 'យើងដឹកជញ្ជូនទាំង ១៤ ខណ្ឌក្នុងភ្នំពេញ និងក្នុងខេត្តកណ្តាល ទៅទីតាំងដែលអ្នកចែករំលែក។')
+WHERE type = 'POLICY' AND slug = 'store' AND body_km LIKE '%យើងដឹកជញ្ជូនទាំង ១៤ ខណ្ឌក្នុងភ្នំពេញ ទៅទីតាំងដែលអ្នកចែករំលែក។ យើងមិនដឹកជញ្ជូនទៅក្រៅភ្នំពេញទេ។%';
+-- <<< kandal

@@ -70,7 +70,7 @@ async function createTables() {
     const result = await client.query(
       "SELECT count(*)::int AS total FROM information_schema.tables WHERE table_schema = 'public'"
     );
-    console.log('Created ' + result.rows[0].total + ' tables with starter data (settings, 3 categories, 14 districts).');
+    console.log('Created ' + result.rows[0].total + ' tables with starter data (settings, 3 categories, 25 districts).');
   }
   await client.end();
 }

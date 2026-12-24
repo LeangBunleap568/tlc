@@ -135,8 +135,8 @@ class AppStore {
       // Built-in policy texts: used in demo mode, or when a page has no text (live pages come from the database)
       policies: {
         shipping: {
-          en: 'We deliver only within Phnom Penh, to all 14 khans, with our own deliverers. The delivery fee for your khan is shown at checkout, and delivery is free when your order reaches the free-delivery amount.',
-          km: 'យើងដឹកជញ្ជូនតែក្នុងរាជធានីភ្នំពេញប៉ុណ្ណោះ ទៅគ្រប់ខណ្ឌទាំង ១៤ ដោយអ្នកដឹករបស់ហាងផ្ទាល់។ ថ្លៃដឹកជញ្ជូនសម្រាប់ខណ្ឌរបស់អ្នកបង្ហាញនៅពេលទូទាត់ ហើយការដឹកជញ្ជូនឥតគិតថ្លៃ នៅពេលការបញ្ជាទិញរបស់អ្នកដល់ចំនួនទឹកប្រាក់ដែលបានកំណត់។',
+          en: 'We deliver in Phnom Penh (all 14 khans) and Kandal province, with our own deliverers. The delivery fee for your district is shown at checkout, and delivery is free when your order reaches the free-delivery amount.',
+          km: 'យើងដឹកជញ្ជូនក្នុងរាជធានីភ្នំពេញ (គ្រប់ខណ្ឌទាំង ១៤) និងខេត្តកណ្តាល ដោយអ្នកដឹករបស់ហាងផ្ទាល់។ ថ្លៃដឹកជញ្ជូនសម្រាប់ខណ្ឌ ឬស្រុករបស់អ្នកបង្ហាញនៅពេលទូទាត់ ហើយការដឹកជញ្ជូនឥតគិតថ្លៃ នៅពេលការបញ្ជាទិញរបស់អ្នកដល់ចំនួនទឹកប្រាក់ដែលបានកំណត់។',
           edited: false,
         },
         returns: {

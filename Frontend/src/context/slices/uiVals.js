@@ -76,11 +76,11 @@ export function uiVals(store, s, set, shared) {
   const STORE_DEF = {
     en: [
       'Store info',
-      'The Little Closet is an online boutique in Phnom Penh. We deliver across all 14 khans of Phnom Penh to your shared live location. We do not deliver outside Phnom Penh.\n\nOpening hours: 9:00 to 20:00, every day.\nContact: message us on Telegram or Facebook.',
+      'The Little Closet is an online boutique in Phnom Penh. We deliver across all 14 khans of Phnom Penh and in Kandal province, to your shared live location.\n\nOpening hours: 9:00 to 20:00, every day.\nContact: message us on Telegram or Facebook.',
     ],
     km: [
       'ព័ត៌មានហាង',
-      'The Little Closet ជាហាងអនឡាញនៅភ្នំពេញ។ យើងដឹកជញ្ជូនទាំង ១៤ ខណ្ឌក្នុងភ្នំពេញ ទៅទីតាំងដែលអ្នកចែករំលែក។ យើងមិនដឹកជញ្ជូនទៅក្រៅភ្នំពេញទេ។\n\nម៉ោងបើក៖ ៩:០០ ដល់ ២០:០០ រៀងរាល់ថ្ងៃ។\nទំនាក់ទំនង៖ ផ្ញើសារមកយើងតាម Telegram ឬ Facebook។',
+      'The Little Closet ជាហាងអនឡាញនៅភ្នំពេញ។ យើងដឹកជញ្ជូនទាំង ១៤ ខណ្ឌក្នុងភ្នំពេញ និងក្នុងខេត្តកណ្តាល ទៅទីតាំងដែលអ្នកចែករំលែក។\n\nម៉ោងបើក៖ ៩:០០ ដល់ ២០:០០ រៀងរាល់ថ្ងៃ។\nទំនាក់ទំនង៖ ផ្ញើសារមកយើងតាម Telegram ឬ Facebook។',
     ],
   };
 

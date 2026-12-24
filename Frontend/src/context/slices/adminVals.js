@@ -106,7 +106,7 @@ export function adminVals(store, s, set, shared) {
     activeCats,
     catName,
     catById,
-    ppName,
+    provText,
     distName,
     dlvOf,
     trackSteps,
@@ -130,6 +130,7 @@ export function adminVals(store, s, set, shared) {
   };
 
   const provName = (en) => {
+    if (en === 'Kandal') return isKm ? 'ខេត្តកណ្តាល' : en;
     const r = s.rates.find((x) => x.en === en);
     return isKm && r && r.km ? r.km : en;
   };
@@ -459,7 +460,7 @@ export function adminVals(store, s, set, shared) {
     const dest =
       o.dest === 'prov'
         ? o.district + '\n' + X.mBranch + ': ' + (o.address || '-')
-        : distName(o.district) + ', ' + ppName + '\n' + X.mMap + ': ' + (o.mapUrl || '-');
+        : distName(o.district) + ', ' + provText(o.district) + '\n' + X.mMap + ': ' + (o.mapUrl || '-');
     return [
       X.mHead,
       '',
@@ -1348,9 +1349,9 @@ export function adminVals(store, s, set, shared) {
     });
   };
 
-  // Delivery fee of each Phnom Penh district (backend only)
+  // Delivery fee of each district, Phnom Penh first (backend only)
   const distRows = (s.distList || []).map((d) => ({
-    name: isKm && d.km ? d.km : d.en,
+    name: (isKm && d.km ? d.km : d.en) + (d.prov === 'Kandal' ? ' (' + provName('Kandal') + ')' : ''),
     label: A.feeLbl(isKm && d.km ? d.km : d.en),
     fee: setShown('dist' + d.id, d.fee),
     f: setF['dist' + d.id],

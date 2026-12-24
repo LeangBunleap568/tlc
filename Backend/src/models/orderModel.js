@@ -9,6 +9,7 @@ const SELECT_ORDER = `
          o.total::float AS total, o.khr_rate::float AS khr_rate,
          o.recipient_name, o.phone, o.phone2,
          o.district_id, d.name_en AS district_name_en, d.name_km AS district_name_km,
+         d.province AS district_province,
          o.sangkat, o.street_detail, o.address_note,
          o.latitude::float AS latitude, o.longitude::float AS longitude,
          o.deliverer_id, dl.full_name AS deliverer_name, dl.phone AS deliverer_phone,

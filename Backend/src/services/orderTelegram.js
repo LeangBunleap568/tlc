@@ -54,7 +54,9 @@ const when = (d) => (d ? TIME.format(new Date(d)).replace(',', '') : '');
 const usd = (n) => '$' + Number(n || 0).toFixed(2);
 const khr = (o) => Math.round(Number(o.total) * Number(o.khr_rate || 0)).toLocaleString('en-US') + '៛';
 const codDue = (o) => o.payment_method === 'COD' && o.payment_status !== 'PAID';
-const address = (o) => [o.street_detail, o.sangkat, o.district_name_km || o.district_name_en].filter(Boolean).join(', ');
+const province = (o) => (o.district_province === 'Kandal' ? 'ខេត្តកណ្តាល' : '');
+const address = (o) =>
+  [o.street_detail, o.sangkat, o.district_name_km || o.district_name_en, province(o)].filter(Boolean).join(', ');
 // The address as a link that opens Google Maps (HTML)
 const addressLink = (o) => (o.map_url ? '<a href="' + esc(o.map_url) + '">' + esc(address(o)) + '</a> 🗺' : esc(address(o)));
 // How many pieces the order has (so the deliverer knows what to bring)

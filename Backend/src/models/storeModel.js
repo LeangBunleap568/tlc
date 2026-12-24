@@ -22,10 +22,10 @@ async function getSettings() {
 
 async function findDistricts() {
   const { rows } = await db.query(
-    `SELECT id, name_en, name_km, delivery_fee_usd::float AS delivery_fee_usd
+    `SELECT id, name_en, name_km, province, delivery_fee_usd::float AS delivery_fee_usd
      FROM districts
      WHERE is_active = TRUE
-     ORDER BY name_en`
+     ORDER BY province DESC, name_en`
   );
   return rows;
 }

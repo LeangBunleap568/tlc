@@ -389,7 +389,7 @@ export default function CheckoutModal() {
                 </div>
                 <p className="mute destnote">{app.ad.x.phoneHint}</p>
               </div>
-              {/* The shop delivers inside Phnom Penh only (business rules) */}
+              {/* The shop delivers in Phnom Penh and Kandal province (business rules) */}
                 <div>
                   {app.hasSaved && (
                     <div style={{ marginBottom: "12px" }}>

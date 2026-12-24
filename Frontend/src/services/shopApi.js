@@ -303,7 +303,7 @@ export function toOrder(o, mine) {
     total: o.total,
     history: history.length ? history : [{ st: o.status, at: stampOf(o.created_at) }],
     dest: 'pp',
-    province: 'Phnom Penh',
+    province: o.district_province || 'Phnom Penh',
     district: DISTRICT_BACK[o.district_name_en] || o.district_name_en,
     pin: o.latitude != null ? o.latitude.toFixed(5) + ', ' + o.longitude.toFixed(5) : '',
     mapUrl: o.map_url || '',
@@ -364,6 +364,7 @@ export async function loadStoreInfo() {
       key: DISTRICT_BACK[d.name_en] || d.name_en,
       en: d.name_en,
       km: d.name_km,
+      prov: d.province,
       fee: Number(d.delivery_fee_usd),
     })),
     rates: [

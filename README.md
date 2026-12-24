@@ -1,6 +1,6 @@
 # The Little Closet
 
-Online clothing shop for Phnom Penh: a React storefront with an admin panel, an Express API and a PostgreSQL database.
+Online clothing shop for Phnom Penh and Kandal province: a React storefront with an admin panel, an Express API and a PostgreSQL database.
 
 In production a single Node server does everything: it serves the built website and the API (`/api`) from one address.
 

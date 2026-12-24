@@ -1,3 +1,4 @@
+import { areaOf } from '../../data/deliveryArea';
 import { placeOrderRequest, loadCatalog } from '../../services/shopApi';
 import { fieldsVm, focusFirst, clearField } from '../../utils/formErrors';
 
@@ -31,10 +32,12 @@ export function cartVals(store, s, set, shared) {
     return d ? (isKm ? d.km : d.id) : id || '';
   };
 
-  // The shop delivers inside Phnom Penh only (business logic §5)
-  const place = (o) => distName(o.district) + ', ' + ppName;
+  // The shop delivers in Phnom Penh and Kandal province
+  const provOf = (id) => ((DIST.find((x) => x.id === id) || {}).prov === 'Kandal' ? 'Kandal' : 'Phnom Penh');
+  const provText = (id) => (provOf(id) === 'Kandal' ? (isKm ? 'ខេត្តកណ្តាល' : 'Kandal') : ppName);
+  const place = (o) => distName(o.district) + ', ' + provText(o.district);
   const OUT_LAT =
-    /\b(siem\s*reap|battambang|kampot|sihanoukville|kampong|kompong|takhmau|(?<!phsar\s)kandal|takeo|kep|kratie|pursat|svay\s*rieng|prey\s*veng|koh\s*kong|mondulkiri|ratanakiri|stung\s*treng|preah\s*vihear|banteay\s*meanchey|oddar\s*meanchey|pailin|tbou?ng\s*khmum)\b/i;
+    /\b(siem\s*reap|battambang|kampot|sihanoukville|kampong|kompong|takeo|kep|kratie|pursat|svay\s*rieng|prey\s*veng|koh\s*kong|mondulkiri|ratanakiri|stung\s*treng|preah\s*vihear|banteay\s*meanchey|oddar\s*meanchey|pailin|tbou?ng\s*khmum)\b/i;
   const OUT_KM = [
     'សៀមរាប',
     'បាត់ដំបង',
@@ -45,9 +48,6 @@ export function cartVals(store, s, set, shared) {
     'កំពង់ឆ្នាំង',
     'កំពង់ធំ',
     'កំពង់ស្ពឺ',
-    'ខេត្តកណ្ដាល',
-    'ខេត្តកណ្តាល',
-    'តាខ្មៅ',
     'តាកែវ',
     'ខេត្តកែប',
     'ក្រចេះ',
@@ -204,10 +204,14 @@ export function cartVals(store, s, set, shared) {
       });
   });
 
+  // District of a pin: Kandal by its border, Phnom Penh by the closest khan
   function nearDistOf(la, ln) {
+    const area = areaOf(la, ln);
+    if (area && area !== 'Phnom Penh') return area;
     let best = DIST[0],
       bd = 1e9;
     DIST.forEach((d) => {
+      if (d.prov) return;
       const q = (d.lat - la) * (d.lat - la) + (d.lng - ln) * (d.lng - ln);
       if (q < bd) {
         bd = q;
@@ -226,7 +230,7 @@ export function cartVals(store, s, set, shared) {
     return r ? r.fee : 0;
   };
 
-  // Backend mode: delivery fee of the district where the map pin is (Phnom Penh only)
+  // Backend mode: delivery fee of the district where the map pin is
   const apiFee = () => {
     const fees = s.distFees || {};
     const pinned = typeof s.co.lat === 'number' ? nearDistOf(s.co.lat, s.co.lng) : '';
@@ -318,6 +322,7 @@ export function cartVals(store, s, set, shared) {
       }),
   }));
 
+  // Frame of the small map picture (Phnom Penh)
   const PPB = {
     la0: 11.45,
     la1: 11.7,
@@ -325,21 +330,9 @@ export function cartVals(store, s, set, shared) {
     ln1: 105.05,
   };
 
-  const inPP = (la, ln) => la >= PPB.la0 && la <= PPB.la1 && ln >= PPB.ln0 && ln <= PPB.ln1;
+  const inArea = (la, ln) => !!areaOf(la, ln);
 
-  const nearDist = (la, ln) => {
-    let best = DIST[0],
-      bd = 1e9;
-    DIST.forEach((d) => {
-      const q = (d.lat - la) * (d.lat - la) + (d.lng - ln) * (d.lng - ln);
-      if (q < bd) {
-        bd = q;
-        best = d;
-      }
-    });
-
-    return best.id;
-  };
+  const nearDist = nearDistOf;
 
   const mapUrlOf = (la, ln) => 'https://www.google.com/maps?q=' + la.toFixed(6) + ',' + ln.toFixed(6);
 
@@ -405,7 +398,7 @@ export function cartVals(store, s, set, shared) {
     const onPos = (pos) => {
       const la = pos.coords.latitude,
         ln = pos.coords.longitude;
-      if (inPP(la, ln))
+      if (inArea(la, ln))
         upd({
           lat: la,
           lng: ln,
@@ -466,7 +459,7 @@ export function cartVals(store, s, set, shared) {
       return;
     }
 
-    if (!inPP(p.la, p.ln)) {
+    if (!inArea(p.la, p.ln)) {
       upd({
         lat: null,
         lng: null,
@@ -499,8 +492,9 @@ export function cartVals(store, s, set, shared) {
     };
 
     const msg = msgMap[geo] || (has ? D.ui.locOk : '');
-    const x = has ? ((o.lng - PPB.ln0) / (PPB.ln1 - PPB.ln0)) * 300 : 0,
-      y = has ? ((PPB.la1 - o.lat) / (PPB.la1 - PPB.la0)) * 150 : 0;
+    // A Kandal pin outside the picture is drawn at its edge
+    const x = has ? Math.max(14, Math.min(286, ((o.lng - PPB.ln0) / (PPB.ln1 - PPB.ln0)) * 300)) : 0,
+      y = has ? Math.max(32, Math.min(144, ((PPB.la1 - o.lat) / (PPB.la1 - PPB.la0)) * 150)) : 0;
     return {
       has,
       busy: geo === 'busy',
@@ -620,7 +614,7 @@ export function cartVals(store, s, set, shared) {
     if (lines.length === 0) return 'empty';
     if (lines.some((x) => x.l.qty > x.v.stock)) return 'stock';
     if (Object.keys(coFieldErrs()).length) return 'phone';
-    if (needLoc && (typeof s.co.lat !== 'number' || !inPP(s.co.lat, s.co.lng))) return 'needLoc';
+    if (needLoc && (typeof s.co.lat !== 'number' || !inArea(s.co.lat, s.co.lng))) return 'needLoc';
     return '';
   };
 
@@ -736,7 +730,7 @@ export function cartVals(store, s, set, shared) {
       ln = co.lng;
     const where = {
       dest: 'pp',
-      province: 'Phnom Penh',
+      province: provOf(nearDist(la, ln)),
       district: nearDist(la, ln),
       pin: la.toFixed(5) + ', ' + ln.toFixed(5),
       mapUrl: mapUrlOf(la, ln),
@@ -880,7 +874,7 @@ export function cartVals(store, s, set, shared) {
   };
 
   Object.assign(shared, {
-    ppName,
+    provText,
     distName,
     place,
     validPhone,
@@ -890,7 +884,7 @@ export function cartVals(store, s, set, shared) {
     mergeCarts,
     count,
     payIds,
-    inPP,
+    inArea,
     nearDist,
     mapUrlOf,
     parseMapLink,

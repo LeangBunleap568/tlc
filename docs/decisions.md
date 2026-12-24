@@ -40,7 +40,7 @@ same `ui`/`a.x` blocks rather than to a new file.
 Approved by the owner. The full rulebook is `docs/business-logic.md` in the
 project; these are the parts the P1 code follows.
 
-- **Phnom Penh only.** No province delivery or province fee. The backend checks
+- **Phnom Penh only** (changed by D6: Kandal province was added). No province delivery or province fee. The backend checks
   the district and the map pin; the checkout (demo mode too), the admin
   settings page and all texts (EN + KM) no longer offer or promise delivery to
   other provinces. `settings.province_fee_usd` stays in the database untouched
@@ -64,3 +64,15 @@ Status changes check the status they started from inside the transaction
 customer changed the order first, the second request gets 409 and changes
 nothing, so a cancelled order never puts its stock back twice. Tests:
 `Backend/dev/tests/p1-rules.test.js`.
+
+## D6 — Kandal province is delivered too (2026-12-24)
+
+Asked for by the owner: delivery is no longer Phnom Penh only.
+
+- 11 Kandal districts are rows in `districts` (`province = 'Kandal'`), added by the
+  schema block `kandal` when the server starts. Starting fees: Ta Khmau $3, Koh Thum and
+  Leuk Daek $5, the others $4. The admin changes them in Shipping and payment.
+- The pin picks the district by the real border (`Frontend/src/data/deliveryArea.js`).
+  The server refuses a pin outside Phnom Penh and Kandal
+  (`Backend/src/utils/deliveryArea.js`).
+- Free delivery above the free-delivery amount applies to Kandal too.

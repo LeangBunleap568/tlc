@@ -149,7 +149,7 @@ async function updateSettings(s) {
 async function listAllDistricts() {
   return (
     await db.query(
-      'SELECT id, name_en, name_km, delivery_fee_usd::float AS delivery_fee_usd, is_active FROM districts ORDER BY name_en'
+      'SELECT id, name_en, name_km, province, delivery_fee_usd::float AS delivery_fee_usd, is_active FROM districts ORDER BY province DESC, name_en'
     )
   ).rows;
 }

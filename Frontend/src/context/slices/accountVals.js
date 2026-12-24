@@ -32,7 +32,7 @@ export function accountVals(store, s, set, shared) {
     vmP,
     openProduct,
     count,
-    inPP,
+    inArea,
     nearDist,
     mapUrlOf,
     parseMapLink,
@@ -651,7 +651,7 @@ export function accountVals(store, s, set, shared) {
     }
 
     const loc =
-      typeof e.lat === 'number' && inPP(e.lat, e.lng)
+      typeof e.lat === 'number' && inArea(e.lat, e.lng)
         ? {
             lat: e.lat,
             lng: e.lng,
@@ -1416,7 +1416,7 @@ export function accountVals(store, s, set, shared) {
       const p = a.link.trim() ? parseMapLink(a.link) : null;
       if (!a.link.trim()) errs.link = 'addrLinkReq';
       else if (!p) errs.link = 'locBadLink';
-      else if (!inPP(p.la, p.ln)) errs.link = 'locOut';
+      else if (!inArea(p.la, p.ln)) errs.link = 'locOut';
 
       if (Object.keys(errs).length) {
         set({ addrErr: '', addrErrs: errs });

@@ -4,12 +4,10 @@ const OrderModel = require('../models/orderModel');
 const UserModel = require('../models/userModel');
 const { httpError } = require('../utils/httpError');
 const { text, limit, isPhone, toId, isMediaLink } = require('../utils/validate');
+const { inDeliveryArea } = require('../utils/deliveryArea');
 const { sendTelegram } = require('../utils/telegram');
 const OrderTelegram = require('./orderTelegram');
 const PaymentService = require('./paymentService');
-
-// Phnom Penh only (business logic §1): a box around the city
-const PP_BOX = { minLat: 11.35, maxLat: 11.8, minLng: 104.7, maxLng: 105.1 };
 
 // Every new order reserves stock, so one account must not be able to hold all of it with
 // orders it never pays or confirms. Counted: orders the shop has not confirmed yet.
@@ -89,8 +87,8 @@ async function readAddress(client, userId, body) {
 
   const lat = Number(a.latitude);
   const lng = Number(a.longitude);
-  if (!(lat >= PP_BOX.minLat && lat <= PP_BOX.maxLat && lng >= PP_BOX.minLng && lng <= PP_BOX.maxLng)) {
-    throw httpError(400, 'The map pin must be inside Phnom Penh');
+  if (!inDeliveryArea(lat, lng)) {
+    throw httpError(400, 'The map pin must be in Phnom Penh or Kandal province');
   }
 
   const { rows } = await client.query(
@@ -358,7 +356,7 @@ async function getAny(orderNo) {
 
 // Text for the deliverer (business logic §8 step 2): only what is needed to deliver
 function deliveryMessage(order) {
-  const address = [order.street_detail, order.sangkat, order.district_name_en, 'Phnom Penh'].filter(Boolean).join(', ');
+  const address = [order.street_detail, order.sangkat, order.district_name_en, order.district_province].filter(Boolean).join(', ');
   return [
     '🚚 Order ' + order.order_no,
     'Name: ' + order.recipient_name,
