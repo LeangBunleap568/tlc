@@ -158,32 +158,34 @@ export default function UserProfile() {
                 </button>
               </div>
             </div>
-            <div className="prow">
-              <span className="pri">
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z" />
-                </svg>
-              </span>
-              <div>
-                <span className="prl">{app.ui.defLoc}</span>
-                <span className="prv">{app.profLocText}</span>
+            {!app.apiMode && (
+              <div className="prow">
+                <span className="pri">
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z" />
+                  </svg>
+                </span>
+                <div>
+                  <span className="prl">{app.ui.defLoc}</span>
+                  <span className="prv">{app.profLocText}</span>
+                </div>
+                {app.hasProfMap && (
+                  <a className="pmap" href={app.profMapUrl} target="_blank" rel="noopener noreferrer">
+                    {app.ad.x.mMap}
+                  </a>
+                )}
               </div>
-              {app.hasProfMap && (
-                <a className="pmap" href={app.profMapUrl} target="_blank" rel="noopener noreferrer">
-                  {app.ad.x.mMap}
-                </a>
-              )}
-            </div>
+            )}
             {app.apiMode && <TelegramConnect />}
           </div>
           <div className="pcard">
@@ -258,41 +260,43 @@ export default function UserProfile() {
                 <path d="M9 6l6 6-6 6" />
               </svg>
             </button>{' '}
-            <button className="plink" onClick={app.goAddrP}>
-              <span className="pri">
+            {!app.apiMode && (
+              <button className="plink" onClick={app.goAddrP}>
+                <span className="pri">
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6" />
+                  </svg>
+                </span>
+                <span className="plt">
+                  <strong>{app.ad.x.toAddr}</strong>
+                  <small>{app.ad.x.pf.addrSub}</small>
+                </span>
                 <svg
+                  className="chev"
                   width="18"
                   height="18"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="1.8"
+                  strokeWidth="2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   aria-hidden="true"
                 >
-                  <path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6" />
+                  <path d="M9 6l6 6-6 6" />
                 </svg>
-              </span>
-              <span className="plt">
-                <strong>{app.ad.x.toAddr}</strong>
-                <small>{app.ad.x.pf.addrSub}</small>
-              </span>
-              <svg
-                className="chev"
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M9 6l6 6-6 6" />
-              </svg>
-            </button>
+              </button>
+            )}
             <button className="plink" onClick={app.openEp}>
               <span className="pri">
                 <svg
@@ -473,15 +477,17 @@ export function AccountPage() {
                       {app.ui.verified}
                     </span>
                   </div>
-                  <div className="full">
-                    <span className="lbl">{app.ui.defLoc}</span>
-                    <div className="pval">{app.profLocText}</div>
-                    {app.hasProfMap && (
-                      <a className="linkbtn" href={app.profMapUrl} target="_blank" rel="noopener noreferrer">
-                        {app.ui.locOpen}
-                      </a>
-                    )}
-                  </div>
+                  {!app.apiMode && (
+                    <div className="full">
+                      <span className="lbl">{app.ui.defLoc}</span>
+                      <div className="pval">{app.profLocText}</div>
+                      {app.hasProfMap && (
+                        <a className="linkbtn" href={app.profMapUrl} target="_blank" rel="noopener noreferrer">
+                          {app.ui.locOpen}
+                        </a>
+                      )}
+                    </div>
+                  )}
                   <div className="full">
                     <span className="lbl">{app.ui.noteLbl}</span>
                     <div className="pval">{app.profNote}</div>
@@ -756,7 +762,7 @@ export function EditProfilePage() {
             </p>
           </div>
         </div>
-        <div className="ep2">
+        <div className={app.apiMode ? 'ep2 ep2one' : 'ep2'}>
           <div className="card ep2card ep2me">
             <div className="ep2who">
               <span className={`ep2av ${app.epAvCls}`} aria-hidden="true">
@@ -856,60 +862,22 @@ export function EditProfilePage() {
               <p className="ep2hint">{app.ad.x.epx.noteHint}</p>
             </div>
           </div>
-          <div className="card ep2card ep2loc locw">
-            <h3 className="ep2h">{app.ui.savedLocTitle}</h3>
-            <p className="ep2hint" style={{ margin: '2px 0 0' }}>
-              {app.ad.x.epx.locSub}
-            </p>
-            {app.el.hasMsg && (
-              <p className={`locmsg ep2msg ${app.el.cls}`} role="status">
-                {app.el.msg}
+          {!app.apiMode && (
+            <div className="card ep2card ep2loc locw">
+              <h3 className="ep2h">{app.ui.savedLocTitle}</h3>
+              <p className="ep2hint" style={{ margin: '2px 0 0' }}>
+                {app.ad.x.epx.locSub}
               </p>
-            )}{' '}
-            {app.el.has && (
-              <div className="ep2map">
-                <div className="ep2stage">
-                  <PhnomPenhMapPin pinTransform={app.el.pinT} label={app.ui.locPin} />
-                  <span className="ep2city">
-                    <svg
-                      width="13"
-                      height="13"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M3 11l18-8-8 18-2-8z" />
-                    </svg>
-                    {app.ad.x.epx.city}
-                  </span>
-                </div>
-                <div className="ep2bar">
-                  <div style={{ minWidth: '0' }}>
-                    <div className="ep2cap">{app.el.srcText}</div>
-                    <div className="ep2coord">{app.el.pinText}</div>
-                  </div>
-                  <div className="ep2acts">
-                    <a className="ep2a" href={app.el.mapUrl} target="_blank" rel="noopener noreferrer">
-                      {app.ui.locOpen}
-                      <svg
-                        width="14"
-                        height="14"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                      >
-                        <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5" />
-                      </svg>
-                    </a>
-                    <button className="ep2a mute" onClick={app.el.clear}>
+              {app.el.hasMsg && (
+                <p className={`locmsg ep2msg ${app.el.cls}`} role="status">
+                  {app.el.msg}
+                </p>
+              )}{' '}
+              {app.el.has && (
+                <div className="ep2map">
+                  <div className="ep2stage">
+                    <PhnomPenhMapPin pinTransform={app.el.pinT} label={app.ui.locPin} />
+                    <span className="ep2city">
                       <svg
                         width="13"
                         height="13"
@@ -918,50 +886,66 @@ export function EditProfilePage() {
                         stroke="currentColor"
                         strokeWidth="2.2"
                         strokeLinecap="round"
+                        strokeLinejoin="round"
                         aria-hidden="true"
                       >
-                        <path d="M6 6l12 12M18 6L6 18" />
+                        <path d="M3 11l18-8-8 18-2-8z" />
                       </svg>
-                      {app.ui.locClear}
-                    </button>
+                      {app.ad.x.epx.city}
+                    </span>
+                  </div>
+                  <div className="ep2bar">
+                    <div style={{ minWidth: '0' }}>
+                      <div className="ep2cap">{app.el.srcText}</div>
+                      <div className="ep2coord">{app.el.pinText}</div>
+                    </div>
+                    <div className="ep2acts">
+                      <a className="ep2a" href={app.el.mapUrl} target="_blank" rel="noopener noreferrer">
+                        {app.ui.locOpen}
+                        <svg
+                          width="14"
+                          height="14"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5" />
+                        </svg>
+                      </a>
+                      <button className="ep2a mute" onClick={app.el.clear}>
+                        <svg
+                          width="13"
+                          height="13"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2.2"
+                          strokeLinecap="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M6 6l12 12M18 6L6 18" />
+                        </svg>
+                        {app.ui.locClear}
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            )}
+              )}
 
-            <div className="ep2row">
-              <span className="lbl" style={{ margin: '0' }}>
-                {app.ui.locTitle}
-              </span>
-              <AutoLocate loc={app.el} />
-              <button
-                className="btn btn-ghost btn-sm locbtn ep2share"
-                aria-busy={app.el.busy}
-                onClick={app.el.detect}
-              >
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  aria-hidden="true"
+              <div className="ep2row">
+                <span className="lbl" style={{ margin: '0' }}>
+                  {app.ui.locTitle}
+                </span>
+                <AutoLocate loc={app.el} />
+                <button
+                  className="btn btn-ghost btn-sm locbtn ep2share"
+                  aria-busy={app.el.busy}
+                  onClick={app.el.detect}
                 >
-                  <circle cx="12" cy="12" r="7" />
-                  <circle cx="12" cy="12" r="2.5" />
-                  <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
-                </svg>
-                <span>{app.ui.locShare}</span>
-              </button>
-            </div>
-            <div className="fld">
-              <label className="lbl" htmlFor="el-link">
-                {app.ui.locPaste}
-              </label>
-              <div className="linkrow">
-                <div className="ep2ic" style={{ flex: '1', minWidth: '0' }}>
                   <svg
                     width="16"
                     height="16"
@@ -970,25 +954,49 @@ export function EditProfilePage() {
                     stroke="currentColor"
                     strokeWidth="2"
                     strokeLinecap="round"
-                    strokeLinejoin="round"
                     aria-hidden="true"
                   >
-                    <path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1" />
+                    <circle cx="12" cy="12" r="7" />
+                    <circle cx="12" cy="12" r="2.5" />
+                    <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
                   </svg>
-                  <input
-                    id="el-link"
-                    className="input"
-                    placeholder={app.ui.locPastePh}
-                    value={app.el.linkVal}
-                    onChange={app.el.onLink}
-                  />
-                </div>
-                <button className="btn btn-ghost" onClick={app.el.applyLink}>
-                  {app.ui.locUse}
+                  <span>{app.ui.locShare}</span>
                 </button>
               </div>
+              <div className="fld">
+                <label className="lbl" htmlFor="el-link">
+                  {app.ui.locPaste}
+                </label>
+                <div className="linkrow">
+                  <div className="ep2ic" style={{ flex: '1', minWidth: '0' }}>
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1" />
+                    </svg>
+                    <input
+                      id="el-link"
+                      className="input"
+                      placeholder={app.ui.locPastePh}
+                      value={app.el.linkVal}
+                      onChange={app.el.onLink}
+                    />
+                  </div>
+                  <button className="btn btn-ghost" onClick={app.el.applyLink}>
+                    {app.ui.locUse}
+                  </button>
+                </div>
+              </div>
             </div>
-          </div>
+          )}
         </div>
         {app.epErr && (
           <p className="err locerr" role="alert" style={{ margin: '16px 0 0' }}>

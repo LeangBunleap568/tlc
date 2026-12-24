@@ -225,8 +225,6 @@ class AppStore {
         src: '',
         link: '',
         note: '',
-        sangkat: '',
-        street: '',
         geo: '',
         pay: 'khqr',
         dest: 'pp',

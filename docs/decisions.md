@@ -76,3 +76,13 @@ Asked for by the owner: delivery is no longer Phnom Penh only.
   The server refuses a pin outside Phnom Penh and Kandal
   (`Backend/src/utils/deliveryArea.js`).
 - Free delivery above the free-delivery amount applies to Kandal too.
+
+## D7 — The shared location is the address (2026-12-24)
+
+Asked for by the owner: it works like sending a Google Maps location to a friend.
+
+- Checkout needs name, phone and a location. Sangkat, house number and street are no
+  longer asked (the server still accepts them); a landmark note is optional.
+- No address book: the shop does not keep a location for the next order. Only the order
+  itself keeps its pin, because the deliverer needs it.
+- The map link of an order opens Google Maps with directions to the pin.

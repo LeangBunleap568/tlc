@@ -315,7 +315,7 @@ export function toOrder(o, mine) {
   };
 }
 
-// New order. items: [{ sku, quantity }], where: { name, phone, district, sangkat, street, lat, lng, note }
+// New order. items: [{ sku, quantity }], where: { name, phone, district, lat, lng, note }
 // method: 'COD' or 'KHQR' (KHQR orders come back as PENDING_PAYMENT with a QR to pay)
 export async function placeOrderRequest(items, where, idempotencyKey, method = 'COD') {
   const district_id = await districtIdOf(where.district);
@@ -330,9 +330,6 @@ export async function placeOrderRequest(items, where, idempotencyKey, method = '
         recipient_name: where.name,
         phone: where.phone,
         district_id,
-        // Typed by the customer at checkout (required there), so the rider gets a real address
-        sangkat: (where.sangkat || '').trim(),
-        street_detail: (where.street || '').trim(),
         note: note || null,
         latitude: where.lat,
         longitude: where.lng,

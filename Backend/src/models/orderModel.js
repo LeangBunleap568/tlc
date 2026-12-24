@@ -30,7 +30,8 @@ const SELECT_ORDER = `
 function withMap(order) {
   if (!order) return order;
   return Object.assign(order, {
-    map_url: 'https://www.google.com/maps?q=' + order.latitude + ',' + order.longitude,
+    // Opens Google Maps with directions from where the reader is to the customer's pin
+    map_url: 'https://www.google.com/maps/dir/?api=1&destination=' + order.latitude + ',' + order.longitude,
   });
 }
 

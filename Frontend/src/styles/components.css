@@ -6632,6 +6632,9 @@
   align-items: start;
   margin-top: 18px;
 }
+.tlc .ep2one {
+  grid-template-columns: minmax(0, 640px);
+}
 .tlc .ep2card {
   padding: 24px !important;
   border-radius: 22px !important;

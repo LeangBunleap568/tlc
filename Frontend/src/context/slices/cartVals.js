@@ -322,14 +322,6 @@ export function cartVals(store, s, set, shared) {
       }),
   }));
 
-  // Frame of the small map picture (Phnom Penh)
-  const PPB = {
-    la0: 11.45,
-    la1: 11.7,
-    ln0: 104.76,
-    ln1: 105.05,
-  };
-
   const inArea = (la, ln) => !!areaOf(la, ln);
 
   const nearDist = nearDistOf;
@@ -403,7 +395,8 @@ export function cartVals(store, s, set, shared) {
           lat: la,
           lng: ln,
           src: 'gps',
-          geo: '',
+          // A computer without GPS can be wrong by kilometres: ask the customer to check the pin
+          geo: pos.coords.accuracy > 500 ? 'rough' : '',
           link: '',
         });
       else
@@ -478,11 +471,12 @@ export function cartVals(store, s, set, shared) {
     });
   };
 
-  const locVm = (o, upd, getO, withSaved) => {
+  const locVm = (o, upd, getO) => {
     const has = typeof o.lat === 'number',
       geo = o.geo || '';
     const msgMap = {
       busy: D.ui.locBusy,
+      rough: D.ui.locRough,
       out: D.ui.locOut,
       denied: D.ui.locDenied,
       na: D.ui.locNA,
@@ -492,16 +486,13 @@ export function cartVals(store, s, set, shared) {
     };
 
     const msg = msgMap[geo] || (has ? D.ui.locOk : '');
-    // A Kandal pin outside the picture is drawn at its edge
-    const x = has ? Math.max(14, Math.min(286, ((o.lng - PPB.ln0) / (PPB.ln1 - PPB.ln0)) * 300)) : 0,
-      y = has ? Math.max(32, Math.min(144, ((PPB.la1 - o.lat) / (PPB.la1 - PPB.la0)) * 150)) : 0;
     return {
       has,
       busy: geo === 'busy',
       msg,
       hasMsg: !!msg,
-      cls: geo === 'busy' ? '' : geo ? 'bad' : 'ok',
-      pinT: 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ')',
+      cls: geo === 'busy' || geo === 'rough' ? '' : geo ? 'bad' : 'ok',
+      pinT: 'translate(150 88)', // the picture is only a drawing: the pin stays in its middle
       pinText: has ? o.lat.toFixed(5) + ', ' + o.lng.toFixed(5) : '',
       mapUrl: has ? mapUrlOf(o.lat, o.lng) : '#',
       srcText:
@@ -531,43 +522,10 @@ export function cartVals(store, s, set, shared) {
           geo: '',
           link: '',
         }),
-      hasSaved: !!withSaved && !!s.prof.loc,
-      useSaved: () => {
-        const l = s.prof.loc;
-        if (l)
-          upd({
-            lat: l.lat,
-            lng: l.lng,
-            src: 'saved',
-            geo: '',
-            link: '',
-          });
-      },
     };
   };
 
-  const cl = locVm(s.co, updCo, () => store.state.co, true);
-  const savedChips = s.addrs
-    .filter((a) => typeof a.lat === 'number')
-    .map((a) => {
-      const on = s.co.lat === a.lat && s.co.lng === a.lng;
-      return {
-        label: a.label,
-        on,
-        cls: on ? 'on' : '',
-        pick: () =>
-          updCo({
-            lat: a.lat,
-            lng: a.lng,
-            src: 'saved',
-            geo: '',
-            link: '',
-            note: a.line,
-            // The saved line is "house no., street, sangkat": use it unless the customer typed one
-            street: (s.co.street || '').trim() ? s.co.street : a.line || '',
-          }),
-      };
-    });
+  const cl = locVm(s.co, updCo, () => store.state.co);
   const needFail = (e) => {
     set({
       coErr: e,
@@ -586,7 +544,7 @@ export function cartVals(store, s, set, shared) {
   };
 
   // Fields of the checkout form that get their own red line, checked together
-  const CO_IDS = { name: 'co-name', phone: 'co-phone', sangkat: 'co-sangkat', street: 'co-street' };
+  const CO_IDS = { name: 'co-name', phone: 'co-phone' };
 
   const coFieldErrs = () => {
     const errs = {};
@@ -594,9 +552,6 @@ export function cartVals(store, s, set, shared) {
     // Backend mode: a phone number is required, not optional
     if (store.apiOn && !validPhone(s.prof.phone)) errs.phone = 'epPhone';
     else if ((s.prof.phone || '').trim() && !validPhone(s.prof.phone)) errs.phone = 'epPhone';
-    // Backend mode: the rider needs a real sangkat and house/street, not only the map pin
-    if (store.apiOn && !(s.co.sangkat || '').trim()) errs.sangkat = 'coSangkatReq';
-    if (store.apiOn && !(s.co.street || '').trim()) errs.street = 'coStreetReq';
     return errs;
   };
 
@@ -606,7 +561,7 @@ export function cartVals(store, s, set, shared) {
     const errs = coFieldErrs();
     if (!Object.keys(errs).length) return false;
     set({ coErr: '', coErrs: errs });
-    focusFirst(CO_IDS, errs, ['name', 'phone', 'sangkat', 'street']);
+    focusFirst(CO_IDS, errs, ['name', 'phone']);
     return true;
   };
 
@@ -656,8 +611,6 @@ export function cartVals(store, s, set, shared) {
         lat: co.lat,
         lng: co.lng,
         note: co.note,
-        sangkat: (co.sangkat || '').trim(),
-        street: (co.street || '').trim(),
       },
       store._orderKey,
       payId === 'khqr' ? 'KHQR' : 'COD'
@@ -995,28 +948,6 @@ export function cartVals(store, s, set, shared) {
     coName: s.prof.name,
     coPhone: s.prof.phone,
     coF: fieldsVm(CO_IDS, s.coErrs || {}, (k) => D.ui[k] || k),
-    coSangkat: s.co.sangkat || '',
-    coStreet: s.co.street || '',
-    onCoSangkat: (e) =>
-      set({
-        co: Object.assign({}, s.co, { sangkat: e.target.value }),
-        coErr: '',
-        coErrs: clearField(s.coErrs, 'sangkat'),
-      }),
-    onCoStreet: (e) =>
-      set({
-        co: Object.assign({}, s.co, { street: e.target.value }),
-        coErr: '',
-        coErrs: clearField(s.coErrs, 'street'),
-      }),
-    onCoSangkatBlur: () => {
-      if (store.apiOn && !(store.state.co.sangkat || '').trim())
-        store.setState((st) => ({ coErrs: Object.assign({}, st.coErrs, { sangkat: 'coSangkatReq' }) }));
-    },
-    onCoStreetBlur: () => {
-      if (store.apiOn && !(store.state.co.street || '').trim())
-        store.setState((st) => ({ coErrs: Object.assign({}, st.coErrs, { street: 'coStreetReq' }) }));
-    },
     onCoName: (e) =>
       set({
         prof: Object.assign({}, s.prof, {
@@ -1045,9 +976,7 @@ export function cartVals(store, s, set, shared) {
     phoneCls:
       ((s.prof.phone || '').trim() && !validPhone(s.prof.phone)) || !s.prof.name.trim() ? 'warn' : '',
     phoneBad: !!(((s.prof.phone || '').trim() && !validPhone(s.prof.phone)) || !s.prof.name.trim()),
-    sumLoc: cl.has ? cl.pinText : '—',
-    hasSaved: isCustomer && savedChips.length > 0,
-    savedChips,
+    sumLoc: cl.has ? place({ district: nearDist(s.co.lat, s.co.lng) }) : '—',
     payOpts,
     toPay,
     confirmPay,

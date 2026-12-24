@@ -391,24 +391,6 @@ export default function CheckoutModal() {
               </div>
               {/* The shop delivers in Phnom Penh and Kandal province (business rules) */}
                 <div>
-                  {app.hasSaved && (
-                    <div style={{ marginBottom: "12px" }}>
-                      <span className="lbl">{app.ui.savedAddr}</span>
-                      <div className="chiprow">
-                        {app.savedChips.map((a, i) => (
-                          <button
-                            key={i}
-                            className={`chip ${a.cls}`}
-                            aria-pressed={a.on}
-                            onClick={a.pick}
-                          >
-                            {a.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
                   <div className="locw">
                     <AutoLocate loc={app.cl} />
                     <div className="lochead">
@@ -438,14 +420,6 @@ export default function CheckoutModal() {
                         </svg>
                         <span>{app.ui.locShare}</span>
                       </button>
-                      {app.cl.hasSaved && (
-                        <button
-                          className="btn btn-ghost btn-sm"
-                          onClick={app.cl.useSaved}
-                        >
-                          {app.ui.locSaved}
-                        </button>
-                      )}
                     </div>
                     <div className="fld" style={{ marginTop: "12px" }}>
                       <label className="lbl" htmlFor="cl-link">
@@ -497,42 +471,6 @@ export default function CheckoutModal() {
                         </div>
                       </div>
                     )}
-                    <div className="cfrow" style={{ marginTop: "12px" }}>
-                      <div className="fld">
-                        <label className="lbl" htmlFor={app.coF.sangkat.id}>
-                          {app.ui.coSangkat}
-                        </label>
-                        <input
-                          id={app.coF.sangkat.id}
-                          className={app.coF.sangkat.cls}
-                          autoComplete="address-level3"
-                          placeholder={app.ui.coSangkatPh}
-                          aria-invalid={app.coF.sangkat.invalid}
-                          aria-describedby={app.coF.sangkat.describedBy}
-                          value={app.coSangkat}
-                          onChange={app.onCoSangkat}
-                          onBlur={app.onCoSangkatBlur}
-                        />
-                        <FieldError f={app.coF.sangkat} />
-                      </div>
-                      <div className="fld">
-                        <label className="lbl" htmlFor={app.coF.street.id}>
-                          {app.ui.coStreet}
-                        </label>
-                        <input
-                          id={app.coF.street.id}
-                          className={app.coF.street.cls}
-                          autoComplete="street-address"
-                          placeholder={app.ui.coStreetPh}
-                          aria-invalid={app.coF.street.invalid}
-                          aria-describedby={app.coF.street.describedBy}
-                          value={app.coStreet}
-                          onChange={app.onCoStreet}
-                          onBlur={app.onCoStreetBlur}
-                        />
-                        <FieldError f={app.coF.street} />
-                      </div>
-                    </div>
                     <div className="fld" style={{ marginTop: "12px" }}>
                       <label className="lbl" htmlFor="cl-note">
                         {app.ui.locLandmark}

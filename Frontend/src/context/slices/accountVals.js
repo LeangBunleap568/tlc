@@ -308,7 +308,8 @@ export function accountVals(store, s, set, shared) {
       id: 'wish',
       count: s.wish.length,
     },
-    {
+    // Demo mode only: the real shop asks for the location at every order and keeps no address book
+    !store.apiOn && {
       label: D.ui.tabAddresses,
       id: 'addr',
       count: 0,
@@ -318,7 +319,7 @@ export function accountVals(store, s, set, shared) {
       id: 'profile',
       count: 0,
     },
-  ].map((n) => ({
+  ].filter(Boolean).map((n) => ({
     label: n.label,
     cls: s.acctTab === n.id ? 'on' : '',
     cur: s.acctTab === n.id ? 'page' : 'false',
@@ -360,8 +361,8 @@ export function accountVals(store, s, set, shared) {
       stCls: 'st-' + o.status,
       totalText: fmt(o.total, true),
       payText: D.fn.orderPayText(D.pay[o.pay].t, o.paid),
-      provText: place(o) + ' · ' + o.address,
-      locLine: o.address + ', ' + place(o),
+      provText: [place(o), o.address].filter(Boolean).join(' · '),
+      locLine: [o.address, place(o)].filter(Boolean).join(', '),
       hasNote: !!o.note,
       dnote: o.note || '',
       dlvLabel: D.ui.dlv[dlvOf(o.status)[0]],
@@ -1320,7 +1321,7 @@ export function accountVals(store, s, set, shared) {
       }),
     acctNav,
     tabProfile: s.acctTab === 'profile',
-    tabAddr: s.acctTab === 'addr',
+    tabAddr: s.acctTab === 'addr' && !store.apiOn,
     tabWish: s.acctTab === 'wish',
     tabOrders: s.acctTab === 'orders',
     signOut: () => {

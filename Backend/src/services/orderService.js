@@ -78,7 +78,8 @@ async function readAddress(client, userId, body) {
   }
   if (!a || typeof a !== 'object') throw httpError(400, 'address_id or address is required');
 
-  const missing = ['recipient_name', 'phone', 'district_id', 'sangkat', 'street_detail', 'latitude', 'longitude'].filter(
+  // The map pin is the address: sangkat and street are optional (the deliverer follows the pin)
+  const missing = ['recipient_name', 'phone', 'district_id', 'latitude', 'longitude'].filter(
     (f) => a[f] === undefined || a[f] === null || text(String(a[f])) === ''
   );
   if (missing.length) throw httpError(400, 'address ' + missing.join(', ') + ' is required');
@@ -102,8 +103,8 @@ async function readAddress(client, userId, body) {
     phone: limit(a.phone, 32),
     phone2: a.phone2 ? limit(a.phone2, 32) : null,
     district_id: rows[0].id,
-    sangkat: limit(a.sangkat, 120),
-    street_detail: limit(a.street_detail, 255),
+    sangkat: limit(a.sangkat || '', 120),
+    street_detail: limit(a.street_detail || '', 255),
     address_note: a.note || a.address_note ? limit(a.note || a.address_note, 255) : null,
     latitude: lat,
     longitude: lng,
